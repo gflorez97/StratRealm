@@ -653,9 +653,17 @@
             '<div class="chip-wk">− ' + fac.weaknesses[0] + '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="squad-list">' + rowsHtml + '</div>' +
+        '<div class="squad-list">' +
+          (squads.length > 0
+            ? rowsHtml
+            : '<div class="empty-army-msg">' +
+                '<div class="empty-army-title">NO UNITS DEPLOYED</div>' +
+                '<div class="empty-army-sub">Tap <strong>DRAFT</strong> below to add squads or single units one by one.</div>' +
+              '</div>') +
+        '</div>' +
         '<div class="drawer-footer">' +
-          '<button class="btn-pixel-draft" id="btn-open-deck-' + side + '">🃏 DRAFT UNIT CARD (' + fac.unitIds.length + ')</button>' +
+          '<button type="button" class="btn-pixel-draft" id="btn-open-deck-' + side + '">🃏 DRAFT (' + fac.unitIds.length + ')</button>' +
+          '<button type="button" class="btn-pixel-clear" id="btn-clear-side-' + side + '"' + (squads.length === 0 ? ' disabled' : '') + ' title="Remove all squads from this army">✕ CLEAR</button>' +
         '</div>';
 
       // Bind drawer interactions
@@ -667,6 +675,10 @@
       });
       container.querySelector('#btn-open-deck-' + side).addEventListener('click', () => {
         this.openCardDeck(side, null);
+      });
+      container.querySelector('#btn-clear-side-' + side).addEventListener('click', () => {
+        if (squads.length === 0) return;
+        app.clearSideArmy(side);
       });
 
       container.querySelectorAll('.squad-card').forEach(row => {
@@ -825,7 +837,10 @@
               '<div class="tcg-stat"><span class="tcg-stat-k">RNG</span><span class="tcg-stat-v">' + u.range + '</span></div>' +
               '<div class="tcg-stat"><span class="tcg-stat-k">' + specialKey + '</span><span class="tcg-stat-v" style="color:' + specialCol + '">' + specialVal + '</span></div>' +
             '</div>' +
-            '<button class="tcg-add-btn" data-draft-btn="' + u.id + '">+ ADD ×' + draftQty + ' (' + M.utils.formatNum(draftQty * u.cost) + ' PTS)</button>' +
+            '<div class="tcg-action-row">' +
+              '<button type="button" class="tcg-add-btn" data-draft-btn="' + u.id + '">+ ADD ×' + draftQty + ' (' + M.utils.formatNum(draftQty * u.cost) + ')</button>' +
+              (draftQty > 1 ? '<button type="button" class="tcg-add-one-btn" data-draft-one="' + u.id + '" title="Add just 1 unit">+1</button>' : '') +
+            '</div>' +
           '</article>'
         );
       }).join('');
@@ -877,6 +892,16 @@
           const cv = card.querySelector('canvas[data-deck-art]');
           if (cv) paintCardArt(cv, uid, fac, D.UNITS[uid], 0, side === 0 ? 1 : -1, true);
         });
+        const addOneBtn = card.querySelector('[data-draft-one]');
+        if (addOneBtn) {
+          addOneBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            app.sound.unlock();
+            app.addSquad(side, uid, 1);
+            this.deckSpotlight = uid;
+            this.renderCardDeck();
+          });
+        }
         card.addEventListener('click', () => {
           app.sound.unlock();
           app.addSquad(side, uid);
@@ -895,6 +920,7 @@
 
     syncBalanceBadge() {
       const badge = el('setup-balance-badge');
+      const launchBtn = el('btn-launch-battle');
       if (!badge) return;
       const D = M.data;
       let p0 = 0, p1 = 0;
@@ -902,6 +928,19 @@
         const c = s.count * (D.UNITS[s.unitId] ? D.UNITS[s.unitId].cost : 0);
         if (s.side === 0) p0 += c;
         else p1 += c;
+      }
+      if (p0 === 0 || p1 === 0) {
+        badge.className = 'balance-badge skewed';
+        badge.textContent = '⚠ Add units to both sides';
+        if (launchBtn) {
+          launchBtn.disabled = true;
+          launchBtn.title = 'Add at least one unit to each realm before starting';
+        }
+        return;
+      }
+      if (launchBtn) {
+        launchBtn.disabled = false;
+        launchBtn.title = '';
       }
       const hi = Math.max(1, p0, p1);
       const diffPct = Math.abs(p0 - p1) / hi;

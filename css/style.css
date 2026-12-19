@@ -839,12 +839,13 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
   gap: 6px;
 }
 .btn-pixel-draft {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   font-family: var(--font-pixel);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 8px 10px;
+  letter-spacing: 0.03em;
+  padding: 8px 8px;
   border-radius: 0;
   border: 2px solid #08090d;
   color: #1c1204;
@@ -857,12 +858,60 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
   transition: transform 0.08s steps(2), filter 0.1s ease;
+  white-space: nowrap;
 }
 .btn-pixel-draft:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .btn-pixel-draft:active { transform: translateY(1px); box-shadow: inset 2px 2px 0 #82560e, inset -2px -2px 0 #ffe9a3; }
+
+.btn-pixel-clear {
+  flex-shrink: 0;
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 8px 9px;
+  border-radius: 0;
+  border: 2px solid #08090d;
+  color: #ffbeb3;
+  background: linear-gradient(180deg, #692622 0%, #441614 100%);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 165, 145, 0.25),
+    inset -2px -2px 0 #260a09,
+    0 3px 0 rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.08s steps(2), filter 0.1s ease;
+}
+.btn-pixel-clear:hover:not(:disabled) { filter: brightness(1.18); transform: translateY(-1px); }
+.btn-pixel-clear:active:not(:disabled) { transform: translateY(1px); }
+.btn-pixel-clear:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  filter: grayscale(0.5);
+}
+.btn:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.45); }
+
+.empty-army-msg {
+  margin: auto 4px;
+  padding: 18px 14px;
+  text-align: center;
+  background: rgba(18, 20, 30, 0.85);
+  border: 2px dashed rgba(214, 174, 88, 0.36);
+}
+.empty-army-title {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: var(--gold-hi);
+  margin-bottom: 6px;
+}
+.empty-army-sub {
+  font-family: var(--font-pixel-body);
+  font-size: 17px;
+  line-height: 1.2;
+  color: #c2b9a5;
+}
 
 /* ---- Full Collectible Retro Pixel-Art Card Deck Modal ---- */
 .card-deck-backdrop {
@@ -1171,23 +1220,43 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
   color: #fff6de;
 }
 
-.tcg-add-btn {
+.tcg-action-row {
   position: relative;
   z-index: 3;
-  width: 100%;
+  display: flex;
+  gap: 4px;
+}
+.tcg-add-btn {
+  flex: 1;
+  min-width: 0;
   font-family: var(--font-pixel);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
-  padding: 6px 8px;
+  padding: 6px 6px;
   border-radius: 0;
   border: 2px solid #08090d;
   background: linear-gradient(180deg, #ffe285 0%, #c88e24 100%);
   color: #1b1204;
   box-shadow: inset 1px 1px 0 #fff5cb, inset -1px -1px 0 #7f530d;
   cursor: pointer;
+  white-space: nowrap;
 }
 .tcg-add-btn:hover { filter: brightness(1.1); }
 .tcg-add-btn:active { box-shadow: inset 1px 1px 0 #7f530d, inset -1px -1px 0 #fff5cb; }
+.tcg-add-one-btn {
+  flex-shrink: 0;
+  font-family: var(--font-pixel);
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 6px 7px;
+  border-radius: 0;
+  border: 2px solid #08090d;
+  background: linear-gradient(180deg, #4b5470 0%, #2f3548 100%);
+  color: #fff2c6;
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,0.22), inset -1px -1px 0 #181c28;
+  cursor: pointer;
+}
+.tcg-add-one-btn:hover { filter: brightness(1.16); }
 
 /* ---- Live Battle Top Bar ---- */
 .battle-bar {

@@ -211,6 +211,13 @@
         blindTimer: 0,
         shieldTimer: 0,
         armorTimer: 0,
+        bloodLevel: 0,
+        bloodColor: (def.traits && (def.traits.indexOf('undead') !== -1 || def.traits.indexOf('construct') !== -1))
+          ? null
+          : def.faction === 'xenos' ? '#7ef53b'
+          : def.faction === 'eldritch' ? '#b84cf5'
+          : '#7d0e14',
+        hitAngle: side === 0 ? Math.PI : 0,
         summoned: false
       };
     }
@@ -358,20 +365,52 @@
           }
         }
 
-        // Terrain effect (lava burns ground units, water slows ground units)
+        // Terrain effects:
+        // - Water/Lava/Plasma/Blocked are impassable for non-flying units (bridge funneling below)
+        // - Ice gives slick glide speed + slippery drift momentum
+        // - Forest slows cavalry/infantry slightly & grants ranged cover
         let terrainSpeed = 1.0;
+        let moveBlend = 0.24;
+        let inHazardNow = false;
         if (!u.flying && terrain) {
           const terr = terrain.getTerrainAt(u.x, u.y);
-          if (terr === C.TERRAIN.WATER) {
-            terrainSpeed = 0.62;
+          if (terr === C.TERRAIN.ICE) {
+            terrainSpeed = 1.24;
+            moveBlend = 0.08;
+          } else if (terr === C.TERRAIN.FOREST) {
+            terrainSpeed = (def.role === 'cavalry' || def.role === 'chariot') ? 0.68 : 0.86;
           } else if (terr === C.TERRAIN.LAVA) {
+            inHazardNow = true;
             terrainSpeed = 0.72;
-            if ((this.frameCounter + i) % 20 === 0) {
+            if ((this.frameCounter + i) % 18 === 0) {
               this._applyRawDamage(u, 9, 'fire', null);
               if (!u.alive) continue;
               this._spawnParticle(u.x, u.y, 0, -40, '#ff8e24', 4, 0.35);
             }
+          } else if (terr === C.TERRAIN.WATER || terr === C.TERRAIN.BLOCKED) {
+            inHazardNow = true;
+            terrainSpeed = 0.75;
           }
+        }
+
+        // Ambient battle smoke/sparks on heavily damaged constructs & titans
+        if (u.hp < u.maxHp * 0.55 && ((def.traits && def.traits.indexOf('construct') !== -1) || def.role === 'titan')) {
+          if (this.rng() < (def.role === 'titan' ? 0.16 : 0.04)) {
+            const isC = def.traits && def.traits.indexOf('construct') !== -1;
+            this._spawnParticle(
+              u.x + (this.rng() - 0.5) * def.radius,
+              u.y - def.radius * 0.5,
+              (this.rng() - 0.5) * 18, -28 - this.rng() * 18,
+              isC && this.rng() < 0.35 ? '#66e8ff' : '#2b282b',
+              isC && this.rng() < 0.35 ? 2.4 : 4.6,
+              0.55,
+              !(isC)
+            );
+          }
+        }
+        // Subtle burning ember wisps on burning units
+        if (u.burnTimer > 0 && this.rng() < 0.25) {
+          this._spawnParticle(u.x + (this.rng() - 0.5) * 8, u.y - 6, (this.rng() - 0.5) * 18, -42, this.rng() < 0.5 ? '#ff7722' : '#ffe066', 2.8, 0.35);
         }
 
         // Routing check
@@ -523,6 +562,21 @@
               goalY = u.y;
             }
 
+            const gdx0 = goalX - u.x;
+            // Smart bridge funneling: non-flying units crossing water/lava/plasma head to nearest bridge!
+            if (!u.flying && terrain && terrain.biome && terrain.biome.hasRiver && terrain.biome.riverType !== 'ice' && terrain.getRiverXAt) {
+              const rXHere = terrain.getRiverXAt(u.y);
+              const rXGoal = terrain.getRiverXAt(goalY);
+              if (rXHere !== null && rXGoal !== null && (u.x - rXHere) * (goalX - rXGoal) < 0) {
+                const ford = terrain.getNearestFord(u.x, u.y);
+                if (ford && Math.abs(u.y - ford.y) > ford.halfH - 28) {
+                  // Approach bridge entrance cleanly from our own bank
+                  const approachOff = (u.x < ford.x ? -1 : 1) * Math.min(ford.halfW + 24, Math.abs(u.x - ford.x));
+                  goalX = ford.x + (Math.abs(u.y - ford.y) > ford.halfH + 34 ? approachOff * 0.6 : 0);
+                  goalY = ford.y;
+                }
+              }
+            }
             const gdx = goalX - u.x;
             const gdy = goalY - u.y;
             const gd = Math.hypot(gdx, gdy) || 0.001;
@@ -531,6 +585,8 @@
               desiredY = (gdy / gd) * maxSpd;
               u.facing = gdx >= 0 ? 1 : -1;
               u.angle = Math.atan2(gdy, gdx);
+            } else if (Math.abs(gdx0) > 8) {
+              u.facing = gdx0 >= 0 ? 1 : -1;
             }
           }
         }
@@ -557,16 +613,39 @@
           }
         });
 
-        // Apply motion unless rooted
+        // Apply motion unless rooted (non-flying units slide around water/lava/pillars!)
         if (u.rootTimer > 0) {
           u.vx = 0;
           u.vy = 0;
         } else {
-          const blend = 0.24;
-          u.vx += ((desiredX + sepX) - u.vx) * blend;
-          u.vy += ((desiredY + sepY) - u.vy) * blend;
-          u.x = clamp(u.x + u.vx * dt, 24, C.WORLD_W - 24);
-          u.y = clamp(u.y + u.vy * dt, 28, C.WORLD_H - 28);
+          u.vx += ((desiredX + sepX) - u.vx) * moveBlend;
+          u.vy += ((desiredY + sepY) - u.vy) * moveBlend;
+          const nx = clamp(u.x + u.vx * dt, 24, C.WORLD_W - 24);
+          const ny = clamp(u.y + u.vy * dt, 28, C.WORLD_H - 28);
+          if (u.flying || !terrain || inHazardNow || !terrain.isBlocked(nx, ny)) {
+            u.x = nx;
+            u.y = ny;
+          } else if (!terrain.isBlocked(nx, u.y)) {
+            u.x = nx;
+            u.vy *= 0.2;
+          } else if (!terrain.isBlocked(u.x, ny)) {
+            u.y = ny;
+            u.vx *= 0.2;
+          } else {
+            // Gently nudge along bank tangent toward nearest bridge if stuck against river/obstacle
+            const ford = terrain.getNearestFord ? terrain.getNearestFord(u.x, u.y) : null;
+            if (ford) {
+              const dirY = Math.sign(ford.y - u.y) || 1;
+              const slipY = clamp(u.y + dirY * maxSpd * 0.7 * dt, 28, C.WORLD_H - 28);
+              if (!terrain.isBlocked(u.x, slipY)) u.y = slipY;
+            }
+            u.vx *= 0.15;
+            u.vy *= 0.15;
+          }
+          // Subtle dust kick-up behind charging cavalry & stomping titans!
+          if (!u.flying && Math.hypot(u.vx, u.vy) > def.speed * 0.75 && (def.role === 'cavalry' || def.role === 'chariot' || def.role === 'titan') && this.rng() < 0.18) {
+            this._spawnParticle(u.x - u.facing * def.radius * 0.7, u.y + 2, -u.vx * 0.12 + (this.rng() - 0.5) * 14, -10 - this.rng() * 12, '#b09e7d', def.role === 'titan' ? 4.8 : 2.8, 0.36, true);
+          }
         }
 
         // Perform attack when in range & cooldown ready
@@ -730,12 +809,16 @@
 
         this._applyAttackDamage(attacker, foe, dmg, def.damageType);
 
-        // Knockback on charge or giant cleave (reduced against braced lines)
+        // Knockback on charge or giant cleave (reduced against braced lines & blocked by water/lava)
         if (foe.alive && (effCharge > 1.2 || def.mass >= 6)) {
           const braceScale = foeBraced ? 0.35 : 1.0;
           const push = Math.min(26, (def.mass / Math.max(0.6, foe.def.mass)) * (effCharge > 1.2 ? 6.5 : 4.2) * braceScale);
-          foe.x = clamp(foe.x + Math.cos(attacker.angle) * push, 24, M.const.WORLD_W - 24);
-          foe.y = clamp(foe.y + Math.sin(attacker.angle) * push, 28, M.const.WORLD_H - 28);
+          const kx = clamp(foe.x + Math.cos(attacker.angle) * push, 24, M.const.WORLD_W - 24);
+          const ky = clamp(foe.y + Math.sin(attacker.angle) * push, 28, M.const.WORLD_H - 28);
+          if (foe.flying || !this.terrain || !this.terrain.isBlocked(kx, ky)) {
+            foe.x = kx;
+            foe.y = ky;
+          }
         }
 
         if (foe.alive && traits.indexOf('chill') !== -1) foe.slowTimer = Math.max(foe.slowTimer, 2.2);
@@ -804,6 +887,22 @@
       });
 
       if (this.rng() < 0.2) this.events.push({ type: def.projType === 'arc_bolt' ? 'zap' : 'bow' });
+
+      // Crisp muzzle flashes & launch smoke puffs!
+      const mx = attacker.x + Math.cos(attacker.angle) * (def.radius + 5);
+      const my = attacker.y - 10 + Math.sin(attacker.angle) * 4;
+      if (def.projType === 'bolt_round') {
+        this._spawnParticle(mx, my, Math.cos(attacker.angle) * 40, Math.sin(attacker.angle) * 20, '#ffe388', 4.6, 0.14);
+        this._spawnParticle(mx, my, Math.cos(attacker.angle) * 18, -14, '#cfc9be', 3.4, 0.32, true);
+      } else if (def.projType === 'firebomb') {
+        this._spawnParticle(mx, my, Math.cos(attacker.angle) * 55, Math.sin(attacker.angle) * 30, '#ff8e24', 7.2, 0.22);
+        this._spawnParticle(mx, my, (this.rng() - 0.5) * 20, -24, '#3a3532', 6.0, 0.52, true);
+      } else if (def.projType === 'plasma_bolt' || def.projType === 'laser_orb') {
+        this._spawnParticle(mx, my, Math.cos(attacker.angle) * 35, 0, '#66f5ff', 4.5, 0.16);
+      } else if (def.projType === 'missile') {
+        this._spawnParticle(mx, my, -Math.cos(attacker.angle) * 30, -10, '#ffaa44', 5.2, 0.22);
+        this._spawnParticle(mx, my, -Math.cos(attacker.angle) * 18, -18, '#dcdcdc', 4.4, 0.44, true);
+      }
     }
 
     _pickSpell(u, target) {
@@ -1106,8 +1205,12 @@
             const dy = z.y - foe.y;
             const d = Math.hypot(dx, dy) || 1;
             const pull = (sp.pullForce || 80) * dt / Math.max(1, foe.def.mass * 0.65);
-            foe.x = clamp(foe.x + (dx / d) * pull, 24, M.const.WORLD_W - 24);
-            foe.y = clamp(foe.y + (dy / d) * pull, 28, M.const.WORLD_H - 28);
+            const gx = clamp(foe.x + (dx / d) * pull, 24, M.const.WORLD_W - 24);
+            const gy = clamp(foe.y + (dy / d) * pull, 28, M.const.WORLD_H - 28);
+            if (foe.flying || !this.terrain || !this.terrain.isBlocked(gx, gy)) {
+              foe.x = gx;
+              foe.y = gy;
+            }
           });
         }
         // Periodic damage tick
@@ -1139,7 +1242,9 @@
       const isAP = attacker && attacker.def && attacker.def.traits && attacker.def.traits.indexOf('armorPierce') !== -1;
       const effArmor = isAP ? armorVal * 0.42 : armorVal;
       const armorMit = 1 - effArmor / (effArmor + 28);
-      let finalDmg = Math.max(1, rawDmg * resist * armorMit * 0.72);
+      // Tree canopy cover reduces ranged projectile damage by 20%
+      const forestCover = (isProjectile && !foe.flying && this.terrain && this.terrain.getTerrainAt(foe.x, foe.y) === M.const.TERRAIN.FOREST) ? 0.80 : 1.0;
+      let finalDmg = Math.max(1, rawDmg * resist * armorMit * 0.72 * forestCover);
 
       // Regenerating Energy Shields absorb bullets/arrows well, but overload vs Magic/EMP/Sacred!
       if (foe.energyShield > 0) {
@@ -1161,6 +1266,12 @@
 
       foe.hp -= finalDmg;
       foe.hitFlash = 0.14;
+      if (attacker && attacker.x !== undefined) {
+        foe.hitAngle = Math.atan2(foe.y - attacker.y, foe.x - attacker.x);
+      }
+      // Track blood / ichor / battle wear level on live unit!
+      foe.bloodLevel = Math.min(1, foe.bloodLevel + (finalDmg / foe.maxHp) * 1.25);
+
       if (attacker && attacker.side !== undefined) {
         this.stats.sides[attacker.side].dmgDealt += finalDmg;
       }
@@ -1175,13 +1286,14 @@
 
       if (foe.hp <= 0) {
         this._killUnit(foe, attacker);
-      } else if (this.rng() < 0.28) {
-        const bloodCol =
-          foe.def.traits && foe.def.traits.indexOf('undead') !== -1 ? '#cfc6a8' :
-          foe.def.traits && foe.def.traits.indexOf('construct') !== -1 ? '#87e0ff' :
-          foe.def.faction === 'xenos' ? '#8aff47' :
-          '#a31d1d';
-        this._spawnParticle(foe.x, foe.y - 6, (this.rng() - 0.5) * 65, -28 - this.rng() * 35, bloodCol, 2.8, 0.35);
+      } else if (this.rng() < 0.48) {
+        const isUndead = foe.def.traits && foe.def.traits.indexOf('undead') !== -1;
+        const isConstruct = foe.def.traits && foe.def.traits.indexOf('construct') !== -1;
+        const bloodCol = isUndead ? '#cfc6a8' : isConstruct ? '#87e0ff' : (foe.bloodColor || '#b5171f');
+        const solid = !isConstruct;
+        const sprayA = foe.hitAngle + (this.rng() - 0.5) * 1.1;
+        const spd = 35 + this.rng() * 65;
+        this._spawnParticle(foe.x, foe.y - 7, Math.cos(sprayA) * spd, Math.sin(sprayA) * spd - 24, bloodCol, isConstruct ? 2.6 : 3.2, 0.40, solid);
       }
     }
 
@@ -1207,22 +1319,45 @@
         }
       }
 
-      // Drop persistent corpse decal onto ground canvas!
+      // Drop persistent corpse / acid / bone / rubble decal onto ground canvas!
       const traits = foe.def.traits || [];
-      const corpseKind =
-        traits.indexOf('undead') !== -1 ? 'bones' :
-        traits.indexOf('construct') !== -1 ? 'rubble' :
-        traits.indexOf('demon') !== -1 ? 'ash' :
-        'corpse';
+      const isUndead = traits.indexOf('undead') !== -1;
+      const isConstruct = traits.indexOf('construct') !== -1;
+      const corpseKind = isUndead ? 'bones' : isConstruct ? 'rubble' : 'corpse';
 
       this.decalQueue.push({
         type: corpseKind,
         x: foe.x,
         y: foe.y,
-        r: foe.def.radius * 1.1,
+        r: foe.def.radius * 1.15,
         color: M.data.FACTIONS[foe.def.faction].colors.primary,
-        angle: this.rng() * Math.PI * 2
+        bloodCol: foe.bloodColor || '#7d0f15',
+        angle: foe.hitAngle !== undefined ? foe.hitAngle : this.rng() * Math.PI * 2
       });
+
+      // Melee killer gets splattered with the victim's blood/ichor!
+      if (killer && killer.bloodLevel !== undefined && killer.def && killer.def.range <= 80 && foe.bloodColor) {
+        killer.bloodLevel = Math.min(1, killer.bloodLevel + 0.16);
+        if (killer.bloodColor !== null || foe.bloodColor) {
+          killer.stainColor = foe.bloodColor;
+        }
+      }
+
+      // Dramatic directional death spray (blood droplets, acid splashes, bone chips, or construct sparks!)
+      const sprayCount = foe.def.role === 'titan' ? 18 : 7;
+      const sprayBase = foe.hitAngle !== undefined ? foe.hitAngle : 0;
+      for (let s = 0; s < sprayCount; s++) {
+        const a = sprayBase + (this.rng() - 0.5) * (foe.def.role === 'titan' ? Math.PI * 2 : 1.5);
+        const spd = 45 + this.rng() * (foe.def.role === 'titan' ? 140 : 80);
+        const pCol = isUndead ? '#e6dec8' : isConstruct ? (s % 2 ? '#66e8ff' : '#ffaa33') : (foe.bloodColor || '#b5171f');
+        this._spawnParticle(
+          foe.x, foe.y - 8,
+          Math.cos(a) * spd, Math.sin(a) * spd - 32,
+          pCol, foe.def.role === 'titan' ? 4.4 : 3.0,
+          0.42 + this.rng() * 0.25,
+          !isConstruct
+        );
+      }
 
       // Fiery death explosion (Ash Imps!)
       if (traits.indexOf('fireDeath') !== -1) {
@@ -1254,9 +1389,9 @@
       }
     }
 
-    _spawnParticle(x, y, vx, vy, color, size, life) {
-      if (this.particles.length > 680) return;
-      this.particles.push({ x, y, vx, vy, color, size, life, maxLife: life });
+    _spawnParticle(x, y, vx, vy, color, size, life, solid) {
+      if (this.particles.length > 1400) return;
+      this.particles.push({ x, y, vx, vy, color, size, life, maxLife: life, solid: !!solid });
     }
 
     _updateVisuals(dt) {

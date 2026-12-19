@@ -93,6 +93,7 @@
 
     // River / Magma stream / Frozen sheet down the center with ford crossings!
     const riverPts = [];
+    const fords = [];
     if (biome.hasRiver) {
       const centerBase = W * 0.5 + (rand() - 0.5) * 140;
       const amp = 75 + rand() * 70;
@@ -154,6 +155,7 @@
       const fordHalfH = 74;
       for (const fy of fordYs) {
         const rp = riverPts.find(p => p.y >= fy) || riverPts[Math.floor(riverPts.length / 2)];
+        fords.push({ x: rp.x, y: fy, halfH: fordHalfH, halfW: width * 0.78 });
         ctx.fillStyle = biome.riverType === 'lava' ? '#4a3d3c' : biome.riverType === 'plasma' ? '#4a5361' : '#9c927d';
         ctx.strokeStyle = '#24201c';
         ctx.lineWidth = 3;
@@ -208,6 +210,16 @@
       ctx.beginPath(); ctx.ellipse(ox, oy, 94, 56, 0.15, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = biome.waterColor;
       ctx.beginPath(); ctx.ellipse(ox, oy, 76, 42, 0.15, 0, Math.PI * 2); ctx.fill();
+      // Stamp oasis pool into terrainGrid so non-flying units go around it!
+      for (let ry = 0; ry < tRows; ry++) {
+        const wy = ry * tCell + tCell * 0.5;
+        for (let rx = 0; rx < tCols; rx++) {
+          const wx = rx * tCell + tCell * 0.5;
+          const nx = (wx - ox) / 74;
+          const ny = (wy - oy) / 40;
+          if (nx * nx + ny * ny <= 1.0) terrainGrid[ry * tCols + rx] = C.TERRAIN.WATER;
+        }
+      }
     }
 
     // Neon Megacity Ruins — asphalt gridlines, crosswalks & cyan/magenta neon glow!
@@ -325,8 +337,12 @@
         ? (rand() < 0.5 ? 40 + rand() * 190 : H - 230 + rand() * 190)
         : 260 + rand() * (H - 520);
 
-      // Don't block middle lane or river center
+      // Don't block middle lane, rivers, or stone bridges with props!
       if (!isEdge && Math.abs(py - H * 0.5) < 160) continue;
+      if (riverPts.length > 0) {
+        const rp = riverPts[Math.max(0, Math.min(riverPts.length - 1, Math.round((py + 20) / 20)))];
+        if (Math.abs(px - rp.x) < rp.w * 1.15 + 48) continue;
+      }
       const gx = Math.min(tCols - 1, Math.max(0, (px / tCell) | 0));
       const gy = Math.min(tRows - 1, Math.max(0, (py / tCell) | 0));
       if (terrainGrid[gy * tCols + gx] !== 0) continue;
@@ -335,10 +351,26 @@
       props.push({ x: px, y: py, size: sz, type: biome.propType, rot: rand() * Math.PI * 2, shade: 0.8 + rand() * 0.35 });
     }
 
-    // Draw props onto a separate foreground/midground canvas or straight on terrain with soft shadows
+    // Draw props & stamp obstacle/forest cover into terrainGrid!
     props.sort((a, b) => a.y - b.y);
     for (const p of props) {
       drawProp(ctx, p, biome, rand);
+      const isTree = p.type === 'deep_forest' || p.type === 'ice_pines' || p.type === 'ruins_trees';
+      const cellR = isTree ? p.size * 0.95 : p.size * 0.56;
+      const cellType = isTree ? C.TERRAIN.FOREST : C.TERRAIN.BLOCKED;
+      const gx0 = Math.max(0, Math.floor((p.x - cellR) / tCell));
+      const gx1 = Math.min(tCols - 1, Math.floor((p.x + cellR) / tCell));
+      const gy0 = Math.max(0, Math.floor((p.y - cellR) / tCell));
+      const gy1 = Math.min(tRows - 1, Math.floor((p.y + cellR) / tCell));
+      for (let gy = gy0; gy <= gy1; gy++) {
+        for (let gx = gx0; gx <= gx1; gx++) {
+          const wx = gx * tCell + tCell * 0.5;
+          const wy = gy * tCell + tCell * 0.5;
+          if (Math.hypot(wx - p.x, wy - p.y) <= cellR && terrainGrid[gy * tCols + gx] === C.TERRAIN.OPEN) {
+            terrainGrid[gy * tCols + gx] = cellType;
+          }
+        }
+      }
     }
 
     // Subtle map frame border
@@ -346,18 +378,45 @@
     ctx.lineWidth = 18;
     ctx.strokeRect(0, 0, W, H);
 
+    const getTerrainAt = (x, y) => {
+      const cx = Math.max(0, Math.min(tCols - 1, (x / tCell) | 0));
+      const cy = Math.max(0, Math.min(tRows - 1, (y / tCell) | 0));
+      return terrainGrid[cy * tCols + cx];
+    };
+
+    const getRiverXAt = (y) => {
+      if (riverPts.length === 0) return null;
+      const idx = Math.max(0, Math.min(riverPts.length - 1, Math.round((y + 20) / 20)));
+      return riverPts[idx].x;
+    };
+
+    const isBlocked = (x, y) => {
+      const t = getTerrainAt(x, y);
+      return t === C.TERRAIN.WATER || t === C.TERRAIN.LAVA || t === C.TERRAIN.BLOCKED;
+    };
+
+    const getNearestFord = (x, y) => {
+      if (fords.length === 0) return null;
+      let best = fords[0], bestD = Infinity;
+      for (const f of fords) {
+        const d = Math.hypot(x - f.x, y - f.y);
+        if (d < bestD) { bestD = d; best = f; }
+      }
+      return best;
+    };
+
     return {
       biome,
       canvas,
       terrainGrid,
+      fords,
       tCell,
       tCols,
       tRows,
-      getTerrainAt(x, y) {
-        const cx = Math.max(0, Math.min(tCols - 1, (x / tCell) | 0));
-        const cy = Math.max(0, Math.min(tRows - 1, (y / tCell) | 0));
-        return terrainGrid[cy * tCols + cx];
-      }
+      getTerrainAt,
+      getRiverXAt,
+      isBlocked,
+      getNearestFord
     };
   }
 

@@ -153,12 +153,14 @@
       this.renderer.clearDecals();
     }
 
-    addSquad(side, unitId) {
+    addSquad(side, unitId, customCount) {
       const C = M.const;
       const def = M.data.UNITS[unitId];
       const scale = C.BATTLE_SCALES[this.config.scale] || C.BATTLE_SCALES.standard;
       const alloc = (scale.budget || 5000) * 0.10;
-      const count = Math.max(1, Math.round(alloc / def.cost));
+      const count = customCount !== undefined
+        ? Math.max(1, Math.min(240, customCount | 0))
+        : Math.max(1, Math.round(alloc / def.cost));
       const x = side === 0 ? C.DEPLOY_MARGIN_X + C.DEPLOY_ZONE_W * (0.4 + Math.random() * 0.45)
                            : C.WORLD_W - C.DEPLOY_MARGIN_X - C.DEPLOY_ZONE_W * (0.4 + Math.random() * 0.45);
       const y = C.DEPLOY_MARGIN_Y + 90 + Math.random() * (C.WORLD_H - C.DEPLOY_MARGIN_Y * 2 - 180);
@@ -171,6 +173,14 @@
       };
       this.config.squads.push(sq);
       this.selectedSquadUid = sq.uid;
+      this.rebuildSetupPreview();
+      this.ui.renderArmyDrawer(side);
+    }
+
+    clearSideArmy(side) {
+      const selSq = this.config.squads.find(s => s.uid === this.selectedSquadUid);
+      if (selSq && selSq.side === side) this.selectedSquadUid = null;
+      this.config.squads = this.config.squads.filter(s => s.side !== side);
       this.rebuildSetupPreview();
       this.ui.renderArmyDrawer(side);
     }
@@ -202,6 +212,9 @@
     }
 
     startConfiguredBattle() {
+      const hasLeft = this.config.squads.some(s => s.side === 0 && s.count > 0);
+      const hasRight = this.config.squads.some(s => s.side === 1 && s.count > 0);
+      if (!hasLeft || !hasRight) return;
       this.mode = 'battle';
       this.paused = false;
       this.speed = 1;
