@@ -13,6 +13,8 @@
     dragon: '🐉',
     snowflake: '❄',
     skull: '☠',
+    star: '★',
+    mech: '⛨',
     sun: '☀',
     ankh: '☥',
     flame: '🔥',
@@ -451,6 +453,11 @@
           '<div class="bar-label"><span>Health</span><span>' + Math.max(0, Math.round(u.hp)) + ' / ' + u.maxHp + '</span></div>' +
           '<div class="bar-bg"><div class="bar-fill" style="width:' + hpPct + '%;background:' + (u.side === 0 ? '#e8be5a' : '#ff6b57') + '"></div></div>' +
         '</div>' +
+        (u.maxEnergyShield > 0 ?
+          '<div class="bar-row">' +
+            '<div class="bar-label"><span>Energy Shield</span><span>' + Math.round(u.energyShield) + ' / ' + u.maxEnergyShield + '</span></div>' +
+            '<div class="bar-bg"><div class="bar-fill" style="width:' + (u.energyShield / u.maxEnergyShield * 100) + '%;background:#4ff2ff"></div></div>' +
+          '</div>' : '') +
         '<div class="bar-row">' +
           '<div class="bar-label"><span>Morale</span><span>' + (u.fearless ? 'Fearless' : Math.max(0, Math.round(u.morale))) + '</span></div>' +
           '<div class="bar-bg"><div class="bar-fill" style="width:' + (u.fearless ? 100 : morPct) + '%;background:#63d6ff"></div></div>' +
@@ -505,7 +512,7 @@
 
       const secs = Math.floor(sim.time);
       const dur = String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0');
-      const verbFor = (fac) => (fac.name.endsWith('s') || fac.id === 'undead') ? ' Triumph!' : ' Triumphs!';
+      const verbFor = (fac) => (fac.id === 'mechs') ? ' Triumphs!' : (fac.name.endsWith('s') || fac.id === 'undead') ? ' Triumph!' : ' Triumphs!';
 
       if (sim.winner === 0) {
         el('vic-subtitle').textContent = 'WEST VICTORY · ' + dur;

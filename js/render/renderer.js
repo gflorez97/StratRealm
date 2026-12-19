@@ -236,7 +236,15 @@
           ctx.stroke();
         }
 
-        // Buff / status ring beneath unit
+        // Buff / Energy Shield shimmer ring around unit
+        if (u.shieldHitFlash > 0 || (u.energyShield > 0 && (u.def.role === 'titan' || u.def.role === 'monster'))) {
+          const alpha = u.shieldHitFlash > 0 ? Math.min(0.95, 0.45 + u.shieldHitFlash * 2.2) : 0.22;
+          ctx.strokeStyle = 'rgba(84, 232, 255, ' + alpha + ')';
+          ctx.lineWidth = u.shieldHitFlash > 0 ? 2.6 : 1.4;
+          ctx.beginPath();
+          ctx.arc(u.x, u.y - Math.max(8, u.def.radius * 0.6) + bob, u.def.radius + 7, 0, Math.PI * 2);
+          ctx.stroke();
+        }
         if (u.shieldTimer > 0 || u.armorTimer > 0) {
           ctx.strokeStyle = u.shieldTimer > 0 ? 'rgba(255, 224, 110, 0.7)' : 'rgba(115, 226, 255, 0.7)';
           ctx.lineWidth = 1.8;
@@ -548,6 +556,30 @@
           ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#ffe57f';
           ctx.beginPath(); ctx.arc(2, -2, 4.5, 0, Math.PI * 2); ctx.fill();
+        } else if (p.type === 'missile') {
+          ctx.fillStyle = '#e5ebf2';
+          ctx.fillRect(-7, -2.2, 12, 4.4);
+          ctx.fillStyle = '#e03e3e';
+          ctx.fillRect(4, -2.2, 3, 4.4);
+          ctx.fillStyle = '#ffaa33';
+          ctx.fillRect(-11, -1.8, 4, 3.6);
+        } else if (p.type === 'plasma_bolt') {
+          ctx.fillStyle = '#4ff2ff';
+          ctx.beginPath(); ctx.ellipse(0, 0, 8.5, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.ellipse(2, 0, 4.2, 2.0, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (p.type === 'bolt_round') {
+          ctx.fillStyle = '#ffdf78';
+          ctx.fillRect(-7, -1.4, 12, 2.8);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(3, -1.0, 3, 2.0);
+        } else if (p.type === 'laser_orb') {
+          ctx.strokeStyle = '#4ff2ff';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(8, 0); ctx.stroke();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(8, 0); ctx.stroke();
         } else if (p.type === 'ballista_bolt') {
           ctx.strokeStyle = '#5c3c22';
           ctx.lineWidth = 3.2;

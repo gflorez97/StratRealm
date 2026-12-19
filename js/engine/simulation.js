@@ -181,6 +181,10 @@
         angle: side === 0 ? 0 : Math.PI,
         hp: def.hp,
         maxHp: def.hp,
+        energyShield: def.energyShield || 0,
+        maxEnergyShield: def.energyShield || 0,
+        shieldDelay: 0,
+        shieldHitFlash: 0,
         morale: def.morale || 80,
         maxMorale: def.morale || 80,
         mana: def.mana || 0,
@@ -313,6 +317,11 @@
         u.animTime += dt;
         if (u.attackPoseTimer > 0) u.attackPoseTimer -= dt;
         if (u.hitFlash > 0) u.hitFlash -= dt;
+        if (u.shieldHitFlash > 0) u.shieldHitFlash -= dt;
+        if (u.shieldDelay > 0) u.shieldDelay -= dt;
+        if (u.maxEnergyShield > 0 && u.shieldDelay <= 0 && u.energyShield < u.maxEnergyShield) {
+          u.energyShield = Math.min(u.maxEnergyShield, u.energyShield + u.maxEnergyShield * 0.08 * dt);
+        }
         if (u.slowTimer > 0) u.slowTimer -= dt;
         if (u.rootTimer > 0) u.rootTimer -= dt;
         if (u.blindTimer > 0) u.blindTimer -= dt;
@@ -829,6 +838,11 @@
             if (spell.burnDuration) foe.burnTimer = Math.max(foe.burnTimer, spell.burnDuration);
             if (spell.rootDuration) foe.rootTimer = Math.max(foe.rootTimer, spell.rootDuration);
             if (spell.blindDuration) foe.blindTimer = Math.max(foe.blindTimer, spell.blindDuration);
+            if (spell.id === 'emp_pulse' && foe.energyShield > 0) {
+              foe.energyShield *= 0.45;
+              foe.shieldDelay = 5.0;
+              foe.shieldHitFlash = 0.35;
+            }
           }
         });
       } else if (spell.type === 'meteor') {
@@ -915,6 +929,7 @@
           const ally = this.units[idx];
           if (!ally.alive || ally.side !== caster.side) return;
           ally.hp = Math.min(ally.maxHp, ally.hp + spell.heal);
+          if (ally.maxEnergyShield > 0) ally.energyShield = Math.min(ally.maxEnergyShield, ally.energyShield + ally.maxEnergyShield * 0.30);
           ally.morale = Math.min(ally.maxMorale, ally.morale + 14);
           this._spawnParticle(ally.x, ally.y - 6, 0, -28, glow, 3.2, 0.55);
         });
@@ -997,10 +1012,14 @@
         }
         p.x = p.sx + (p.tx - p.sx) * p.t;
         p.y = p.sy + (p.ty - p.sy) * p.t;
-        // Trail ember/arcane particle occasionally
-        if ((p.type === 'boulder_lava' || p.type === 'firebomb' || p.type === 'orb_arcane' || p.type === 'arc_bolt') && this.rng() < 0.45) {
+        // Trail ember/arcane/missile smoke particle
+        if ((p.type === 'boulder_lava' || p.type === 'firebomb' || p.type === 'orb_arcane' || p.type === 'arc_bolt' || p.type === 'missile' || p.type === 'plasma_bolt') && this.rng() < 0.55) {
           const z = Math.sin(p.t * Math.PI) * p.arcH;
-          this._spawnParticle(p.x, p.y - z, (this.rng() - 0.5) * 14, (this.rng() - 0.5) * 14, p.type === 'orb_arcane' ? '#b08aff' : p.type === 'arc_bolt' ? '#7ce8ff' : '#ff8c2b', 2.8, 0.25);
+          const tc = p.type === 'missile' ? '#dce4ed' :
+                     p.type === 'plasma_bolt' ? '#5ce6ff' :
+                     p.type === 'orb_arcane' ? '#b08aff' :
+                     p.type === 'arc_bolt' ? '#7ce8ff' : '#ff8c2b';
+          this._spawnParticle(p.x, p.y - z, (this.rng() - 0.5) * 14, (this.rng() - 0.5) * 14, tc, p.type === 'missile' ? 3.2 : 2.8, 0.28);
         }
       }
     }
@@ -1090,7 +1109,26 @@
       const isAP = attacker && attacker.def && attacker.def.traits && attacker.def.traits.indexOf('armorPierce') !== -1;
       const effArmor = isAP ? armorVal * 0.42 : armorVal;
       const armorMit = 1 - effArmor / (effArmor + 28);
-      const finalDmg = Math.max(1, rawDmg * resist * armorMit * 0.72);
+      let finalDmg = Math.max(1, rawDmg * resist * armorMit * 0.72);
+
+      // Regenerating Energy Shields absorb bullets/arrows well, but overload vs Magic/EMP/Sacred!
+      if (foe.energyShield > 0) {
+        const shieldMult =
+          (dmgType === 'lightning' || dmgType === 'arcane' || dmgType === 'sacred') ? 1.55 :
+          (dmgType === 'pierce' || dmgType === 'slash' || dmgType === 'blunt') ? 0.68 : 1.15;
+        const absorbed = Math.min(foe.energyShield, finalDmg * shieldMult);
+        foe.energyShield -= absorbed;
+        foe.shieldDelay = 4.0;
+        foe.shieldHitFlash = 0.22;
+        if (foe.energyShield <= 0) {
+          this._spawnParticle(foe.x, foe.y - 8, 0, -25, '#5ce6ff', 7, 0.3);
+        }
+        finalDmg = Math.max(0, finalDmg - absorbed / shieldMult);
+        if (finalDmg <= 0.5) {
+          if (attacker && attacker.side !== undefined) this.stats.sides[attacker.side].dmgDealt += absorbed;
+          return;
+        }
+      }
 
       foe.hp -= finalDmg;
       foe.hitFlash = 0.14;

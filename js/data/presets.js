@@ -79,6 +79,26 @@
       { unitId: 'und_colossus',  fx: 0.76, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.10 },
       { unitId: 'und_archer',    fx: 0.42, fy: 0.42, formation: 'loose', order: 'skirmish', weight: 0.08 },
       { unitId: 'und_lich',      fx: 0.22, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.06 }
+    ],
+    marines: [
+      { unitId: 'mar_tactical',    fx: 0.80, fy: 0.34, formation: 'line',  order: 'advance',  weight: 0.16 },
+      { unitId: 'mar_tactical',    fx: 0.80, fy: 0.66, formation: 'line',  order: 'advance',  weight: 0.16 },
+      { unitId: 'mar_dreadnought', fx: 0.78, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.17 },
+      { unitId: 'mar_assault',     fx: 0.60, fy: 0.16, formation: 'wedge', order: 'flankN',   weight: 0.11 },
+      { unitId: 'mar_assault',     fx: 0.60, fy: 0.84, formation: 'wedge', order: 'flankS',   weight: 0.10 },
+      { unitId: 'mar_plasma',      fx: 0.48, fy: 0.42, formation: 'loose', order: 'skirmish', weight: 0.10 },
+      { unitId: 'mar_scout',       fx: 0.40, fy: 0.64, formation: 'loose', order: 'skirmish', weight: 0.10 },
+      { unitId: 'mar_chaplain',    fx: 0.22, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.10 }
+    ],
+    mechs: [
+      { unitId: 'mec_striker',     fx: 0.78, fy: 0.34, formation: 'line',  order: 'advance',  weight: 0.14 },
+      { unitId: 'mec_striker',     fx: 0.78, fy: 0.66, formation: 'line',  order: 'advance',  weight: 0.14 },
+      { unitId: 'mec_drone',       fx: 0.86, fy: 0.50, formation: 'loose', order: 'skirmish', weight: 0.10 },
+      { unitId: 'mec_titanx',      fx: 0.72, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.20 },
+      { unitId: 'mec_interceptor', fx: 0.58, fy: 0.18, formation: 'wedge', order: 'flankN',   weight: 0.14 },
+      { unitId: 'mec_spider',      fx: 0.38, fy: 0.36, formation: 'line',  order: 'skirmish', weight: 0.10 },
+      { unitId: 'mec_spider',      fx: 0.38, fy: 0.64, formation: 'line',  order: 'skirmish', weight: 0.10 },
+      { unitId: 'mec_commander',   fx: 0.22, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.08 }
     ]
   };
 
@@ -123,12 +143,48 @@
   /** Curated iconic matchups showcasing civilization contrast & balance! */
   const PRESETS = [
     {
-      id: 'hoplites_vs_dragons',
-      name: 'Hoplites vs Dragons',
-      desc: 'Hundreds of bronze shields & Siege Ballistas stand firm against towering Fire Dragons!',
-      leftFaction: 'hoplites',
+      id: 'marines_vs_dragons',
+      name: 'Marines vs Dragons',
+      desc: 'Power-armored Bolt Rifles, Plasma & Dreadnoughts face Elder Fire Dragons!',
+      leftFaction: 'marines',
       rightFaction: 'dragons',
       biome: 'caldera',
+      scale: 'standard'
+    },
+    {
+      id: 'mechs_vs_angels',
+      name: 'Mechs vs Angels',
+      desc: 'Giant Titan-X rail-beams & missile pods duel Six-Winged Seraphs in the stars.',
+      leftFaction: 'mechs',
+      rightFaction: 'angels',
+      biome: 'astral',
+      scale: 'standard'
+    },
+    {
+      id: 'mechs_vs_elves',
+      name: 'Mechs vs Wood Elves',
+      desc: 'High-tech Spider Tanks & Drones invade ancient Treants & Entangling Roots.',
+      leftFaction: 'mechs',
+      rightFaction: 'elves',
+      biome: 'deepwood',
+      scale: 'standard'
+    },
+    {
+      id: 'marines_vs_undead',
+      name: 'Marines vs Undead',
+      desc: 'Classic last stand: fearless Space Marine squads hold off an endless bone horde.',
+      leftFaction: 'marines',
+      rightFaction: 'undead',
+      biome: 'desert',
+      scale: 'epic'
+    },
+    {
+      id: 'hoplites_vs_dragons',
+      name: 'Hoplites vs Dragons',
+      desc: 'Hundreds of bronze shields & Siege Ballistas stand firm against Fire Dragons!',
+      leftFaction: 'hoplites',
+      rightFaction: 'dragons',
+      biome: 'steppe',
       scale: 'standard'
     },
     {
@@ -146,34 +202,16 @@
       desc: 'Longbows & Ancient Treants ambush colossal Rime Jotuns beneath the canopy.',
       leftFaction: 'elves',
       rightFaction: 'giants',
-      biome: 'deepwood',
-      scale: 'standard'
-    },
-    {
-      id: 'angels_vs_dragons',
-      name: 'Sky War: Angels vs Dragons',
-      desc: 'Archangels & Dawn Lancers clash mid-air against Elder Fire Dragons & Wyverns!',
-      leftFaction: 'angels',
-      rightFaction: 'dragons',
-      biome: 'astral',
-      scale: 'epic'
-    },
-    {
-      id: 'elves_vs_hoplites',
-      name: 'Elves vs Hoplites',
-      desc: 'Mobile woodland archers & Stag Riders circle disciplined bronze phalanxes.',
-      leftFaction: 'elves',
-      rightFaction: 'hoplites',
-      biome: 'steppe',
-      scale: 'standard'
-    },
-    {
-      id: 'mythic_horde_dragons',
-      name: '1,400+ Mythic Clash',
-      desc: 'Endless Sunken Undead flood the field against a wing of Elder Fire Dragons (14,000 pts!).',
-      leftFaction: 'undead',
-      rightFaction: 'dragons',
       biome: 'tundra',
+      scale: 'standard'
+    },
+    {
+      id: 'mythic_sci_vs_fant',
+      name: '1,000+ Mythic Crossover',
+      desc: 'Hoplites, Ballistas & Titans clash against a full Mecha Corps battalion (14,000 pts!).',
+      leftFaction: 'hoplites',
+      rightFaction: 'mechs',
+      biome: 'steppe',
       scale: 'legendary'
     }
   ];

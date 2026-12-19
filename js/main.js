@@ -27,7 +27,7 @@
       this.config = {
         biomeId: 'caldera',
         scale: 'standard',
-        leftFaction: 'hoplites',
+        leftFaction: 'marines',
         rightFaction: 'dragons',
         squads: [],
         seed: 2026
@@ -51,13 +51,13 @@
       this.mode = 'title';
       this.paused = false;
       this.speed = 1;
-      this.config.leftFaction = 'hoplites';
+      this.config.leftFaction = 'marines';
       this.config.rightFaction = 'dragons';
       this.config.biomeId = 'caldera';
       this.config.scale = 'standard';
       this.config.seed = Math.floor(Math.random() * 99999);
       this.config.squads = [
-        ...M.data.buildDefaultArmy('hoplites', 0, 'standard'),
+        ...M.data.buildDefaultArmy('marines', 0, 'standard'),
         ...M.data.buildDefaultArmy('dragons', 1, 'standard')
       ];
       this.sim.loadSetup(this.config);

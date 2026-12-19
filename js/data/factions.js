@@ -221,10 +221,82 @@
         'und_colossus',
         'und_lich'
       ]
+    },
+
+    marines: {
+      id: 'marines',
+      name: 'Space Marines',
+      shortName: 'Marines',
+      title: 'Vanguard Chapter of the Stars',
+      emblem: 'star',
+      colors: {
+        primary: '#255299',
+        secondary: '#e3b341',
+        trim: '#e6edf7',
+        skin: '#c4cdd9',
+        steel: '#5b6675',
+        glow: '#5ce6ff',
+        banner: '#183766'
+      },
+      strengths: [
+        'Heavy power armor shrugs off arrows & mundane slashes',
+        'Explosive Bolt Rifles & Plasma Cannons shred tight phalanxes',
+        'Fearless discipline, Jump-Packs & Orbital Lance Strikes'
+      ],
+      weaknesses: [
+        'Very expensive — outnumbered 3-to-1 by Hoplites & Undead',
+        'Energy shields overload quickly against Lightning & Arcane',
+        'Armor-piercing Ballistas & Dragonfire punish slow walkers'
+      ],
+      doctrine: 'Hold high ground with fearless squads, shatter flanks with plasma & jump-packs, and purge titans from orbit.',
+      unitIds: [
+        'mar_scout',
+        'mar_tactical',
+        'mar_assault',
+        'mar_plasma',
+        'mar_dreadnought',
+        'mar_chaplain'
+      ]
+    },
+
+    mechs: {
+      id: 'mechs',
+      name: 'Mecha Corps',
+      shortName: 'Mechs',
+      title: 'Aegis Heavy Frame Division',
+      emblem: 'mech',
+      colors: {
+        primary: '#dce3ed',
+        secondary: '#d9383a',
+        trim: '#353e4a',
+        skin: '#8b99ab',
+        steel: '#687687',
+        glow: '#4ff2ff',
+        banner: '#2c3440'
+      },
+      strengths: [
+        'Regenerating energy shields absorb arrow & bolt volleys',
+        'Colossal Titan-X Mechs wield rail-beams & homing missiles',
+        'Poison-proof, fearless robotic chassis with heavy fire support'
+      ],
+      weaknesses: [
+        'Smallest army in the game — one Titan-X equals 52 Hoplites!',
+        'Lightning & Arcane bursts overload energy shields fast',
+        'Roots, Frost & fast flanking swarms punish slow walkers'
+      ],
+      doctrine: 'Screen Titan-X giants with drones & spider tanks while missile barrages and chest beams vaporize lines.',
+      unitIds: [
+        'mec_drone',
+        'mec_striker',
+        'mec_spider',
+        'mec_interceptor',
+        'mec_titanx',
+        'mec_commander'
+      ]
     }
   };
 
-  const FACTION_ORDER = ['hoplites', 'elves', 'angels', 'dragons', 'giants', 'undead'];
+  const FACTION_ORDER = ['hoplites', 'elves', 'angels', 'dragons', 'giants', 'undead', 'marines', 'mechs'];
 
   M.data = M.data || {};
   M.data.FACTIONS = FACTIONS;

@@ -456,6 +456,164 @@
       traits: ['caster', 'undead', 'fearless', 'fear'],
       desc: 'Death-sorcerer raising fresh skeletal warriors from the mud mid-battle.',
       visual: { body: 'skeleton', armorStyle: 'robe', weapon: 'ankh_staff', helm: 'crown', cape: true, glow: '#3bf0b4' }
+    },
+
+    // ========================================================
+    //  SPACE MARINES (Power Armor, Bolt Rifles, Dreadnought)
+    // ========================================================
+    mar_scout: {
+      id: 'mar_scout', faction: 'marines', name: 'Scout Trooper',
+      role: 'ranged', cost: 14, squadSize: 20,
+      hp: 76, armor: 8, shield: 0.0, speed: 82,
+      attack: 20, damageType: 'pierce', cooldown: 1.45, range: 365,
+      projType: 'bolt_round', projSpeed: 620,
+      radius: 7.5, scale: 0.98, mass: 0.95, morale: 88,
+      resists: { poison: 0.6, lightning: 1.15 },
+      traits: ['armorPierce', 'agile'],
+      desc: 'Light recon marine with long-range carbine picking off archers & mages.',
+      visual: { body: 'marine_scout', glow: '#5ce6ff' }
+    },
+    mar_tactical: {
+      id: 'mar_tactical', faction: 'marines', name: 'Tactical Marine',
+      role: 'ranged', cost: 46, squadSize: 12,
+      hp: 124, armor: 14, shield: 0.10, speed: 60, energyShield: 18,
+      attack: 22, damageType: 'pierce', cooldown: 1.42, range: 290,
+      projType: 'bolt_round', projSpeed: 600,
+      radius: 9.5, scale: 1.12, mass: 1.7, morale: 100,
+      resists: { pierce: 0.78, slash: 0.8, poison: 0.4, lightning: 1.4, fire: 1.32 },
+      traits: ['fearless', 'disciplined', 'armorPierce'],
+      desc: 'Power-armored shock soldier firing explosive Bolt Rounds. Worth ~3.6 Hoplites.',
+      visual: { body: 'marine', glow: '#5ce6ff' }
+    },
+    mar_assault: {
+      id: 'mar_assault', faction: 'marines', name: 'Jump-Pack Assault',
+      role: 'flying', cost: 68, squadSize: 6,
+      hp: 158, armor: 13, shield: 0.14, speed: 142, energyShield: 20,
+      attack: 30, damageType: 'slash', cooldown: 1.15, range: 26,
+      radius: 11, scale: 1.18, mass: 2.0, morale: 100,
+      resists: { pierce: 0.82, poison: 0.45, lightning: 1.4, fire: 1.25 },
+      traits: ['flying', 'fearless', 'charge'],
+      desc: 'Rocket-boosted marine dropping straight onto Ballistas, Longbows & Liches with a chainsword.',
+      visual: { body: 'marine_jump', glow: '#ff9633' }
+    },
+    mar_plasma: {
+      id: 'mar_plasma', faction: 'marines', name: 'Plasma Devastator',
+      role: 'ranged', cost: 90, squadSize: 6,
+      hp: 122, armor: 13, shield: 0.0, speed: 52, energyShield: 20,
+      attack: 34, damageType: 'arcane', cooldown: 2.25, range: 335,
+      projType: 'plasma_bolt', projSpeed: 490, splash: 32,
+      radius: 10, scale: 1.15, mass: 1.8, morale: 100,
+      resists: { pierce: 0.78, poison: 0.4, lightning: 1.4, fire: 1.2 },
+      traits: ['fearless', 'aoeShot', 'armorPierce'],
+      desc: 'Heavy plasma gunner firing superheated bolts that melt thick dragon scales & shields.',
+      visual: { body: 'marine_plasma', glow: '#4ff2ff' }
+    },
+    mar_dreadnought: {
+      id: 'mar_dreadnought', faction: 'marines', name: 'Iron Dreadnought',
+      role: 'titan', cost: 350, squadSize: 1,
+      hp: 1320, armor: 18, shield: 0.12, speed: 44, energyShield: 200,
+      attack: 58, damageType: 'pierce', cooldown: 1.8, range: 300,
+      projType: 'bolt_round', projSpeed: 640, splash: 32,
+      mana: 90, manaRegen: 8,
+      spells: ['missile_barrage'],
+      radius: 23, scale: 2.24, mass: 14.0, morale: 100,
+      resists: { poison: 0.0, pierce: 0.65, slash: 0.72, lightning: 1.5, fire: 1.25 },
+      traits: ['construct', 'fearless', 'fear', 'aoeShot', 'armorPierce', 'large', 'stomp'],
+      desc: 'Towering armored war-walker with energy shield, rotary cannon & missile pod.',
+      visual: { body: 'dreadnought', glow: '#5ce6ff' }
+    },
+    mar_chaplain: {
+      id: 'mar_chaplain', faction: 'marines', name: 'Tech-Chaplain',
+      role: 'mage', cost: 96, squadSize: 2,
+      hp: 138, armor: 13, shield: 0.15, speed: 60, energyShield: 50,
+      attack: 22, damageType: 'arcane', cooldown: 1.65, range: 335,
+      projType: 'plasma_bolt', projSpeed: 500,
+      mana: 120, manaRegen: 10,
+      spells: ['orbital_strike', 'nano_repair', 'emp_pulse'],
+      radius: 9.5, scale: 1.15, mass: 1.3, morale: 100,
+      resists: { poison: 0.3, lightning: 1.35 },
+      traits: ['caster', 'fearless'],
+      desc: 'Command officer calling Orbital Lance strikes, Nano-Repairs & EMP Pulses.',
+      visual: { body: 'marine_chaplain', glow: '#5ce6ff' }
+    },
+
+    // ========================================================
+    //  MECHA CORPS (Energy Shields, Drones, Titan-X Giant Mech)
+    // ========================================================
+    mec_drone: {
+      id: 'mec_drone', faction: 'mechs', name: 'Scout Drone',
+      role: 'flying', cost: 14, squadSize: 20,
+      hp: 38, armor: 4, shield: 0.0, speed: 122, energyShield: 10,
+      attack: 12, damageType: 'arcane', cooldown: 1.48, range: 255,
+      projType: 'laser_orb', projSpeed: 590,
+      radius: 7, scale: 0.92, mass: 0.7, morale: 100,
+      resists: { poison: 0.0, lightning: 1.5, pierce: 0.85 },
+      traits: ['flying', 'construct', 'fearless'],
+      desc: 'Agile hovering laser drone screening heavy mechs against swarms.',
+      visual: { body: 'drone', glow: '#4ff2ff' }
+    },
+    mec_striker: {
+      id: 'mec_striker', faction: 'mechs', name: 'Striker Frame',
+      role: 'ranged', cost: 54, squadSize: 10,
+      hp: 118, armor: 12, shield: 0.10, speed: 70, energyShield: 28,
+      attack: 23, damageType: 'arcane', cooldown: 1.45, range: 315,
+      projType: 'laser_orb', projSpeed: 600,
+      radius: 10, scale: 1.18, mass: 1.9, morale: 100,
+      resists: { poison: 0.0, pierce: 0.82, lightning: 1.5, arcane: 0.9, fire: 1.15 },
+      traits: ['construct', 'fearless', 'armorPierce'],
+      desc: 'Sleek bipedal robot protected by regenerating energy shields.',
+      visual: { body: 'mech_striker', glow: '#4ff2ff' }
+    },
+    mec_spider: {
+      id: 'mec_spider', faction: 'mechs', name: 'Spider Tank',
+      role: 'ranged', cost: 98, squadSize: 5,
+      hp: 195, armor: 14, shield: 0.0, speed: 44, energyShield: 40,
+      attack: 38, damageType: 'fire', cooldown: 2.65, range: 410,
+      projType: 'missile', projSpeed: 410, splash: 46,
+      radius: 15, scale: 1.45, mass: 4.5, morale: 100,
+      resists: { poison: 0.0, pierce: 0.76, lightning: 1.5, fire: 0.9 },
+      traits: ['construct', 'fearless', 'aoeShot'],
+      desc: 'Quad-legged artillery mech firing explosive homing missile pods.',
+      visual: { body: 'spider_tank', glow: '#ff8a24' }
+    },
+    mec_interceptor: {
+      id: 'mec_interceptor', faction: 'mechs', name: 'Valkyrie Jet-Mech',
+      role: 'flying', cost: 138, squadSize: 4,
+      hp: 165, armor: 10, shield: 0.0, speed: 148, energyShield: 30,
+      attack: 28, damageType: 'fire', cooldown: 2.15, range: 275,
+      projType: 'missile', projSpeed: 500, splash: 30,
+      radius: 14, scale: 1.42, mass: 3.2, morale: 100,
+      resists: { poison: 0.0, lightning: 1.5, pierce: 0.95 },
+      traits: ['flying', 'construct', 'fearless', 'aoeShot'],
+      desc: 'Transforming jet fighter streaking overhead unleashing missile volleys.',
+      visual: { body: 'jet_mech', glow: '#4ff2ff' }
+    },
+    mec_titanx: {
+      id: 'mec_titanx', faction: 'mechs', name: 'Colossus Titan-X',
+      role: 'titan', cost: 520, squadSize: 1,
+      hp: 1280, armor: 17, shield: 0.16, speed: 58, energyShield: 260,
+      attack: 64, damageType: 'arcane', cooldown: 1.72, range: 68,
+      mana: 140, manaRegen: 11,
+      spells: ['rail_beam', 'missile_barrage'],
+      radius: 26, scale: 2.65, mass: 17.5, morale: 100,
+      resists: { poison: 0.0, pierce: 0.68, slash: 0.76, lightning: 1.55, fire: 1.0 },
+      traits: ['construct', 'cleave', 'fear', 'terror', 'fearless', 'large', 'stomp'],
+      desc: 'Kaiju-killer giant mech! Worth 52 Hoplites — wields beam saber, rail-beam & missiles.',
+      visual: { body: 'mech_titan', glow: '#4ff2ff' }
+    },
+    mec_commander: {
+      id: 'mec_commander', faction: 'mechs', name: 'Aegis Commander',
+      role: 'mage', cost: 115, squadSize: 2,
+      hp: 125, armor: 10, shield: 0.12, speed: 62, energyShield: 35,
+      attack: 24, damageType: 'arcane', cooldown: 1.6, range: 340,
+      projType: 'laser_orb', projSpeed: 600,
+      mana: 125, manaRegen: 10,
+      spells: ['missile_barrage', 'emp_pulse', 'nano_repair'],
+      radius: 10, scale: 1.18, mass: 1.6, morale: 100,
+      resists: { poison: 0.0, lightning: 1.45 },
+      traits: ['caster', 'construct', 'fearless'],
+      desc: 'Tactical command frame firing EMP Pulses, Missile Barrages & Nano-Repairs.',
+      visual: { body: 'mech_cmd', glow: '#4ff2ff' }
     }
   };
 

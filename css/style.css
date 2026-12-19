@@ -191,8 +191,8 @@ select:focus { border-color: var(--gold-hi); }
 }
 .preset-strip {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 9px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
   margin-bottom: 16px;
 }
 .preset-card {

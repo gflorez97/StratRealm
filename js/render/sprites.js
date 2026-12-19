@@ -807,6 +807,237 @@
     return { pb, anchorY: 41 };
   }
 
+  /* ---- 7. Space Marines (Cobalt Power Armor, Bolt Rifles, Jump-Packs & Dreadnought) ---- */
+  function paintMarine(def, fCol, pose) {
+    const v = def.visual || {};
+    if (v.body === 'dreadnought') {
+      // Towering boxy bipedal War-Walker (44×44)
+      const pb = new PixelBuf(44, 44);
+      const cx = 22;
+      const B = ramp('#255299');
+      const G = GOLD;
+      const S = STEEL;
+      const CY = parseCol('#5ce6ff');
+      // Heavy piston legs & armored feet
+      pb.shadedBox(cx - 10, 29, 7, 10, S);
+      pb.shadedBox(cx + 3, 29, 7, 10, S);
+      pb.rect(cx - 11, 38, 9, 3, B.lo);
+      pb.rect(cx + 2, 38, 9, 3, B.lo);
+      // Iconic bulky sarcophagus chassis!
+      pb.shadedBox(cx - 11, 12, 22, 18, B);
+      // Gold trim, chest aquila & missile rack on top
+      pb.rect(cx - 9, 14, 18, 2, G.hi);
+      pb.rect(cx - 9, 26, 18, 2, G.mid);
+      pb.rect(cx - 7, 8, 14, 4, S.mid);
+      pb.px(cx - 5, 9, parseCol('#ff6a24')); pb.px(cx - 2, 9, parseCol('#ff6a24'));
+      pb.px(cx + 2, 9, parseCol('#ff6a24')); pb.px(cx + 5, 9, parseCol('#ff6a24'));
+      // Glowing recessed visor slit
+      pb.rect(cx - 5, 19, 10, 3, EYE_DARK);
+      pb.rect(cx - 4, 20, 8, 1, CY);
+      // Shoulder autocannon arm (right) + muzzle flash!
+      pb.shadedBox(cx + 11, 14, 6, 10, B);
+      pb.rect(cx + 17, 16, 6, 2, S.hi);
+      pb.rect(cx + 17, 20, 6, 2, S.mid);
+      if (pose) {
+        pb.disc(cx + 23, 18, 2.2, parseCol('#ffaa33'), WHITE);
+      }
+      // Left hydraulic crushing claw
+      pb.shadedBox(cx - 17, 14, 6, 11, B);
+      pb.line(cx - 16, 25, cx - 19, 30, S.hi, 2);
+      pb.line(cx - 13, 25, cx - 11, 30, S.hi, 2);
+      pb.outline([14, 16, 24, 255]);
+      return { pb, anchorY: 41 };
+    }
+
+    const pb = new PixelBuf(28, 28);
+    const cx = 14;
+    const isScout = v.body === 'marine_scout';
+    const isJump = v.body === 'marine_jump';
+    const isPlasma = v.body === 'marine_plasma';
+    const isChap = v.body === 'marine_chaplain';
+    const B = isChap ? ramp('#2d3340') : ramp(fCol.primary);
+    const G = GOLD;
+    const S = STEEL;
+    const CY = parseCol('#5ce6ff');
+    const stride = pose ? 2 : 0;
+
+    // Jump-pack wings + roaring thruster flame!
+    if (isJump) {
+      pb.shadedBox(cx - 7, 10, 5, 9, S);
+      pb.poly([[cx - 7, 19], [cx - 9, 25 + pose * 2], [cx - 3, 24 + pose]], parseCol('#ff7b24'), parseCol('#fff1a6'));
+    }
+    // Bulky power-pack
+    if (!isScout) pb.shadedBox(cx - 6, 11, 4, 7, B);
+
+    // Legs & heavy greaves
+    pb.rect(cx - 3 - stride, 19, 3, 5, B.lo);
+    pb.rect(cx + 1 + stride, 19, 3, 5, B.mid);
+    pb.rect(cx - 4 - stride, 24, 4, 2, S.dk);
+    pb.rect(cx + 1 + stride, 24, 4, 2, S.lo);
+
+    // Torso & iconic oversized pauldrons!
+    pb.shadedBox(cx - 4, 11, 8, 8, B);
+    pb.rect(cx - 2, 13, 4, 2, G.hi); // golden chest crest
+    if (!isScout) {
+      pb.disc(cx - 5, 12, 3.0, B.mid, B.hi);
+      pb.disc(cx + 5, 12, 3.0, B.mid, B.hi);
+      pb.px(cx - 5, 11, G.hi); pb.px(cx + 5, 11, G.hi);
+    }
+
+    // Iconic T-Visor Power Helmet
+    pb.ellipse(cx, 7.8, 3.4, 3.4, isChap ? parseCol('#e8e3d5') : B.mid, B.hi, B.lo);
+    pb.rect(cx, 7, 3, 1, isChap ? parseCol('#ff6a24') : CY);
+    if (isChap) pb.px(cx + 1, 9, EYE_DARK);
+
+    // Iconic weapons!
+    if (isJump) {
+      pb.line(cx + 4, 16, cx + 11, 9 + pose * 3, S.hi, 2);
+      pb.px(cx + 11, 9 + pose * 3, parseCol('#ff9633'));
+    } else if (isPlasma) {
+      pb.rect(cx + 2, 14, 9, 4, S.mid);
+      pb.rect(cx + 4, 14, 5, 2, CY);
+      if (pose) pb.disc(cx + 11, 16, 2.2, CY, WHITE);
+    } else if (isChap) {
+      pb.line(cx + 4, 21, cx + 6, 6, S.hi);
+      pb.disc(cx + 6, 5, 2.4, CY, WHITE);
+    } else if (isScout) {
+      pb.rect(cx + 2, 14, 10, 2, S.mid);
+      pb.px(cx + 12, 14, parseCol('#ffe57f'));
+    } else {
+      // Heavy Bolt Rifle!
+      pb.rect(cx + 2, 14, 9, 3, EYE_DARK);
+      pb.rect(cx + 3, 14, 5, 1, S.hi);
+      if (pose) pb.disc(cx + 11, 15, 1.8, parseCol('#ffcf4d'), WHITE);
+    }
+
+    pb.outline([14, 15, 24, 255]);
+    return { pb, anchorY: 25 };
+  }
+
+  /* ---- 8. Mecha Corps (Pearl White/Crimson/Gold Gundam Frames, Drones, Spider Tanks) ---- */
+  function paintMech(def, fCol, pose) {
+    const v = def.visual || {};
+    const W = ramp('#e6ebf2');
+    const R = ramp('#d9383a');
+    const G = GOLD;
+    const S = ramp('#4d5866');
+    const CY = parseCol('#4ff2ff');
+
+    if (v.body === 'drone') {
+      const pb = new PixelBuf(24, 24);
+      const cx = 12, cy = 12 + (pose ? -1 : 1);
+      pb.line(cx - 8, cy, cx + 8, cy, S.mid, 2);
+      pb.disc(cx, cy, 5.2, W.mid, W.hi);
+      pb.rect(cx - 4, cy - 1, 8, 2, S.dk);
+      pb.disc(cx + 2, cy, 1.6, CY, WHITE);
+      pb.px(cx - 7, cy + 2, CY); pb.px(cx + 7, cy + 2, CY);
+      pb.outline([18, 22, 30, 255]);
+      return { pb, anchorY: 20 };
+    }
+
+    if (v.body === 'spider_tank') {
+      const pb = new PixelBuf(38, 32);
+      const cx = 19;
+      // 4 articulated mechanical spider legs!
+      const s = pose ? 2 : 0;
+      pb.line(cx - 7, 20, cx - 15, 14, S.hi, 2); pb.line(cx - 15, 14, cx - 16, 27 - s, S.mid, 2);
+      pb.line(cx - 5, 22, cx - 11, 29 + s, S.dk, 2);
+      pb.line(cx + 7, 20, cx + 15, 14, S.hi, 2); pb.line(cx + 15, 14, cx + 16, 27 + s, S.mid, 2);
+      pb.line(cx + 5, 22, cx + 11, 29 - s, S.dk, 2);
+      // Armored white-red chassis + missile launcher rack!
+      pb.ellipse(cx, 18, 9, 5.2, W.mid, W.hi, W.lo);
+      pb.rect(cx - 7, 17, 14, 2, R.mid);
+      pb.shadedBox(cx - 6, 9, 12, 7, S);
+      pb.px(cx - 4, 11, parseCol('#ff6a24')); pb.px(cx - 1, 11, parseCol('#ff6a24'));
+      pb.px(cx + 2, 11, parseCol('#ff6a24')); pb.px(cx + 4, 11, CY);
+      pb.outline([18, 22, 30, 255]);
+      return { pb, anchorY: 29 };
+    }
+
+    if (v.body === 'jet_mech') {
+      const pb = new PixelBuf(38, 30);
+      const cx = 19, cy = 15 + (pose ? -1 : 1);
+      // Thruster plumes
+      pb.poly([[cx - 11, cy], [cx - 18 - pose * 2, cy - 2], [cx - 18 - pose * 2, cy + 3]], CY, WHITE);
+      // Swept crimson-white fighter wings
+      pb.poly([[cx - 4, cy - 2], [cx - 10, cy - 11], [cx + 2, cy - 3]], W.mid, WHITE, R.mid);
+      pb.poly([[cx - 4, cy + 2], [cx - 10, cy + 11], [cx + 2, cy + 3]], W.lo, W.mid, R.dk);
+      // Sleek fuselage & cyan cockpit canopy
+      pb.poly([[cx - 11, cy - 3], [cx + 12, cy - 2], [cx + 17, cy + 1], [cx + 10, cy + 4], [cx - 11, cy + 3]], W.mid, WHITE, S.lo);
+      pb.rect(cx + 2, cy - 2, 6, 2, CY);
+      pb.line(cx - 8, cy + 1, cx + 6, cy + 1, R.mid);
+      pb.outline([18, 22, 30, 255]);
+      return { pb, anchorY: 25 };
+    }
+
+    if (v.body === 'mech_titan') {
+      // COLOSSUS TITAN-X (54×50 — iconic giant pearl-white, crimson & gold Gundam/Pacific Rim centerpiece!)
+      const pb = new PixelBuf(54, 50);
+      const cx = 27;
+      // Winged flight/stabilizer backpack!
+      pb.poly([[cx - 6, 15], [cx - 21, 5 - pose * 2], [cx - 23, 12], [cx - 9, 23]], W.mid, WHITE, S.lo);
+      pb.line(cx - 10, 12, cx - 20, 7 - pose * 2, R.mid, 2);
+      pb.poly([[cx + 6, 15], [cx + 20, 6 - pose * 2], [cx + 22, 13], [cx + 9, 22]], W.lo, W.mid, S.dk);
+      // Heavy articulated armored legs with red knee plates
+      pb.shadedBox(cx - 11, 29, 8, 15, W);
+      pb.shadedBox(cx + 3, 29, 8, 15, W);
+      pb.rect(cx - 10, 34, 6, 3, R.mid);
+      pb.rect(cx + 4, 34, 6, 3, R.mid);
+      pb.rect(cx - 13, 43, 11, 3, R.lo);
+      pb.rect(cx + 2, 43, 11, 3, R.lo);
+      // Waist armor skirt
+      pb.shadedBox(cx - 10, 25, 20, 5, W);
+      pb.rect(cx - 2, 25, 4, 5, G.hi);
+      // Broad heroic chest + blazing cyan Reactor Core!
+      pb.shadedBox(cx - 11, 12, 22, 14, W);
+      pb.rect(cx - 9, 14, 18, 7, R.mid);
+      pb.rect(cx - 7, 13, 14, 2, R.hi);
+      pb.disc(cx, 18, 3.2, CY, WHITE);
+      // Giant angular shoulder missile pauldrons
+      pb.shadedBox(cx - 17, 10, 7, 9, W);
+      pb.rect(cx - 16, 11, 5, 2, R.hi);
+      pb.shadedBox(cx + 10, 10, 7, 9, W);
+      pb.rect(cx + 11, 11, 5, 2, R.hi);
+      // Iconic Head + Golden V-Fin Antenna!
+      pb.shadedBox(cx - 4, 6, 8, 6, W);
+      pb.rect(cx - 3, 9, 6, 1, CY);
+      pb.line(cx, 7, cx - 9, 2, G.hi, 2);
+      pb.line(cx, 7, cx + 9, 2, G.hi, 2);
+      pb.px(cx, 6, R.hi);
+      // Blazing Cyan Beam Saber!!
+      pb.line(cx + 14, 22, cx + 25, 6 + pose * 5, CY, 3);
+      pb.line(cx + 15, 21, cx + 25, 6 + pose * 5, WHITE, 1);
+      pb.rect(cx + 12, 21, 5, 3, S.mid);
+      pb.outline([18, 22, 32, 255]);
+      return { pb, anchorY: 46 };
+    }
+
+    // Striker Frame & Aegis Commander (32×32)
+    const pb = new PixelBuf(32, 32);
+    const cx = 16;
+    const isCmd = v.body === 'mech_cmd';
+    const stride = pose ? 2 : 0;
+    pb.rect(cx - 5 - stride, 20, 4, 7, W.lo);
+    pb.rect(cx + 1 + stride, 20, 4, 7, W.mid);
+    pb.rect(cx - 6 - stride, 27, 5, 2, R.lo);
+    pb.rect(cx + 1 + stride, 27, 5, 2, R.mid);
+    pb.shadedBox(cx - 6, 11, 12, 9, W);
+    pb.rect(cx - 5, 13, 10, 3, R.mid);
+    pb.px(cx, 14, CY);
+    pb.rect(cx - 8, 10, 3, 5, isCmd ? G.hi : R.mid);
+    pb.rect(cx + 5, 10, 3, 5, isCmd ? G.hi : R.mid);
+    pb.shadedBox(cx - 3, 5, 6, 6, W);
+    pb.rect(cx - 2, 8, 4, 1, CY);
+    // Golden V-Fin!
+    pb.line(cx, 6, cx - 5, 2, G.hi);
+    pb.line(cx, 6, cx + 5, 2, G.hi);
+    // Pulse rifle or Commander emitter
+    pb.rect(cx + 5, 15, 9, 3, S.mid);
+    pb.px(cx + 14, 16, pose ? WHITE : CY);
+    pb.outline([18, 22, 32, 255]);
+    return { pb, anchorY: 29 };
+  }
+
   /* ---- Master Sprite Dispatcher ---- */
   function buildPixelSprite(def, fCol, pose, facing) {
     const v = def.visual || {};
@@ -816,15 +1047,17 @@
     else if (v.body === 'dragon' || v.body === 'dragon_small' || v.body === 'dragon_wyvern') res = paintDragon(def, pose);
     else if (v.body === 'treant' || v.body === 'colossus' || v.body === 'giant') res = paintGiant(def, pose);
     else if (v.body === 'cavalry' || v.body === 'chariot') res = paintCavalry(def, fCol, pose);
+    else if (v.body && (v.body.indexOf('marine') === 0 || v.body === 'dreadnought')) res = paintMarine(def, fCol, pose);
+    else if (v.body && (v.body === 'drone' || v.body === 'spider_tank' || v.body === 'jet_mech' || v.body.indexOf('mech') === 0)) res = paintMech(def, fCol, pose);
     else res = paintHumanoid(def, fCol, pose);
 
     const canvas = res.pb.toCanvas(facing);
     // Crisp integer pixel-art world scaling!
     const pxScale =
-      def.role === 'titan' && v.body === 'dragon' ? 1.85 :
+      def.role === 'titan' && (v.body === 'dragon' || v.body === 'mech_titan') ? 1.85 :
       def.role === 'titan' ? 1.72 :
       (v.body === 'dragon_small' || v.body === 'dragon_wyvern') ? 1.45 :
-      (v.body === 'ballista' || v.body === 'cavalry' || v.body === 'chariot') ? 1.32 :
+      (v.body === 'ballista' || v.body === 'cavalry' || v.body === 'chariot' || v.body === 'spider_tank' || v.body === 'jet_mech') ? 1.32 :
       def.scale > 1.15 ? 1.48 : 1.35;
 
     return {

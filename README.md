@@ -1,6 +1,6 @@
 # PANTHEON — Clash of Realms
 
-A zero-build, browser-based autonomous fantasy battle simulator inspired by *Dominions*, featuring **handcrafted pixel-art sprites**, **6 iconic civilizations**, **equal gold-budget army balancing**, procedural painted battlefields, and live clashes between hundreds to **1,400+ mythical units**.
+A zero-build, browser-based autonomous **Fantasy × Sci-Fi** battle simulator inspired by *Dominions*, featuring **handcrafted pixel-art sprites**, **8 iconic civilizations**, **regenerating energy shields**, **equal gold-budget army balancing**, procedural painted battlefields, and live clashes between hundreds to **1,300+ mythical & sci-fi units**.
 
 ## Play Locally
 
@@ -11,16 +11,18 @@ A zero-build, browser-based autonomous fantasy battle simulator inspired by *Dom
   py -m http.server 8080
   ```
 
-## Civilizations (`6 × 6 = 36` units)
+## Civilizations (`8 × 6 = 48` units)
 
-| Civilization | Theme & Signature Units |
-| :--- | :--- |
-| **Hellenic Hoplites** | Cheap bronze shield-walls, Peltasts, Myrmidons, Bronze Lancers, **Siege Ballistas**, Oracle of Olympos |
-| **Wood Elves** | Glade Spearmen, extreme-range Longbows, Blade Dancers, Great Stag Riders, **Ancient Treants**, Archdruids |
-| **Seraphim Host** | Winged Skybow Angels, Radiant Valkyries, Dawn Lancers, **Six-Winged Archangel Seraphs**, Choir Hierophants |
-| **Dragonflight** | Scaleborn Spears, Ironscale Guards, Firebreath Drakes, Ashwing Wyverns, **Elder Fire Dragons**, Wyrm-Speakers |
-| **Frost Giants** | Fjord Axemen, Frost-Bow Hunters, Berserkers, Frost Wolf Riders, **Rime Jotun Giants**, Frostweavers |
-| **Sunken Undead** | Fearless Bone Spearman hordes, Dust Archers, Tomb Guards, Scarab Chariots, **Bone Colossi**, Lich Hierarchs |
+| Civilization | Era | Theme & Signature Units |
+| :--- | :--- | :--- |
+| **Hellenic Hoplites** | Fantasy | Cheap bronze shield-walls, Peltasts, Myrmidons, Bronze Lancers, **Siege Ballistas**, Oracle of Olympos |
+| **Wood Elves** | Fantasy | Glade Spearmen, extreme-range Longbows, Blade Dancers, Great Stag Riders, **Ancient Treants**, Archdruids |
+| **Seraphim Host** | Fantasy | Winged Skybow Angels, Radiant Valkyries, Dawn Lancers, **Six-Winged Archangel Seraphs**, Choir Hierophants |
+| **Dragonflight** | Fantasy | Scaleborn Spears, Ironscale Guards, Firebreath Drakes, Ashwing Wyverns, **Elder Fire Dragons**, Wyrm-Speakers |
+| **Frost Giants** | Fantasy | Fjord Axemen, Frost-Bow Hunters, Berserkers, Frost Wolf Riders, **Rime Jotun Giants**, Frostweavers |
+| **Sunken Undead** | Fantasy | Fearless Bone Spearman hordes, Dust Archers, Tomb Guards, Scarab Chariots, **Bone Colossi**, Lich Hierarchs |
+| **Space Marines** | Sci-Fi | Scout Troopers, Bolt-Rifle Tactical Marines, Jump-Pack Assault, Plasma Devastators, **Iron Dreadnoughts**, Tech-Chaplains |
+| **Mecha Corps** | Sci-Fi | Scout Drones, Striker Frames, Spider Tanks, Valkyrie Jet-Mechs, **Colossus Titan-X**, Aegis Commanders |
 
 ## Battle Scales (Equal Gold Budgets)
 
