@@ -1,7 +1,7 @@
 /* ============================================================
-   StratRealm — 66 Iconic, Balanced Unit Types
-   6 distinct units per realm: Core, Ranged/Siege, Elite,
-   Mobile/Cavalry/Flyer, Signature Titan, Signature Mage.
+   StratRealm — 90 Iconic, Balanced Unit Types
+   6 distinct units per realm (15 realms): Core, Ranged/Siege,
+   Elite, Mobile/Cavalry/Flyer, Signature Titan, Signature Mage.
    Costs scale sharply with power (e.g. Elder Fire Dragon = 420g
    vs Bronze Hoplite = 10g) for genuine few-vs-many balance!
    ============================================================ */
@@ -32,7 +32,7 @@
       radius: 7, scale: 0.94, mass: 0.85, morale: 74,
       resists: {},
       traits: ['armorPierce'],
-      desc: 'Nimble skirmisher hurling heavy bronze-tipped javelins through monster scales.',
+      desc: 'Nimble skirmisher hurling bronze-tipped javelins through heavy armor and beast scales.',
       visual: { body: 'human', armorStyle: 'light', weapon: 'javelin', shield: 'buckler', helm: 'crest', cape: false }
     },
     hop_myrmidon: {
@@ -107,7 +107,7 @@
       radius: 7, scale: 0.96, mass: 0.8, morale: 78,
       resists: { poison: 0.6, fire: 1.25 },
       traits: ['armorPierce', 'agile'],
-      desc: 'Deadliest marksmen in the realm — shreds dragons & unshielded foes from huge range.',
+      desc: 'Master woodland archers firing armor-piercing arrows from extreme range.',
       visual: { body: 'human', armorStyle: 'leaf', weapon: 'longbow', shield: 'none', helm: 'hood', cape: true }
     },
     elf_dancer: {
@@ -256,7 +256,7 @@
       radius: 10.5, scale: 1.24, mass: 2.2, morale: 95,
       resists: { fire: 0.05, frost: 1.35, pierce: 0.75 },
       traits: ['cleave', 'fearless', 'fear'],
-      desc: 'Heavy armored dragonborn warrior near-immune to flame, worth nearly 4 Bronze Hoplites.',
+      desc: 'Heavy armored dragonborn warrior near-immune to flame and shrugging off arrows.',
       visual: { body: 'human', armorStyle: 'obsidian', weapon: 'hell_blade', shield: 'tower', helm: 'horns_big', cape: true, glow: '#ff8a24' }
     },
     drg_drake: {
@@ -292,7 +292,7 @@
       radius: 28, scale: 2.75, mass: 17.5, morale: 100,
       resists: { fire: 0.0, poison: 0.2, frost: 1.6, pierce: 1.35 },
       traits: ['flying', 'cleave', 'fear', 'terror', 'fearless', 'large', 'stomp'],
-      desc: 'Colossal sovereign wyrm! Costs 42 Hoplites, incinerating ranks with fiery breath.',
+      desc: 'Colossal sovereign wyrm incinerating entire ranks with blazing sulfur breath.',
       visual: { body: 'dragon', wings: 'dragon', armorStyle: 'scales_red', glow: '#ff9624' }
     },
     drg_pyromancer: {
@@ -344,7 +344,7 @@
       radius: 9, scale: 1.1, mass: 1.4, morale: 100,
       resists: { frost: 0.15, fire: 1.2 },
       traits: ['fearless', 'frenzy'],
-      desc: 'Fear-immune wolf-pelt fanatic hacking furiously with twin frost axes.',
+      desc: 'Fear-immune wolf-pelt fanatic hacking furiously with twin battle axes.',
       visual: { body: 'human', armorStyle: 'fur', weapon: 'dual_axe', shield: 'none', helm: 'wolf', cape: false }
     },
     gia_wolfrider: {
@@ -482,7 +482,7 @@
       radius: 9.5, scale: 1.12, mass: 1.7, morale: 100,
       resists: { pierce: 0.78, slash: 0.8, poison: 0.4, lightning: 1.4, fire: 1.32 },
       traits: ['fearless', 'disciplined', 'armorPierce'],
-      desc: 'Power-armored shock soldier firing armor-piercing Bolt Rounds. Costs 4.6 Hoplites.',
+      desc: 'Power-armored shock soldier firing armor-piercing Bolt Rounds behind an energy shield.',
       visual: { body: 'marine', glow: '#5ce6ff' }
     },
     mar_assault: {
@@ -598,7 +598,7 @@
       radius: 26, scale: 2.65, mass: 17.5, morale: 100,
       resists: { poison: 0.0, pierce: 0.68, slash: 0.76, lightning: 1.55, fire: 1.0 },
       traits: ['construct', 'cleave', 'fear', 'terror', 'fearless', 'large', 'stomp'],
-      desc: 'Kaiju-killer giant mech! Worth 52 Hoplites — wields beam saber, rail-beam & missiles.',
+      desc: 'Towering bipedal titan wielding plasma cleave strikes, chest rail-beam & missiles.',
       visual: { body: 'mech_titan', glow: '#4ff2ff' }
     },
     mec_commander: {
@@ -844,6 +844,308 @@
       traits: ['caster', 'fearless', 'fear'],
       desc: 'Cosmic prophet tearing rifts in space with Gravity Wells and Orbital Starfall.',
       visual: { body: 'cultist', glow: '#5cf2d6' }
+    },
+
+    // ========================================================
+    //  SHOGUNATE YOKAI (Samurai, Tengu Spirits, Onmyoji & Oni!)
+    // ========================================================
+    sam_ashigaru: {
+      id: 'sam_ashigaru', faction: 'samurai', name: 'Ashigaru Yari',
+      role: 'pike', cost: 11, squadSize: 26,
+      hp: 92, armor: 10, shield: 0.14, speed: 62,
+      attack: 19, damageType: 'pierce', cooldown: 1.08, range: 31,
+      radius: 8, scale: 0.98, mass: 1.18, morale: 88,
+      resists: { pierce: 0.9 },
+      traits: ['antiLarge', 'disciplined', 'brace'],
+      desc: 'Disciplined lacquered spearman bracing long yari pikes against cavalry & beasts.',
+      visual: { body: 'samurai_yari', glow: '#6cf2e0' }
+    },
+    sam_yumi: {
+      id: 'sam_yumi', faction: 'samurai', name: 'Yumi Marksman',
+      role: 'ranged', cost: 16, squadSize: 20,
+      hp: 58, armor: 5, shield: 0.0, speed: 70,
+      attack: 20, damageType: 'pierce', cooldown: 1.48, range: 375,
+      projType: 'arrow_red', projSpeed: 520,
+      radius: 7, scale: 0.96, mass: 0.85, morale: 78,
+      resists: {},
+      traits: ['armorPierce', 'disciplined'],
+      desc: 'Skilled bowman loosing tall asymmetrical yumi arrows cleanly through plate.',
+      visual: { body: 'samurai_bow', glow: '#e3b142' }
+    },
+    sam_samurai: {
+      id: 'sam_samurai', faction: 'samurai', name: 'Katana Samurai',
+      role: 'infantry', cost: 32, squadSize: 14,
+      hp: 138, armor: 14, shield: 0.0, speed: 80,
+      attack: 34, damageType: 'slash', cooldown: 0.88, range: 24,
+      radius: 8.5, scale: 1.08, mass: 1.48, morale: 96,
+      resists: { slash: 0.85, fire: 0.92 },
+      traits: ['disciplined', 'charge', 'armorPierce'],
+      desc: 'Clan blade-master in lacquered plate carving rapidly through armored infantry.',
+      visual: { body: 'samurai', glow: '#e3b142' }
+    },
+    sam_tengu: {
+      id: 'sam_tengu', faction: 'samurai', name: 'Tengu Blade',
+      role: 'flying', cost: 58, squadSize: 6,
+      hp: 144, armor: 8, shield: 0.12, speed: 150,
+      attack: 31, damageType: 'slash', cooldown: 1.05, range: 27,
+      radius: 11, scale: 1.18, mass: 1.9, morale: 96,
+      resists: { arcane: 0.78, poison: 0.6 },
+      traits: ['flying', 'charge', 'agile', 'fear'],
+      desc: 'Red-masked winged folklore spirit diving swiftly onto archers and artillery.',
+      visual: { body: 'tengu', wings: 'angel', glow: '#6cf2e0' }
+    },
+    sam_onmyoji: {
+      id: 'sam_onmyoji', faction: 'samurai', name: 'Onmyoji Mystic',
+      role: 'mage', cost: 86, squadSize: 2,
+      hp: 102, armor: 5, shield: 0.1, speed: 58,
+      attack: 19, damageType: 'arcane', cooldown: 1.7, range: 335,
+      projType: 'orb_cyan', projSpeed: 420,
+      mana: 125, manaRegen: 10,
+      spells: ['chain_lightning', 'arcane_ward', 'healing_grove'],
+      radius: 9, scale: 1.12, mass: 1.0, morale: 92,
+      resists: { arcane: 0.55, lightning: 0.6, sacred: 0.75 },
+      traits: ['caster', 'disciplined'],
+      desc: 'Court spirit-priest unleashing Chain Lightning, Aether Shields & healing wards.',
+      visual: { body: 'onmyoji', glow: '#6cf2e0' }
+    },
+    sam_oni: {
+      id: 'sam_oni', faction: 'samurai', name: 'Shogun Oni Titan',
+      role: 'titan', cost: 240, squadSize: 1,
+      hp: 1620, armor: 14, shield: 0.0, speed: 64,
+      attack: 88, damageType: 'blunt', cooldown: 1.65, range: 48,
+      mana: 100, manaRegen: 9,
+      spells: ['hellfire_ring'],
+      radius: 24, scale: 2.38, mass: 14.5, morale: 100,
+      resists: { fire: 0.4, poison: 0.35, sacred: 1.35 },
+      traits: ['cleave', 'fear', 'terror', 'fearless', 'large', 'stomp', 'frenzy'],
+      desc: 'Towering horned folklore ogre swinging an iron kanabo & erupting in hellfire.',
+      visual: { body: 'oni', glow: '#ff6e24' }
+    },
+
+    // ========================================================
+    //  SPANISH TERCIOS (Pikes, Arquebus, Lancers & Culverin!)
+    // ========================================================
+    ter_pikeman: {
+      id: 'ter_pikeman', faction: 'tercios', name: 'Tercio Pikeman',
+      role: 'pike', cost: 11, squadSize: 28,
+      hp: 102, armor: 13, shield: 0.18, speed: 58,
+      attack: 20, damageType: 'pierce', cooldown: 1.06, range: 35,
+      radius: 8, scale: 0.98, mass: 1.28, morale: 92,
+      resists: { pierce: 0.88 },
+      traits: ['antiLarge', 'disciplined', 'brace'],
+      desc: 'Morion-helmed veteran wielding an extra-long pike to stop cavalry & titans cold.',
+      visual: { body: 'tercio_pike', glow: '#dfb24c' }
+    },
+    ter_arquebus: {
+      id: 'ter_arquebus', faction: 'tercios', name: 'Arquebusier',
+      role: 'ranged', cost: 19, squadSize: 20,
+      hp: 62, armor: 6, shield: 0.0, speed: 62,
+      attack: 24, damageType: 'pierce', cooldown: 1.85, range: 335,
+      projType: 'bolt_round', projSpeed: 600,
+      radius: 7.5, scale: 0.96, mass: 0.9, morale: 84,
+      resists: {},
+      traits: ['armorPierce', 'disciplined'],
+      desc: 'Matchlock gunner firing heavy lead shot that punches cleanly through armor.',
+      visual: { body: 'tercio_gun', glow: '#ffbb55' }
+    },
+    ter_rodelero: {
+      id: 'ter_rodelero', faction: 'tercios', name: 'Rodelero',
+      role: 'infantry', cost: 24, squadSize: 16,
+      hp: 124, armor: 14, shield: 0.42, speed: 74,
+      attack: 26, damageType: 'slash', cooldown: 0.96, range: 22,
+      radius: 8.5, scale: 1.04, mass: 1.38, morale: 94,
+      resists: { slash: 0.86, pierce: 0.88 },
+      traits: ['disciplined', 'agile'],
+      desc: 'Steel-buckler swordsman darting past pikes to carve open enemy squares.',
+      visual: { body: 'tercio_sword', glow: '#dfb24c' }
+    },
+    ter_jinete: {
+      id: 'ter_jinete', faction: 'tercios', name: 'Caballero Lancer',
+      role: 'cavalry', cost: 44, squadSize: 10,
+      hp: 184, armor: 16, shield: 0.24, speed: 140,
+      attack: 33, damageType: 'pierce', cooldown: 1.22, range: 31,
+      radius: 13, scale: 1.2, mass: 3.1, morale: 94,
+      resists: { fire: 0.95 },
+      traits: ['charge', 'mounted', 'disciplined'],
+      desc: 'Gilded steel conquistador lancer crushing exposed flanks at full gallop.',
+      visual: { body: 'cavalry', mount: 'horse_armored', armorStyle: 'plate', weapon: 'lance', shield: 'round', helm: 'plume', cape: true }
+    },
+    ter_culverin: {
+      id: 'ter_culverin', faction: 'tercios', name: 'Royal Culverin',
+      role: 'ranged', cost: 94, squadSize: 3,
+      hp: 185, armor: 13, shield: 0.0, speed: 24,
+      attack: 160, damageType: 'fire', cooldown: 2.55, range: 580,
+      projType: 'firebomb', projSpeed: 540, splash: 42,
+      radius: 16, scale: 1.44, mass: 4.8, morale: 88,
+      resists: { pierce: 0.65, poison: 0.2, fire: 0.9 },
+      traits: ['armorPierce', 'aoeShot', 'construct'],
+      desc: 'Bronze siege cannon blasting dense infantry blocks & armor from across the field.',
+      visual: { body: 'cannon', glow: '#ff9633' }
+    },
+    ter_confessor: {
+      id: 'ter_confessor', faction: 'tercios', name: 'Battle Confessor',
+      role: 'mage', cost: 78, squadSize: 2,
+      hp: 96, armor: 6, shield: 0.15, speed: 56,
+      attack: 16, damageType: 'sacred', cooldown: 1.72, range: 320,
+      projType: 'orb_gold', projSpeed: 400,
+      mana: 115, manaRegen: 9.5,
+      spells: ['blazing_armor', 'mass_heal', 'sandstorm'],
+      radius: 9, scale: 1.12, mass: 1.0, morale: 96,
+      resists: { sacred: 0.45, fire: 0.85 },
+      traits: ['caster', 'sacredAura', 'disciplined'],
+      desc: 'Standard-bearing chaplain blessing steel ranks & calling blinding sandstorms.',
+      visual: { body: 'mage', armorStyle: 'robe', weapon: 'sun_staff', helm: 'mitre', cape: true, glow: '#ffd966' }
+    },
+
+    // ========================================================
+    //  STARLIGHT ORDER (Plasma-Blade Knights & Force Masters!)
+    // ========================================================
+    jed_padawan: {
+      id: 'jed_padawan', faction: 'jedi', name: 'Initiate Blade',
+      role: 'infantry', cost: 18, squadSize: 20,
+      hp: 88, armor: 5, shield: 0.36, speed: 88, energyShield: 16,
+      attack: 24, damageType: 'arcane', cooldown: 0.94, range: 24,
+      radius: 7.5, scale: 0.98, mass: 1.0, morale: 94,
+      resists: { arcane: 0.8, lightning: 1.35 },
+      traits: ['agile', 'disciplined', 'armorPierce'],
+      desc: 'Quick robed apprentice deflecting bolts and slicing cleanly through light armor.',
+      visual: { body: 'jedi', saber: '#45f0ff', glow: '#45f0ff' }
+    },
+    jed_sentinel: {
+      id: 'jed_sentinel', faction: 'jedi', name: 'Saber Sentinel',
+      role: 'infantry', cost: 36, squadSize: 12,
+      hp: 122, armor: 8, shield: 0.44, speed: 92, energyShield: 26,
+      attack: 34, damageType: 'arcane', cooldown: 0.88, range: 25,
+      radius: 8.5, scale: 1.06, mass: 1.3, morale: 100,
+      resists: { arcane: 0.72, pierce: 0.82, lightning: 1.4 },
+      traits: ['charge', 'agile', 'fearless', 'armorPierce'],
+      desc: 'Twin-blade guardian lunging into heavy armor behind a deflecting energy ward.',
+      visual: { body: 'jedi_dual', saber: '#5cf57a', glow: '#5cf57a' }
+    },
+    jed_consular: {
+      id: 'jed_consular', faction: 'jedi', name: 'Order Consular',
+      role: 'ranged', cost: 44, squadSize: 10,
+      hp: 94, armor: 6, shield: 0.34, speed: 82, energyShield: 24,
+      attack: 25, damageType: 'arcane', cooldown: 1.4, range: 315,
+      projType: 'orb_cyan', projSpeed: 540,
+      radius: 8.5, scale: 1.04, mass: 1.1, morale: 98,
+      resists: { arcane: 0.65, lightning: 1.38 },
+      traits: ['fearless', 'disciplined', 'armorPierce'],
+      desc: 'Serene diplomat projecting armor-piercing energy bolts across the battle line.',
+      visual: { body: 'jedi_robe', saber: '#55f0ff', glow: '#55f0ff' }
+    },
+    jed_guardian: {
+      id: 'jed_guardian', faction: 'jedi', name: 'Starwing Knight',
+      role: 'flying', cost: 72, squadSize: 5,
+      hp: 158, armor: 9, shield: 0.38, speed: 152, energyShield: 28,
+      attack: 36, damageType: 'arcane', cooldown: 1.05, range: 28,
+      radius: 11.5, scale: 1.2, mass: 2.0, morale: 100,
+      resists: { arcane: 0.7, pierce: 0.84, lightning: 1.4 },
+      traits: ['flying', 'charge', 'agile', 'fearless', 'armorPierce'],
+      desc: 'Vaulting plasma-blade knight leaping straight over pike walls onto backlines.',
+      visual: { body: 'jedi_jump', saber: '#9d7bff', glow: '#9d7bff' }
+    },
+    jed_sage: {
+      id: 'jed_sage', faction: 'jedi', name: 'Master Sage',
+      role: 'mage', cost: 98, squadSize: 2,
+      hp: 128, armor: 7, shield: 0.36, speed: 68, energyShield: 40,
+      attack: 22, damageType: 'arcane', cooldown: 1.55, range: 340,
+      projType: 'orb_cyan', projSpeed: 500,
+      mana: 135, manaRegen: 11,
+      spells: ['gravity_well', 'arcane_ward', 'emp_pulse', 'mass_heal'],
+      radius: 9.5, scale: 1.15, mass: 1.2, morale: 100,
+      resists: { arcane: 0.5, lightning: 1.35 },
+      traits: ['caster', 'fearless', 'sacredAura'],
+      desc: 'Council elder bending Gravity Wells, Aether Shields, EMP Pulses & healing light.',
+      visual: { body: 'jedi_sage', saber: '#5cf57a', glow: '#45f0ff' }
+    },
+    jed_grandmaster: {
+      id: 'jed_grandmaster', faction: 'jedi', name: 'Grandmaster Prime',
+      role: 'titan', cost: 290, squadSize: 1,
+      hp: 980, armor: 12, shield: 0.56, speed: 128, energyShield: 190,
+      attack: 78, damageType: 'arcane', cooldown: 1.12, range: 36,
+      mana: 130, manaRegen: 11,
+      spells: ['gravity_well', 'arcane_ward', 'solar_beam'],
+      radius: 20, scale: 1.95, mass: 10.5, morale: 100,
+      resists: { arcane: 0.45, sacred: 0.65, pierce: 0.8, lightning: 1.45 },
+      traits: ['cleave', 'agile', 'charge', 'fearless', 'fear', 'armorPierce', 'sacredAura'],
+      desc: 'Blazing plasma-blade champion deflecting volleys and carving through whole ranks.',
+      visual: { body: 'jedi_master', saber: '#45f0ff', glow: '#45f0ff' }
+    },
+
+    // ========================================================
+    //  SAURIAN DOMINION (Lizardmen, Raptors & Apex Carnosaur!)
+    // ========================================================
+    liz_skink: {
+      id: 'liz_skink', faction: 'lizardmen', name: 'Skink Skirmisher',
+      role: 'ranged', cost: 11, squadSize: 24,
+      hp: 58, armor: 4, shield: 0.16, speed: 94,
+      attack: 16, damageType: 'poison', cooldown: 1.38, range: 285,
+      projType: 'poison_arrow', projSpeed: 470,
+      radius: 7, scale: 0.92, mass: 0.82, morale: 80,
+      resists: { poison: 0.35, frost: 1.3 },
+      traits: ['poisonHit', 'agile'],
+      desc: 'Fleet crested scout firing venom-tipped blowdarts along exposed flanks.',
+      visual: { body: 'skink', glow: '#55f29a' }
+    },
+    liz_saurus: {
+      id: 'liz_saurus', faction: 'lizardmen', name: 'Saurus Warrior',
+      role: 'infantry', cost: 20, squadSize: 18,
+      hp: 132, armor: 12, shield: 0.28, speed: 64,
+      attack: 24, damageType: 'slash', cooldown: 1.08, range: 24,
+      radius: 9, scale: 1.08, mass: 1.65, morale: 100,
+      resists: { poison: 0.55, frost: 1.25 },
+      traits: ['disciplined', 'fearless'],
+      desc: 'Tough jade-scaled temple guardian with obsidian clubs & unshakeable nerve.',
+      visual: { body: 'saurus', glow: '#ebb438' }
+    },
+    liz_raptor: {
+      id: 'liz_raptor', faction: 'lizardmen', name: 'Raptor Rider',
+      role: 'cavalry', cost: 44, squadSize: 10,
+      hp: 168, armor: 10, shield: 0.16, speed: 158,
+      attack: 34, damageType: 'pierce', cooldown: 1.02, range: 29,
+      radius: 13, scale: 1.24, mass: 2.7, morale: 96,
+      resists: { poison: 0.5, frost: 1.28 },
+      traits: ['mounted', 'charge', 'frenzy', 'armorPierce'],
+      desc: 'Ferocious feathered-raptor shock pack tearing straight through armored flanks.',
+      visual: { body: 'raptor_rider', glow: '#ebb438' }
+    },
+    liz_pteran: {
+      id: 'liz_pteran', faction: 'lizardmen', name: 'Sky-Wing Skink',
+      role: 'flying', cost: 52, squadSize: 6,
+      hp: 124, armor: 6, shield: 0.08, speed: 142,
+      attack: 26, damageType: 'poison', cooldown: 1.55, range: 260,
+      projType: 'orb_green', projSpeed: 460,
+      radius: 12, scale: 1.32, mass: 2.0, morale: 88,
+      resists: { poison: 0.4, frost: 1.28 },
+      traits: ['flying', 'poisonHit', 'agile'],
+      desc: 'Gliding pterosaur rider raining venom darts from safely above the melee.',
+      visual: { body: 'pterosaur', glow: '#55f29a' }
+    },
+    liz_oracle: {
+      id: 'liz_oracle', faction: 'lizardmen', name: 'Sun-Scale Priest',
+      role: 'mage', cost: 86, squadSize: 2,
+      hp: 108, armor: 7, shield: 0.1, speed: 60,
+      attack: 18, damageType: 'sacred', cooldown: 1.7, range: 335,
+      projType: 'orb_gold', projSpeed: 410,
+      mana: 125, manaRegen: 10,
+      spells: ['solar_beam', 'spore_breath', 'healing_grove'],
+      radius: 9.5, scale: 1.15, mass: 1.1, morale: 96,
+      resists: { sacred: 0.45, poison: 0.35, frost: 1.3 },
+      traits: ['caster', 'sacredAura'],
+      desc: 'Golden temple seer channeling Solar Beams, Venom Spore Clouds & healing groves.',
+      visual: { body: 'saurus_mage', glow: '#ebb438' }
+    },
+    liz_rex: {
+      id: 'liz_rex', faction: 'lizardmen', name: 'Apex Carnosaur',
+      role: 'titan', cost: 340, squadSize: 1,
+      hp: 1920, armor: 15, shield: 0.0, speed: 88,
+      attack: 98, damageType: 'pierce', cooldown: 1.48, range: 52,
+      radius: 28, scale: 2.7, mass: 17.0, morale: 100,
+      resists: { poison: 0.3, pierce: 0.78, frost: 1.45 },
+      traits: ['cleave', 'charge', 'fear', 'terror', 'fearless', 'large', 'stomp', 'frenzy', 'armorPierce'],
+      desc: 'Colossal apex dinosaur crushing armored squares in terrifying blood-frenzy charges.',
+      visual: { body: 'carnosaur', glow: '#ff6e24' }
     }
   };
 

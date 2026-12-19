@@ -1,6 +1,6 @@
 # StratRealm
 
-A zero-build, browser-based autonomous **Fantasy × Sci-Fi × Cosmic Horror** battle simulator inspired by *Dominions*, featuring **handcrafted pixel-art sprites**, **11 iconic realms (`66` units)**, **8 battle environments** (including *Neon Megacity* & *Steel Orbital Deck*), **regenerating energy shields**, and **equal gold-budget army balancing**.
+A zero-build, browser-based autonomous **Fantasy × Historical × Sci-Fi × Cosmic Horror** battle simulator inspired by *Dominions*, featuring **handcrafted pixel-art sprites**, **15 iconic realms (`90` units)**, **8 battle environments** (including *Neon Megacity* & *Steel Orbital Deck*), **regenerating energy shields**, **retro pixel-art unit cards**, and **equal gold-budget army balancing**.
 
 ## Play Online
 
@@ -15,7 +15,7 @@ Play directly in your browser on **GitHub Pages**: [https://gflorez97.github.io/
   py -m http.server 8080
   ```
 
-## Realms (`11 × 6 = 66` units)
+## Realms (`15 × 6 = 90` units)
 
 | Realm | Era | Theme & Signature Units |
 | :--- | :--- | :--- |
@@ -30,6 +30,10 @@ Play directly in your browser on **GitHub Pages**: [https://gflorez97.github.io/
 | **Xenomorph Swarm** | Sci-Fi / Horror | Acid-blooded Drone Crawlers, Acid Spitters, Stalker Runners, Winged Ravagers, **Hive Queen**, Brood Matriarchs |
 | **Steampunk Dwarves** | Steampunk | Ironbeard shield-walls, Thunderer Rifles, Drakefire Flamers, Clockwork Gyros, **Forge Colossus**, Runesmiths |
 | **Cosmic Horrors** | Eldritch | Void Cultists, floating Eyes of Madness, regenerating Shoggoths, Night-Gaunts, **The Deep Sleeper**, Star-Seers |
+| **Shogunate Yokai** | Historical / Folklore | Braced Ashigaru Yari, Yumi Marksmen, Katana Samurai, winged Tengu Blades, **Shogun Oni Titan**, Onmyoji Mystics |
+| **Spanish Tercios** | Historical | Extra-long Tercio Pikemen, Arquebusiers, steel-buckler Rodeleros, Caballero Lancers, **Royal Culverin**, Battle Confessors |
+| **Starlight Order** | Sci-Fi | Plasma-blade Initiate Blades, twin-saber Sentinels, Consulars, Starwing Knights, **Grandmaster Prime**, Master Sages |
+| **Saurian Dominion** | Fantasy / Primal | Venom Skink Skirmishers, Saurus Warriors, Raptor Riders, Sky-Wing Skinks, **Apex Carnosaur**, Sun-Scale Priests |
 
 ## Battle Scales (Equal Gold Budgets)
 
@@ -61,11 +65,11 @@ js/
     utils.js                # Seeded PRNG, noise, math, spatial hash grid
     constants.js            # World size, damage types, budget scales, orders/formations
   data/
-    factions.js             # 11 realms, colors, strengths/weaknesses
-    units.js                # 66 balanced units with costs, resists, traits & visual specs
-    spells.js               # 26 active spells / 31 defined (Solar Beam, Meteor Strike, EMP Pulse...)
+    factions.js             # 15 realms, colors, strengths/weaknesses
+    units.js                # 90 balanced units with costs, resists, traits & visual specs
+    spells.js               # 30 active spells / 31 defined (Solar Beam, Meteor Strike, EMP Pulse...)
     biomes.js               # 8 battle environments
-    presets.js              # Weighted equal-budget army generator & 8 matchup presets
+    presets.js              # Weighted equal-budget army generator & 12 matchup presets
   audio/
     sound.js                # Procedural Web Audio warhorn, clashes, arrows & spells
   render/

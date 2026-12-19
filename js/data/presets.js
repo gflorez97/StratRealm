@@ -131,6 +131,49 @@
       { unitId: 'eld_eye',       fx: 0.42, fy: 0.36, formation: 'loose', order: 'skirmish', weight: 0.12 },
       { unitId: 'eld_eye',       fx: 0.42, fy: 0.64, formation: 'loose', order: 'skirmish', weight: 0.11 },
       { unitId: 'eld_seer',      fx: 0.22, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.09 }
+    ],
+    samurai: [
+      { unitId: 'sam_ashigaru', fx: 0.84, fy: 0.34, formation: 'box',   order: 'hold',     weight: 0.15 },
+      { unitId: 'sam_ashigaru', fx: 0.84, fy: 0.66, formation: 'box',   order: 'hold',     weight: 0.15 },
+      { unitId: 'sam_samurai',  fx: 0.70, fy: 0.38, formation: 'line',  order: 'charge',   weight: 0.11 },
+      { unitId: 'sam_samurai',  fx: 0.70, fy: 0.62, formation: 'line',  order: 'charge',   weight: 0.11 },
+      { unitId: 'sam_oni',      fx: 0.78, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.14 },
+      { unitId: 'sam_tengu',    fx: 0.56, fy: 0.18, formation: 'wedge', order: 'flankN',   weight: 0.11 },
+      { unitId: 'sam_yumi',     fx: 0.42, fy: 0.36, formation: 'loose', order: 'skirmish', weight: 0.08 },
+      { unitId: 'sam_yumi',     fx: 0.42, fy: 0.64, formation: 'loose', order: 'skirmish', weight: 0.08 },
+      { unitId: 'sam_onmyoji',  fx: 0.22, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.07 }
+    ],
+    tercios: [
+      { unitId: 'ter_pikeman',   fx: 0.84, fy: 0.34, formation: 'box',   order: 'hold',     weight: 0.16 },
+      { unitId: 'ter_pikeman',   fx: 0.84, fy: 0.66, formation: 'box',   order: 'hold',     weight: 0.16 },
+      { unitId: 'ter_rodelero',  fx: 0.72, fy: 0.50, formation: 'line',  order: 'advance',  weight: 0.12 },
+      { unitId: 'ter_jinete',    fx: 0.58, fy: 0.16, formation: 'wedge', order: 'flankN',   weight: 0.08 },
+      { unitId: 'ter_jinete',    fx: 0.58, fy: 0.84, formation: 'wedge', order: 'flankS',   weight: 0.08 },
+      { unitId: 'ter_arquebus',  fx: 0.46, fy: 0.34, formation: 'line',  order: 'skirmish', weight: 0.11 },
+      { unitId: 'ter_arquebus',  fx: 0.46, fy: 0.66, formation: 'line',  order: 'skirmish', weight: 0.11 },
+      { unitId: 'ter_culverin',  fx: 0.28, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.11 },
+      { unitId: 'ter_confessor', fx: 0.22, fy: 0.36, formation: 'line',  order: 'cast',     weight: 0.07 }
+    ],
+    jedi: [
+      { unitId: 'jed_padawan',     fx: 0.82, fy: 0.34, formation: 'line',  order: 'advance',  weight: 0.13 },
+      { unitId: 'jed_padawan',     fx: 0.82, fy: 0.66, formation: 'line',  order: 'advance',  weight: 0.13 },
+      { unitId: 'jed_sentinel',    fx: 0.72, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.16 },
+      { unitId: 'jed_grandmaster', fx: 0.76, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.17 },
+      { unitId: 'jed_guardian',    fx: 0.58, fy: 0.18, formation: 'wedge', order: 'flankN',   weight: 0.14 },
+      { unitId: 'jed_consular',    fx: 0.44, fy: 0.36, formation: 'loose', order: 'skirmish', weight: 0.09 },
+      { unitId: 'jed_consular',    fx: 0.44, fy: 0.64, formation: 'loose', order: 'skirmish', weight: 0.09 },
+      { unitId: 'jed_sage',        fx: 0.24, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.09 }
+    ],
+    lizardmen: [
+      { unitId: 'liz_saurus', fx: 0.84, fy: 0.34, formation: 'box',   order: 'advance',  weight: 0.15 },
+      { unitId: 'liz_saurus', fx: 0.84, fy: 0.66, formation: 'box',   order: 'advance',  weight: 0.15 },
+      { unitId: 'liz_rex',    fx: 0.76, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.19 },
+      { unitId: 'liz_raptor', fx: 0.58, fy: 0.16, formation: 'wedge', order: 'flankN',   weight: 0.09 },
+      { unitId: 'liz_raptor', fx: 0.58, fy: 0.84, formation: 'wedge', order: 'flankS',   weight: 0.09 },
+      { unitId: 'liz_pteran', fx: 0.50, fy: 0.26, formation: 'loose', order: 'skirmish', weight: 0.11 },
+      { unitId: 'liz_skink',  fx: 0.42, fy: 0.44, formation: 'loose', order: 'skirmish', weight: 0.07 },
+      { unitId: 'liz_skink',  fx: 0.42, fy: 0.64, formation: 'loose', order: 'skirmish', weight: 0.07 },
+      { unitId: 'liz_oracle', fx: 0.24, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.08 }
     ]
   };
 
@@ -235,6 +278,42 @@
       leftFaction: 'angels',
       rightFaction: 'eldritch',
       biome: 'orbital',
+      scale: 'standard'
+    },
+    {
+      id: 'samurai_vs_tercios',
+      name: 'Shogunate vs Tercios',
+      desc: 'Katana Samurai, Tengu & Oni Titans collide with Spanish pikes, Arquebus & Culverin!',
+      leftFaction: 'samurai',
+      rightFaction: 'tercios',
+      biome: 'deepwood',
+      scale: 'standard'
+    },
+    {
+      id: 'jedi_vs_marines',
+      name: 'Starlight vs Marines',
+      desc: 'Plasma-blade Knights deflect bolt volleys & clash with Plasma Marines and Dreadnoughts!',
+      leftFaction: 'jedi',
+      rightFaction: 'marines',
+      biome: 'orbital',
+      scale: 'standard'
+    },
+    {
+      id: 'dinosaurs_vs_dragons',
+      name: 'Saurians vs Dragons',
+      desc: 'Apex Carnosaur & Raptor packs duel Elder Fire Dragons across the steaming Caldera!',
+      leftFaction: 'lizardmen',
+      rightFaction: 'dragons',
+      biome: 'caldera',
+      scale: 'standard'
+    },
+    {
+      id: 'samurai_vs_saurians',
+      name: 'Oni vs Carnosaur',
+      desc: 'Shogunate steel and Chain Lightning battle jungle dinosaurs in the Deepwood!',
+      leftFaction: 'samurai',
+      rightFaction: 'lizardmen',
+      biome: 'steppe',
       scale: 'standard'
     },
     {

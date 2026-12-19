@@ -1,7 +1,7 @@
 /* ============================================================
    StratRealm — Autonomous Battle Simulation
    Spatial-hash accelerated combat engine supporting 2,000+ units,
-   formations, flanking, damage types, morale, flying & 26 active spells.
+   formations, flanking, damage types, morale, flying & 30 active spells.
    ============================================================ */
 (function (M) {
   'use strict';

@@ -405,9 +405,9 @@
 
         // Crisp pixel label box (full label on selected squad so formations stay clean!)
         const label = isSel ? (def.name + ' ×' + sq.targetCount) : ('×' + sq.targetCount);
-        ctx.font = isSel ? 'bold 10px Silkscreen, "Courier New", monospace' : 'bold 8.5px Silkscreen, "Courier New", monospace';
-        const tw = Math.ceil(ctx.measureText(label).width + (isSel ? 12 : 8));
-        const th = isSel ? 18 : 14;
+        ctx.font = isSel ? 'bold 12px Silkscreen, "Courier New", monospace' : 'bold 10px Silkscreen, "Courier New", monospace';
+        const tw = Math.ceil(ctx.measureText(label).width + (isSel ? 14 : 10));
+        const th = isSel ? 20 : 16;
         const ty = isSel ? -48 : -39;
         ctx.fillStyle = isSel ? 'rgba(30,24,14,0.95)' : 'rgba(14,16,22,0.82)';
         ctx.fillRect(-tw * 0.5, ty, tw, th);
@@ -439,7 +439,7 @@
         ctx.fillRect(-10, -12, 20, 13);
         ctx.strokeRect(-10, -12, 20, 13);
         ctx.fillStyle = fac.colors.trim || '#fff';
-        ctx.font = 'bold 8px Silkscreen, "Courier New", monospace';
+        ctx.font = 'bold 9.5px Silkscreen, "Courier New", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(sq.aliveCount, 0, -5);
@@ -599,6 +599,7 @@
         } else if (p.type && p.type.indexOf('orb_') === 0) {
           const col = p.type === 'orb_gold' ? '#ffd966' :
                       p.type === 'orb_ice' ? '#7ce6ff' :
+                      p.type === 'orb_cyan' ? '#4ff2ff' :
                       p.type === 'orb_jade' ? '#3bf0b4' :
                       p.type === 'orb_green' ? '#88ff7a' :
                       p.type === 'orb_fire' ? '#ff6e24' : '#c085ff';
@@ -610,6 +611,7 @@
           // Crisp arrow / bolt / javelin with subtle colored fletching
           const fletch = p.type === 'frost_arrow' ? '#75e4ff' :
                          p.type === 'poison_arrow' ? '#7be05c' :
+                         p.type === 'arrow_red' ? '#ff5252' :
                          p.type === 'arrow_green' ? '#b0ff8c' : '#e8dec5';
           const len = p.type === 'javelin' ? 14 : 10;
           ctx.strokeStyle = '#2e2218';

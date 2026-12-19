@@ -1309,6 +1309,394 @@
     return { pb, anchorY: 24 };
   }
 
+  /* ---- 12. Shogunate Yokai (Samurai, Ashigaru, Tengu, Onmyoji & Oni!) ---- */
+  function paintSamurai(def, fCol, pose) {
+    const v = def.visual || {};
+    const P = ramp(fCol.primary);
+    const G = ramp(fCol.secondary);
+    const S = ramp(fCol.steel);
+    const SK = ramp(fCol.skin);
+    const GL = parseCol(v.glow || fCol.glow);
+    const st = pose ? 1 : 0;
+
+    if (v.body === 'oni') {
+      // Towering crimson horned folklore Oni Titan swinging spiked kanabo (48×46)
+      const pb = new PixelBuf(48, 46);
+      const cx = 24;
+      const ONI = ramp('#b8242c');
+      const PELT = ramp('#e3a734');
+      // Thick legs & tiger-pelt loincloth
+      pb.rect(cx - 9, 31, 6, 12, ONI.lo);
+      pb.rect(cx + 3, 31, 6, 12, ONI.mid);
+      pb.shadedBox(cx - 10, 26, 20, 7, PELT);
+      pb.px(cx - 6, 28, EYE_DARK); pb.px(cx - 1, 30, EYE_DARK); pb.px(cx + 5, 29, EYE_DARK);
+      // Huge barrel torso & gold shoulder plates
+      pb.ellipse(cx, 20, 11.5, 9.5, ONI.mid, ONI.hi, ONI.dk);
+      pb.shadedBox(cx - 13, 14, 6, 6, P);
+      pb.shadedBox(cx + 7, 14, 6, 6, P);
+      // Fierce horned Oni head + tusks
+      pb.ellipse(cx, 10, 6.2, 5.2, ONI.mid, ONI.hi, ONI.dk);
+      pb.poly([[cx - 4, 6], [cx - 6, 0], [cx - 2, 5]], GOLD.hi, WHITE);
+      pb.poly([[cx + 4, 6], [cx + 6, 0], [cx + 2, 5]], GOLD.hi, WHITE);
+      pb.rect(cx - 3, 9, 2, 2, WHITE);
+      pb.rect(cx + 1, 9, 2, 2, WHITE);
+      pb.px(cx - 2, 13, WHITE); pb.px(cx + 2, 13, WHITE);
+      // Massive spiked iron kanabo club!
+      pb.line(cx + 10, 22, cx + 21, 8 + pose * 10, S.mid, 4);
+      pb.line(cx + 13, 18, cx + 20, 9 + pose * 10, S.hi, 2);
+      pb.px(cx + 18, 12 + pose * 8, GOLD.hi);
+      pb.px(cx + 22, 10 + pose * 9, GL);
+      pb.outline([22, 10, 12, 255]);
+      return { pb, anchorY: 43 };
+    }
+
+    if (v.body === 'tengu') {
+      const pb = new PixelBuf(34, 30);
+      const cx = 17;
+      // Dark crow-feathered Tengu wings
+      drawBatWingPx(pb, cx - 2, 15, '#20222e', '#58627a', pose === 1, 1.05);
+      drawBatWingPx(pb, cx + 3, 15, '#191a26', '#6cf2e0', pose === 0, 0.85);
+      // Agile kimono legs
+      pb.rect(cx - 4 - st, 21, 3, 5, S.dk);
+      pb.rect(cx + 1 + st, 21, 3, 5, S.lo);
+      pb.shadedBox(cx - 5, 13, 10, 9, P);
+      pb.rect(cx - 5, 18, 10, 2, G.mid);
+      // Iconic red Tengu mask + pillbox cap
+      pb.disc(cx, 9.5, 3.6, parseCol('#d92e36'), parseCol('#ff7272'));
+      pb.rect(cx + 3, 9, 4, 2, parseCol('#d92e36')); // long Tengu nose!
+      pb.rect(cx - 3, 6, 6, 2, EYE_DARK);
+      pb.px(cx + 1, 9, WHITE);
+      // Curved katana slash!
+      pb.line(cx + 4, 15, cx + 14, 7 + pose * 6, STEEL.hi, 2);
+      pb.px(cx + 14, 7 + pose * 6, GL);
+      pb.outline([16, 12, 18, 255]);
+      return { pb, anchorY: 26 };
+    }
+
+    if (v.body === 'onmyoji') {
+      const pb = new PixelBuf(28, 28);
+      const cx = 14;
+      const ROBE = ramp('#e8e4da');
+      pb.poly([[cx - 4, 12], [cx + 4, 12], [cx + 6, 24], [cx - 6, 24]], ROBE.mid, ROBE.hi, ROBE.lo);
+      pb.rect(cx - 1, 12, 2, 12, parseCol('#2a4d8f'));
+      pb.rect(cx - 4, 18, 8, 2, P.mid);
+      pb.disc(cx, 9, 3.2, SK.mid, SK.hi);
+      // Tall eboshi court hat
+      pb.poly([[cx - 3, 7], [cx, 1], [cx + 3, 7]], EYE_DARK, S.mid);
+      // Spirit gohei / lightning talisman staff!
+      pb.line(cx + 5, 22, cx + 6, 6, WOOD.mid);
+      pb.rect(cx + 4, 5, 5, 4, WHITE);
+      pb.disc(cx + 7, 5, 2.0, GL, WHITE);
+      pb.outline([18, 16, 24, 255]);
+      return { pb, anchorY: 25 };
+    }
+
+    // Ashigaru / Yumi / Katana Samurai (32×28)
+    const pb = new PixelBuf(32, 28);
+    const cx = 15;
+    const isYari = v.body === 'samurai_yari';
+    const isBow = v.body === 'samurai_bow';
+    pb.rect(cx - 4 - st, 20, 3, 5, S.dk);
+    pb.rect(cx + 1 + st, 20, 3, 5, S.lo);
+    // Lacquered lamellar armor torso
+    pb.shadedBox(cx - 5, 12, 10, 9, isBow ? S : P);
+    pb.rect(cx - 5, 16, 10, 2, G.mid);
+    if (!isBow) {
+      pb.rect(cx - 7, 12, 3, 4, P.hi); // sode shoulder plates!
+      pb.rect(cx + 4, 12, 3, 4, P.hi);
+    }
+    pb.disc(cx, 8.8, 3.1, SK.mid, SK.hi);
+    if (isYari) {
+      // Conical jingasa hat
+      pb.poly([[cx - 6, 8], [cx, 4], [cx + 6, 8]], S.mid, S.hi, S.dk);
+      pb.line(cx + 2, 18, cx + 15, 10 + pose * 2, WOOD.mid);
+      pb.rect(cx + 14, 9 + pose * 2, 3, 2, STEEL.hi);
+    } else if (isBow) {
+      pb.poly([[cx - 5, 8], [cx, 5], [cx + 5, 8]], S.dk, S.mid);
+      // Tall asymmetrical yumi bow!
+      pb.line(cx + 5, 3, cx + 8, 12, WOOD.hi);
+      pb.line(cx + 8, 12, cx + 5, 22, WOOD.mid);
+      pb.line(cx + 4, 13, cx + 12, 13, parseCol('#ff5252'));
+    } else {
+      // Iconic kabuto helmet with golden crescent maedate crest!
+      pb.ellipse(cx, 8.2, 4.0, 3.2, S.mid, S.hi);
+      pb.line(cx - 3, 5, cx, 2, GOLD.hi);
+      pb.line(cx + 3, 5, cx, 2, GOLD.hi);
+      // Gleaming curved katana!
+      pb.line(cx + 4, 15, cx + 14, 6 + pose * 7, STEEL.hi, 2);
+      pb.px(cx + 14, 6 + pose * 7, WHITE);
+      pb.px(cx + 4, 15, GOLD.hi);
+    }
+    pb.outline([18, 12, 14, 255]);
+    return { pb, anchorY: 26 };
+  }
+
+  /* ---- 13. Spanish Tercios (Pikes, Arquebus, Rodeleros & Bronze Culverin!) ---- */
+  function paintTercio(def, fCol, pose) {
+    const v = def.visual || {};
+    const P = ramp(fCol.primary);
+    const G = ramp(fCol.secondary);
+    const S = ramp(fCol.steel);
+    const SK = ramp(fCol.skin);
+    const GL = parseCol(v.glow || fCol.glow);
+    const st = pose ? 1 : 0;
+
+    if (v.body === 'cannon') {
+      // Ornate Bronze Royal Culverin siege cannon on wooden gun carriage (42×28)
+      const pb = new PixelBuf(42, 28);
+      // Wooden carriage tail & heavy spoked wheel
+      pb.line(6, 22, 22, 15, WOOD.mid, 3);
+      pb.rect(18, 14, 10, 5, WOOD.dk);
+      // Long bronze cannon barrel!
+      pb.rect(14, 10, 22, 6, BRONZE.mid);
+      pb.rect(14, 10, 22, 2, BRONZE.hi);
+      pb.rect(14, 15, 22, 1, BRONZE.dk);
+      pb.rect(34, 9, 3, 8, GOLD.hi); // muzzle ring
+      pb.rect(13, 11, 2, 4, GOLD.mid); // breech knob
+      // Big spoked wheel
+      pb.disc(22, 20, 6.2, DARK_WOOD.mid, WOOD.hi);
+      pb.disc(22, 20, 3.6, EYE_DARK);
+      pb.rect(21, 14, 2, 12, WOOD.hi);
+      pb.rect(16, 19, 12, 2, WOOD.hi);
+      pb.disc(22, 20, 1.5, GOLD.hi);
+      // Small cannonball stack
+      pb.disc(11, 23, 2.0, S.dk, S.mid);
+      pb.disc(14, 23, 2.0, S.dk, S.mid);
+      pb.px(13, 9, pose ? GL : WHITE); // glowing fuse spark!
+      pb.outline([20, 14, 12, 255]);
+      return { pb, anchorY: 26 };
+    }
+
+    const pb = new PixelBuf(34, 28);
+    const cx = 14;
+    const isPike = v.body === 'tercio_pike';
+    const isGun = v.body === 'tercio_gun';
+    pb.rect(cx - 4 - st, 20, 3, 5, P.dk);
+    pb.rect(cx + 1 + st, 20, 3, 5, P.lo);
+    // Steel breastplate + crimson Burgundy sash!
+    pb.shadedBox(cx - 5, 12, 10, 8, S);
+    pb.line(cx - 4, 12, cx + 4, 19, P.hi, 2);
+    // White lace collar / ruff
+    pb.rect(cx - 4, 11, 8, 2, WHITE);
+    pb.disc(cx, 8.8, 3.0, SK.mid, SK.hi);
+    // Iconic Spanish swept-brim Morion steel helmet!
+    pb.ellipse(cx, 7.2, 4.2, 2.8, S.mid, S.hi);
+    pb.line(cx - 5, 8, cx + 5, 8, S.hi);
+    pb.line(cx, 3, cx, 6, S.hi);
+    pb.px(cx - 3, 5, P.hi); // red plume!
+
+    if (isPike) {
+      // Extra-long Tercio pike!
+      pb.line(cx + 1, 18, cx + 19, 10 + pose * 2, WOOD.mid);
+      pb.rect(cx + 18, 9 + pose * 2, 3, 2, STEEL.hi);
+    } else if (isGun) {
+      // Matchlock arquebus + glowing match flash
+      pb.rect(cx + 2, 14, 12, 2, DARK_WOOD.mid);
+      pb.rect(cx + 6, 14, 8, 1, S.hi);
+      if (pose) pb.disc(cx + 15, 14, 2.0, GL, WHITE);
+    } else {
+      // Rodelero: steel buckler + gleaming rapier!
+      drawWeaponPx(pb, 'gladius', cx + 4, 15, pose, P, G, GL);
+      drawShieldPx(pb, 'round', cx + 5, 17, S, G);
+    }
+    pb.outline([18, 14, 14, 255]);
+    return { pb, anchorY: 26 };
+  }
+
+  /* ---- 14. Starlight Order (Plasma-Blade Knights, Sages & Grandmaster!) ---- */
+  function drawSaberPx(pb, x1, y1, x2, y2, hexCol) {
+    const glow = parseCol(hexCol || '#45f0ff');
+    pb.line(x1, y1, x2, y2, glow, 3);
+    pb.line(x1, y1, x2, y2, WHITE, 1);
+  }
+
+  function paintJedi(def, fCol, pose) {
+    const v = def.visual || {};
+    const ROBE = ramp('#b89f78');
+    const CLOAK = ramp(fCol.primary);
+    const SK = ramp(fCol.skin);
+    const saberCol = v.saber || '#45f0ff';
+    const st = pose ? 1 : 0;
+
+    if (v.body === 'jedi_master') {
+      // Radiant hooded Grandmaster Prime (38×34)
+      const pb = new PixelBuf(38, 34);
+      const cx = 18;
+      // Flowing twilight cloak
+      pb.poly([[cx - 9, 12], [cx + 6, 12], [cx + 11, 31], [cx - 12, 31]], CLOAK.mid, CLOAK.hi, CLOAK.dk);
+      // Warm tunic inside
+      pb.poly([[cx - 4, 12], [cx + 4, 12], [cx + 5, 30], [cx - 5, 30]], ROBE.mid, ROBE.hi, ROBE.lo);
+      pb.rect(cx - 5, 20, 10, 2, GOLD.mid);
+      // Hood & glowing eyes
+      pb.ellipse(cx, 9.2, 4.8, 4.5, CLOAK.mid, CLOAK.hi, CLOAK.dk);
+      pb.rect(cx - 2, 8, 4, 3, SK.mid);
+      pb.px(cx - 1, 9, parseCol(saberCol)); pb.px(cx + 1, 9, parseCol(saberCol));
+      // Hilt + sweeping radiant plasma blade!
+      pb.rect(cx + 4, 18, 3, 2, GOLD.hi);
+      drawSaberPx(pb, cx + 6, 17, cx + 17, 4 + pose * 10, saberCol);
+      pb.outline([12, 16, 26, 255]);
+      return { pb, anchorY: 32 };
+    }
+
+    const pb = new PixelBuf(32, 28);
+    const cx = 14;
+    const isDual = v.body === 'jedi_dual';
+    const isJump = v.body === 'jedi_jump';
+    const isSage = v.body === 'jedi_sage';
+    const isRobe = v.body === 'jedi_robe';
+
+    // Flowing cloak / boots
+    if (isJump) {
+      pb.poly([[cx - 3, 12], [cx - 11, 18 + pose * 2], [cx - 9, 23]], CLOAK.mid, CLOAK.hi, CLOAK.dk);
+    } else {
+      pb.rect(cx - 4 - st, 20, 3, 5, CLOAK.dk);
+      pb.rect(cx + 1 + st, 20, 3, 5, CLOAK.lo);
+    }
+    pb.poly([[cx - 4, 11], [cx + 4, 11], [cx + 5, 22], [cx - 5, 22]], isRobe || isSage ? CLOAK.mid : ROBE.mid, ROBE.hi, ROBE.lo);
+    pb.rect(cx - 4, 17, 8, 2, DARK_WOOD.mid);
+    // Head / hood
+    if (isSage) {
+      pb.ellipse(cx, 8.6, 3.6, 3.4, parseCol('#e8e4da'), WHITE);
+      pb.rect(cx - 2, 8, 4, 2, SK.mid);
+    } else {
+      pb.ellipse(cx, 8.6, 3.7, 3.5, CLOAK.mid, CLOAK.hi);
+      pb.rect(cx - 2, 8, 4, 2, SK.mid);
+    }
+    // Plasma lightsaber(s)!
+    if (isDual) {
+      drawSaberPx(pb, cx + 4, 15, cx + 13, 5 + pose * 6, '#5cf57a');
+      drawSaberPx(pb, cx - 4, 15, cx - 12, 7 + pose * 5, '#45f0ff');
+    } else if (isRobe) {
+      pb.disc(cx + 8, 13 - pose, 2.4, parseCol(saberCol), WHITE);
+      drawSaberPx(pb, cx + 4, 16, cx + 6, 8, saberCol);
+    } else if (isSage) {
+      drawSaberPx(pb, cx + 5, 16, cx + 13, 7 + pose * 4, saberCol);
+      pb.disc(cx - 6, 10 - pose, 2.2, parseCol('#45f0ff'), WHITE);
+    } else {
+      drawSaberPx(pb, cx + 4, 15, cx + 14, 5 + pose * 7, saberCol);
+    }
+    pb.outline([12, 16, 26, 255]);
+    return { pb, anchorY: 26 };
+  }
+
+  /* ---- 15. Saurian Dominion (Skinks, Saurus, Raptor Riders, Pterosaurs & Apex Carnosaur!) ---- */
+  function paintLizard(def, fCol, pose) {
+    const v = def.visual || {};
+    const JADE = ramp(fCol.primary);
+    const GOLD_T = ramp(fCol.secondary);
+    const CREST = ramp('#cf3a2b');
+    const GL = parseCol(v.glow || fCol.glow);
+    const st = pose ? 1 : 0;
+
+    if (v.body === 'carnosaur') {
+      // COLOSSAL T-REX APEX CARNOSAUR (58×48!)
+      const pb = new PixelBuf(58, 48);
+      const BODY = ramp('#1d6b4c');
+      const BELLY = ramp('#c9b06b');
+      // Heavy sweeping tail extending left
+      pb.poly([[3, 22 + pose * 2], [20, 22], [22, 30], [10, 28]], BODY.mid, CREST.mid, BODY.dk);
+      // Striped crimson dorsal ridge!
+      pb.rect(14, 21, 3, 2, CREST.hi);
+      pb.rect(20, 17, 4, 3, CREST.hi);
+      pb.rect(26, 14, 4, 3, CREST.hi);
+      // Powerful muscular legs
+      pb.poly([[18, 28], [26, 28], [25, 43], [19, 43]], BODY.lo, BODY.mid, BODY.dk);
+      pb.poly([[27, 29], [36, 29], [34 + st * 2, 44], [28 + st * 2, 44]], BODY.mid, BODY.hi, BODY.dk);
+      pb.rect(27 + st * 2, 42, 9, 3, GOLD_T.lo);
+      pb.rect(18, 41, 8, 3, GOLD_T.lo);
+      // Thick barrel torso + pale underbelly
+      pb.ellipse(29, 25, 13, 9.5, BODY.mid, BODY.hi, BODY.dk);
+      pb.ellipse(31, 29, 9, 4.5, BELLY.mid, BELLY.hi);
+      // Golden temple harness!
+      pb.rect(24, 18, 4, 12, GOLD_T.mid);
+      // Tiny clawed T-Rex forearms
+      pb.line(38, 27, 43, 30, BODY.hi, 2);
+      // HUGE roaring T-Rex skull & toothy jaws!!
+      pb.poly([[35, 11], [54, 10], [54, 18], [38, 20]], BODY.mid, CREST.hi, BODY.dk);
+      pb.poly([[38, 21], [52, 21 + pose * 3], [50, 25 + pose * 3], [38, 24]], BODY.lo, BODY.mid);
+      // Bright white razor teeth!
+      for (let tx = 41; tx <= 51; tx += 3) {
+        pb.px(tx, 18, WHITE);
+        pb.px(tx + 1, 20 + pose * 2, WHITE);
+      }
+      pb.rect(41, 13, 3, 2, parseCol('#ffe347')); // fierce yellow predator eye!
+      pb.px(42, 13, EYE_DARK);
+      pb.outline([12, 20, 14, 255]);
+      return { pb, anchorY: 45 };
+    }
+
+    if (v.body === 'raptor_rider') {
+      const pb = new PixelBuf(40, 32);
+      const R = ramp('#b83428');
+      // Raptor tail & legs
+      pb.poly([[3, 18], [15, 18], [16, 23], [8, 22]], R.mid, R.hi, R.dk);
+      pb.rect(14 - st, 22, 3, 7, R.lo);
+      pb.rect(22 + st, 22, 3, 7, R.mid);
+      // Feathered raptor body & snapping jaws
+      pb.ellipse(21, 19, 8.5, 5.2, R.mid, R.hi, R.dk);
+      pb.poly([[27, 13], [36, 12], [36, 18], [28, 18]], R.mid, GOLD_T.hi);
+      pb.px(31, 14, parseCol('#ffe347'));
+      pb.px(35, 17, WHITE);
+      // Crested Saurus rider with gold spear!
+      pb.shadedBox(18, 9, 6, 8, JADE);
+      pb.disc(21, 7, 2.8, JADE.mid, CREST.hi);
+      pb.line(18, 14, 34, 8 + pose * 3, GOLD_T.hi, 2);
+      pb.px(35, 8 + pose * 3, WHITE);
+      pb.outline([14, 18, 14, 255]);
+      return { pb, anchorY: 29 };
+    }
+
+    if (v.body === 'pterosaur') {
+      const pb = new PixelBuf(40, 30);
+      const cx = 20;
+      const PW = ramp('#28728c');
+      // Wide sweeping leathery pterosaur wings
+      pb.poly([[cx, 14], [cx - 18, 7 + pose * 8], [cx - 14, 16 + pose * 4], [cx, 17]], PW.mid, PW.hi, PW.dk);
+      pb.poly([[cx, 14], [cx + 18, 7 + pose * 8], [cx + 14, 16 + pose * 4], [cx, 17]], PW.mid, GOLD_T.hi, PW.dk);
+      // Long beak & head crest!
+      pb.poly([[cx + 2, 14], [cx + 15, 17], [cx + 2, 19]], GOLD_T.mid, GOLD_T.hi);
+      pb.poly([[cx, 14], [cx - 7, 10], [cx + 1, 12]], CREST.mid, CREST.hi);
+      // Skink rider tossing venom dart
+      pb.disc(cx, 11, 2.6, JADE.mid, JADE.hi);
+      pb.px(cx + 1, 8, CREST.hi);
+      pb.px(cx + 6, 10, GL);
+      pb.outline([14, 20, 22, 255]);
+      return { pb, anchorY: 26 };
+    }
+
+    // Skink / Saurus Warrior / Sun-Scale Priest (30×28)
+    const pb = new PixelBuf(30, 28);
+    const cx = 14;
+    const isSkink = v.body === 'skink';
+    const isMage = v.body === 'saurus_mage';
+    pb.line(cx - 3, 20, cx - 10, 23, JADE.lo, 2); // lizard tail!
+    pb.rect(cx - 4 - st, 20, 3, 5, JADE.dk);
+    pb.rect(cx + 1 + st, 20, 3, 5, JADE.lo);
+    // Muscular scaly torso + golden collar
+    pb.shadedBox(cx - (isSkink ? 4 : 5), 12, isSkink ? 8 : 10, 9, isMage ? GOLD_T : JADE);
+    pb.rect(cx - 4, 12, 8, 2, GOLD_T.hi);
+    // Snouted reptilian head & scarlet crest!
+    pb.ellipse(cx + 1, 8.8, isSkink ? 3.2 : 4.0, 3.0, JADE.mid, JADE.hi);
+    pb.poly([[cx - 2, 6], [cx + 1, 2], [cx + 3, 6]], CREST.mid, CREST.hi);
+    pb.px(cx + 3, 8, parseCol('#ffe347'));
+    if (isSkink) {
+      // Blowgun dart pipe!
+      pb.line(cx + 3, 12, cx + 13, 11, WOOD.hi);
+      pb.px(cx + 14, 11, GL);
+    } else if (isMage) {
+      // Golden sun-feather crest + solar staff
+      pb.line(cx - 4, 4, cx + 4, 4, GOLD_T.hi);
+      pb.line(cx + 5, 22, cx + 6, 6, GOLD_T.hi);
+      pb.disc(cx + 6, 5, 2.5, GL, WHITE);
+    } else {
+      // Saurus golden temple shield + obsidian club!
+      drawWeaponPx(pb, 'axe', cx + 4, 15, pose, JADE, GOLD_T, GL);
+      drawShieldPx(pb, 'round', cx + 5, 17, GOLD_T, CREST);
+    }
+    pb.outline([14, 20, 14, 255]);
+    return { pb, anchorY: 26 };
+  }
+
   /* ---- Master Sprite Dispatcher ---- */
   function buildPixelSprite(def, fCol, pose, facing) {
     const v = def.visual || {};
@@ -1323,15 +1711,19 @@
     else if (v.body && v.body.indexOf('xeno') === 0) res = paintXeno(def, pose);
     else if (v.body && (v.body.indexOf('dwarf') === 0 || v.body === 'gyrocopter')) res = paintDwarf(def, fCol, pose);
     else if (v.body && (v.body.indexOf('eld_') === 0 || v.body === 'shoggoth' || v.body === 'cultist')) res = paintEldritch(def, pose);
+    else if (v.body && (v.body.indexOf('samurai') === 0 || v.body === 'tengu' || v.body === 'onmyoji' || v.body === 'oni')) res = paintSamurai(def, fCol, pose);
+    else if (v.body && (v.body.indexOf('tercio') === 0 || v.body === 'cannon')) res = paintTercio(def, fCol, pose);
+    else if (v.body && v.body.indexOf('jedi') === 0) res = paintJedi(def, fCol, pose);
+    else if (v.body && (v.body === 'skink' || v.body.indexOf('saurus') === 0 || v.body === 'raptor_rider' || v.body === 'pterosaur' || v.body === 'carnosaur')) res = paintLizard(def, fCol, pose);
     else res = paintHumanoid(def, fCol, pose);
 
     const canvas = res.pb.toCanvas(facing);
     // Crisp integer pixel-art world scaling!
     const pxScale =
-      def.role === 'titan' && (v.body === 'dragon' || v.body === 'mech_titan' || v.body === 'eld_sleeper' || v.body === 'xeno_queen') ? 1.85 :
+      def.role === 'titan' && (v.body === 'dragon' || v.body === 'mech_titan' || v.body === 'eld_sleeper' || v.body === 'xeno_queen' || v.body === 'carnosaur') ? 1.85 :
       def.role === 'titan' ? 1.72 :
       (v.body === 'dragon_small' || v.body === 'dragon_wyvern') ? 1.45 :
-      (v.body === 'ballista' || v.body === 'cavalry' || v.body === 'chariot' || v.body === 'spider_tank' || v.body === 'jet_mech' || v.body === 'gyrocopter') ? 1.32 :
+      (v.body === 'ballista' || v.body === 'cannon' || v.body === 'cavalry' || v.body === 'chariot' || v.body === 'spider_tank' || v.body === 'jet_mech' || v.body === 'gyrocopter' || v.body === 'raptor_rider' || v.body === 'pterosaur') ? 1.32 :
       def.scale > 1.15 ? 1.48 : 1.35;
 
     return {

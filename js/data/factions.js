@@ -1,6 +1,6 @@
 /* ============================================================
-   StratRealm — 11 Iconic Fantasy, Sci-Fi & Cosmic Realms
-   Each realm has a crisp silhouette, 6 distinct units (66 total),
+   StratRealm — 15 Iconic Fantasy, Historical, Sci-Fi & Cosmic Realms
+   Each realm has a crisp silhouette, 6 distinct units (90 total),
    clear strengths/weaknesses, and equal-budget point balance.
    ============================================================ */
 (function (M) {
@@ -136,7 +136,7 @@
         'Terror auras shatter mortal courage on contact'
       ],
       weaknesses: [
-        'Extreme cost — a single Elder Dragon equals ~42 Hoplites!',
+        'Extreme unit cost leaves Dragons heavily outnumbered on the field',
         'Heavily outnumbered; piercing bolts & frost punish scales',
         'Weak if Ballistas or Longbows focus down young drakes'
       ],
@@ -244,7 +244,7 @@
         'Fearless discipline, Jump-Packs & Orbital Lance Strikes'
       ],
       weaknesses: [
-        'Expensive elites — heavily outnumbered by Hoplites & Undead',
+        'High unit cost leaves small elite squads easily surrounded',
         'Energy shields overload quickly against Lightning & Arcane',
         'Armor-piercing Ballistas & Dragonfire punish slow walkers'
       ],
@@ -280,7 +280,7 @@
         'Poison-proof, fearless robotic chassis with heavy fire support'
       ],
       weaknesses: [
-        'Smallest army in the game — one Titan-X equals 52 Hoplites!',
+        'Tiny elite army — losing a single Titan-X leaves a massive gap',
         'Lightning & Arcane bursts overload energy shields fast',
         'Roots, Frost & fast flanking swarms punish slow walkers'
       ],
@@ -401,10 +401,154 @@
         'eld_sleeper',
         'eld_seer'
       ]
+    },
+
+    samurai: {
+      id: 'samurai',
+      name: 'Shogunate Yokai',
+      shortName: 'Shogunate',
+      title: 'Iron Clans & Mountain Spirits',
+      emblem: 'torii',
+      colors: {
+        primary: '#9e1c24',
+        secondary: '#e3b142',
+        trim: '#f2ead8',
+        skin: '#dec09f',
+        steel: '#3e4252',
+        glow: '#6cf2e0',
+        banner: '#5e1116'
+      },
+      strengths: [
+        'Disciplined yari pike walls brace firmly against cavalry charges',
+        'Fast armored Katana Samurai & winged Tengu slice armor cleanly',
+        'Onmyoji call Chain Lightning & Aether Shields beside a towering Oni'
+      ],
+      weaknesses: [
+        'No heavy shields leave Yumi & Samurai exposed to dense arrow fire',
+        'Mid-sized elite costs get pressured by huge cheap swarms',
+        'Oni Titan is vulnerable to focused armor-piercing bolts & sacred light'
+      ],
+      doctrine: 'Hold the center with braced yari spears, dive flanks with Tengu spirits, and shatter lines with Samurai and the Oni.',
+      unitIds: [
+        'sam_ashigaru',
+        'sam_yumi',
+        'sam_samurai',
+        'sam_tengu',
+        'sam_onmyoji',
+        'sam_oni'
+      ]
+    },
+
+    tercios: {
+      id: 'tercios',
+      name: 'Spanish Tercios',
+      shortName: 'Tercios',
+      title: 'Pike, Shot & Royal Steel',
+      emblem: 'cross',
+      colors: {
+        primary: '#8c1b29',
+        secondary: '#dfb24c',
+        trim: '#f4eee0',
+        skin: '#d9b594',
+        steel: '#8f98a6',
+        glow: '#ffbb55',
+        banner: '#54121b'
+      },
+      strengths: [
+        'Extra-long braced pikes & matchlock Arquebusiers halt heavy charges',
+        'Steel-buckler Rodeleros & armored Caballero Lancers press flanks',
+        'Explosive Royal Culverin cannons blast tight formations from afar'
+      ],
+      weaknesses: [
+        'No flying units to intercept high-altitude bombers or drakes',
+        'Slow artillery & marching pike blocks fear flanking swarms',
+        'Tight combined-arms squares suffer under AoE spells & dragon breath'
+      ],
+      doctrine: 'Anchor with unbreakable pikes, punch through armor with Arquebus volleys, and shatter clustered foes with Culverin cannon.',
+      unitIds: [
+        'ter_pikeman',
+        'ter_arquebus',
+        'ter_rodelero',
+        'ter_jinete',
+        'ter_culverin',
+        'ter_confessor'
+      ]
+    },
+
+    jedi: {
+      id: 'jedi',
+      name: 'Starlight Order',
+      shortName: 'Starlight',
+      title: 'Plasma-Blade Peacekeepers',
+      emblem: 'saber',
+      colors: {
+        primary: '#304e73',
+        secondary: '#45f0ff',
+        trim: '#ede3ce',
+        skin: '#dfbe9f',
+        steel: '#c9b38e',
+        glow: '#5ceeff',
+        banner: '#1c2f47'
+      },
+      strengths: [
+        'Deflecting plasma blades, agility & energy shields parry ranged volleys',
+        'Armor-piercing arcane strikes slice cleanly through heavy plate',
+        'Master Sages & Grandmaster Prime bend Gravity Wells & Aether Shields'
+      ],
+      weaknesses: [
+        'Lightly armored robes drop quickly once shields & parries break',
+        'Lightning & EMP bursts overload energy shields violently',
+        'High per-unit cost leaves small squads vulnerable to massed swarms'
+      ],
+      doctrine: 'Deflect enemy shots behind energy shields, vault into backlines with saber knights, and cleave through armor with plasma.',
+      unitIds: [
+        'jed_padawan',
+        'jed_sentinel',
+        'jed_consular',
+        'jed_guardian',
+        'jed_sage',
+        'jed_grandmaster'
+      ]
+    },
+
+    lizardmen: {
+      id: 'lizardmen',
+      name: 'Saurian Dominion',
+      shortName: 'Saurians',
+      title: 'Sun-Temples & Primal Dinosaurs',
+      emblem: 'dino',
+      colors: {
+        primary: '#217553',
+        secondary: '#ebb438',
+        trim: '#f5e6ba',
+        skin: '#2e8c66',
+        steel: '#cf3a2b',
+        glow: '#55f29a',
+        banner: '#144234'
+      },
+      strengths: [
+        'Fearless armored Saurus infantry & blazing-fast Raptor shock riders',
+        'Venom Skinks & gliding Sky-Wing riders harass exposed flanks',
+        'Apex Carnosaur tears straight through armored ranks in frenzied leaps'
+      ],
+      weaknesses: [
+        'Cold-blooded scales suffer extra damage from Frost & blizzards',
+        'No long-range siege cannons to duel ballistas or artillery',
+        'Aggressive melee predators can overextend into braced pike walls'
+      ],
+      doctrine: 'Soften lines with venom darts, crash flanks with Raptor packs, and unleash the Apex Carnosaur beside Sun-Scale magic.',
+      unitIds: [
+        'liz_skink',
+        'liz_saurus',
+        'liz_raptor',
+        'liz_pteran',
+        'liz_oracle',
+        'liz_rex'
+      ]
     }
   };
 
-  const FACTION_ORDER = ['hoplites', 'elves', 'angels', 'dragons', 'giants', 'undead', 'marines', 'mechs', 'xenos', 'dwarves', 'eldritch'];
+  const FACTION_ORDER = ['hoplites', 'elves', 'angels', 'dragons', 'giants', 'undead', 'samurai', 'tercios', 'dwarves', 'lizardmen', 'marines', 'mechs', 'jedi', 'xenos', 'eldritch'];
 
   M.data = M.data || {};
   M.data.FACTIONS = FACTIONS;
