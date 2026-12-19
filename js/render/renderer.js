@@ -125,6 +125,28 @@
           g.addColorStop(1, 'rgba(60, 140, 40, 0)');
           ctx.fillStyle = g;
           ctx.beginPath(); ctx.arc(0, 0, d.r, 0, Math.PI * 2); ctx.fill();
+        } else if (d.type === 'clutter') {
+          ctx.rotate(d.angle || 0);
+          if (d.kind === 'spear') {
+            ctx.fillStyle = '#5c4128';
+            ctx.fillRect(-8, -1, 16, 2);
+            ctx.fillStyle = '#c8d0dc';
+            ctx.fillRect(6, -1.5, 4, 3);
+          } else if (d.kind === 'shield') {
+            ctx.fillStyle = rgba(d.color || '#6e5638', 0.82);
+            ctx.fillRect(-5, -4, 10, 8);
+            ctx.strokeStyle = rgba(d.trim || '#e3b856', 0.78);
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(-5, -4, 10, 8);
+          } else {
+            // Torn fallen pennant
+            ctx.fillStyle = '#4a3520';
+            ctx.fillRect(-10, -1, 18, 2);
+            ctx.fillStyle = rgba(d.color || '#9e1c24', 0.75);
+            ctx.fillRect(1, -5, 8, 5);
+            ctx.fillStyle = rgba(d.trim || '#e3b856', 0.8);
+            ctx.fillRect(3, -3, 3, 2);
+          }
         } else if (d.type === 'arrow') {
           ctx.rotate(d.angle || 0);
           ctx.strokeStyle = 'rgba(72, 54, 34, 0.55)';
@@ -222,7 +244,7 @@
       const selectedId = state.selectedUnitId;
       for (let i = 0; i < sorted.length; i++) {
         const u = sorted[i];
-        const pose = u.attackPoseTimer > 0 ? 1 : ((Math.floor(u.animTime * 4.5) % 2) === 0 ? 0 : 1);
+        const pose = (u.attackPoseTimer > 0 || u.casting) ? 2 : ((Math.floor(u.animTime * 4.5) % 2) === 0 ? 0 : 1);
         const speed = Math.hypot(u.vx, u.vy);
         const isMoving = speed > 6;
         const bob = u.flying
@@ -367,8 +389,17 @@
           ctx.stroke();
         }
 
-        // Clean mini HP bars for Titans or Selected Unit
-        if (u.id === selectedId || u.def.role === 'titan') {
+        // Hero / Veteran warm golden ground halo
+        if ((u.vetRank || 0) >= 1) {
+          ctx.strokeStyle = u.vetRank >= 2 ? 'rgba(255, 224, 96, 0.78)' : 'rgba(255, 212, 110, 0.45)';
+          ctx.lineWidth = u.vetRank >= 2 ? 2.2 : 1.5;
+          ctx.beginPath();
+          ctx.ellipse(u.x, u.y + 1, u.def.radius + 6, (u.def.radius + 6) * 0.5, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Clean mini HP bars for Titans, Heroes, or Selected Unit
+        if (u.id === selectedId || u.def.role === 'titan' || (u.vetRank || 0) >= 2) {
           const bw = u.def.role === 'titan' ? 54 : 34;
           const by = u.y - sp.anchorY - 6 + bob;
           const pct = clamp(u.hp / u.maxHp, 0, 1);
@@ -376,6 +407,19 @@
           ctx.fillRect(u.x - bw * 0.5, by, bw, 5);
           ctx.fillStyle = u.side === 0 ? '#ffd05c' : '#ff5e47';
           ctx.fillRect(u.x - bw * 0.5 + 1, by + 1, (bw - 2) * pct, 3);
+        }
+
+        // Golden pixel Veteran / Hero star badge above head!
+        if ((u.vetRank || 0) >= 1) {
+          ctx.fillStyle = '#ffe670';
+          ctx.strokeStyle = '#191004';
+          ctx.lineWidth = 2;
+          ctx.font = 'bold 9px Silkscreen, "Courier New", monospace';
+          ctx.textAlign = 'center';
+          const starTxt = u.vetRank >= 2 ? '★★' : '★';
+          const sy = u.y - sp.anchorY - ((u.id === selectedId || u.def.role === 'titan' || u.vetRank >= 2) ? 10 : 4) + bob;
+          ctx.strokeText(starTxt, u.x, sy);
+          ctx.fillText(starTxt, u.x, sy);
         }
       }
 
@@ -411,12 +455,19 @@
 
       ctx.restore(); // end camera transform
 
-      // 15. Screen-space ambient weather particles (snow, embers, sand, fireflies, stars)
-      this._drawWeather(ctx, biome, vw, vh, tNow);
+      // 15. Dynamic escalating weather + battle mood shift as deaths mount!
+      const esc = clamp((sim.stats.totalKills || 0) / 220, 0, 1);
+      this._drawWeather(ctx, biome, vw, vh, tNow * (1 + esc * 0.65));
 
-      // 16. Subtle ambient biome tint & edge vignette
+      // 16. Ambient biome tint + dynamic dusk/carnage mood escalation + vignette
       if (biome.ambientTint) {
         ctx.fillStyle = biome.ambientTint;
+        ctx.fillRect(0, 0, vw, vh);
+      }
+      if (esc > 0.05) {
+        ctx.fillStyle = (sim.biomeId === 'megacity' || sim.biomeId === 'orbital')
+          ? 'rgba(30, 16, 56, ' + (esc * 0.14).toFixed(3) + ')'
+          : 'rgba(65, 22, 12, ' + (esc * 0.16).toFixed(3) + ')';
         ctx.fillRect(0, 0, vw, vh);
       }
       const vg = ctx.createRadialGradient(vw * 0.5, vh * 0.5, Math.min(vw, vh) * 0.34, vw * 0.5, vh * 0.5, Math.max(vw, vh) * 0.72);

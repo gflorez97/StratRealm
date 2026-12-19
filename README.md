@@ -1,6 +1,13 @@
 # StratRealm
 
-A zero-build, browser-based autonomous **Fantasy × Historical × Sci-Fi × Cosmic Horror** battle simulator inspired by *Dominions*, featuring **handcrafted pixel-art sprites**, **15 iconic realms (`90` units)**, **8 battle environments** (including *Neon Megacity* & *Steel Orbital Deck*), **regenerating energy shields**, **retro pixel-art unit cards**, and **equal gold-budget army balancing**.
+A zero-build, browser-based autonomous **Fantasy × Historical × Sci-Fi × Cosmic Horror** battle simulator inspired by *Dominions*, featuring **handcrafted 3-pose pixel-art sprites**, **15 iconic realms (`90` units)**, **8 battle environments** (including *Neon Megacity* & *Steel Orbital Deck*), **regenerating energy shields**, **retro pixel-art unit cards**, **equal gold-budget army balancing**, and multiple modes: **Gauntlet Run (roguelike)**, **Custom Battle**, **Duel Arena**, and **Saved Armies**.
+
+## Game Modes
+
+- **Gauntlet Run (Roguelike)**: Lead a persistent host through escalating enemy waves (Boss Titan every 3rd wave, Wave 8 milestone + Endless scaling). Keep surviving **Veterans (`★`) / Heroes (`★★`)**, recover 35% of losses after each victory, and pick **1-of-3 card rewards** (Realm/Mercenary Reinforcements, Relics, or Grand Rally & Mend). Best wave is saved in `localStorage`.
+- **Custom Battle**: Build equal-budget armies from scratch across 15 realms, browse **12 battle presets**, clear/draft single units, and **save/load custom army builds** to either side (automatically mirrored).
+- **Duel Arena**: Pit champions head-to-head (`1v1`, `3v3`, `5v5`, `10v10`, or `1 vs 20`) in a tight zoomed open arena with quick iconic showdowns.
+- **Battle Spectacle**: Live **Kill Feed**, **Titan Slain banners** with brief slow-mo hit-stop & shake pulse, **Veteran/Hero promotions**, **persistent battlefield clutter** (broken spears, shields, torn banners), **biology-aware blood/acid/scorch wear**, **dynamic weather & mood escalation**, and distinct **weapon-family Web Audio cues**.
 
 ## Play Online
 
@@ -71,15 +78,17 @@ js/
     biomes.js               # 8 battle environments
     presets.js              # Weighted equal-budget army generator & 12 matchup presets
   audio/
-    sound.js                # Procedural Web Audio warhorn, clashes, arrows & spells
+    sound.js                # Procedural Web Audio warhorn, clashes, weapons, roar & spells
   render/
-    sprites.js              # Handcrafted pixel-art sprite engine (outlined, 2 poses, mirrored)
+    sprites.js              # Handcrafted pixel-art sprite engine (outlined, 3 poses, mirrored)
     terrain.js              # Procedural biome terrain, rivers, bridges & props
-    renderer.js             # Layered Canvas 2D renderer, persistent decals, spells & minimap
+    renderer.js             # Layered Canvas 2D renderer, persistent decals, clutter, spells & minimap
   engine/
-    simulation.js           # Autonomous combat sim (spatial grid, morale, flying, spells)
+    simulation.js           # Autonomous combat sim (spatial grid, morale, veterans, flying, spells)
+    gauntlet.js             # Roguelike wave scaling, relics, carryover vets & reward cards
     director.js             # Smooth camera & cinematic auto-director
   ui/
-    ui.js                   # Title, tiered unit-card drawers, draft deck, live HUD & victory modal
+    storage.js              # Browser localStorage save/load for custom army builds
+    ui.js                   # Mode menu, Gauntlet, Duel Arena, tiered cards, kill feed & victory modal
   main.js                   # App lifecycle, input wiring & fixed-timestep loop
 ```

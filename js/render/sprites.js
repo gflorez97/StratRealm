@@ -1690,7 +1690,7 @@
       pb.disc(cx + 6, 5, 2.5, GL, WHITE);
     } else {
       // Saurus golden temple shield + obsidian club!
-      drawWeaponPx(pb, 'axe', cx + 4, 15, pose, JADE, GOLD_T, GL);
+      drawWeaponPx(pb, 'axe', cx + 4, 15, pose, JADE, OBSIDIAN, GL);
       drawShieldPx(pb, 'round', cx + 5, 17, GOLD_T, CREST);
     }
     pb.outline([14, 20, 14, 255]);
@@ -1701,23 +1701,98 @@
   function buildPixelSprite(def, fCol, pose, facing) {
     const v = def.visual || {};
     let res;
+    const basePose = pose === 2 ? 1 : pose;
     if (v.body === 'ballista') res = paintBallista(fCol);
-    else if (v.body === 'seraph') res = paintSeraph(fCol, pose);
-    else if (v.body === 'dragon' || v.body === 'dragon_small' || v.body === 'dragon_wyvern') res = paintDragon(def, pose);
-    else if (v.body === 'treant' || v.body === 'colossus' || v.body === 'giant') res = paintGiant(def, pose);
-    else if (v.body === 'cavalry' || v.body === 'chariot') res = paintCavalry(def, fCol, pose);
-    else if (v.body && (v.body.indexOf('marine') === 0 || v.body === 'dreadnought')) res = paintMarine(def, fCol, pose);
-    else if (v.body && (v.body === 'drone' || v.body === 'spider_tank' || v.body === 'jet_mech' || v.body.indexOf('mech') === 0)) res = paintMech(def, fCol, pose);
-    else if (v.body && v.body.indexOf('xeno') === 0) res = paintXeno(def, pose);
-    else if (v.body && (v.body.indexOf('dwarf') === 0 || v.body === 'gyrocopter')) res = paintDwarf(def, fCol, pose);
-    else if (v.body && (v.body.indexOf('eld_') === 0 || v.body === 'shoggoth' || v.body === 'cultist')) res = paintEldritch(def, pose);
-    else if (v.body && (v.body.indexOf('samurai') === 0 || v.body === 'tengu' || v.body === 'onmyoji' || v.body === 'oni')) res = paintSamurai(def, fCol, pose);
-    else if (v.body && (v.body.indexOf('tercio') === 0 || v.body === 'cannon')) res = paintTercio(def, fCol, pose);
-    else if (v.body && v.body.indexOf('jedi') === 0) res = paintJedi(def, fCol, pose);
-    else if (v.body && (v.body === 'skink' || v.body.indexOf('saurus') === 0 || v.body === 'raptor_rider' || v.body === 'pterosaur' || v.body === 'carnosaur')) res = paintLizard(def, fCol, pose);
-    else res = paintHumanoid(def, fCol, pose);
+    else if (v.body === 'seraph') res = paintSeraph(fCol, basePose);
+    else if (v.body === 'dragon' || v.body === 'dragon_small' || v.body === 'dragon_wyvern') res = paintDragon(def, basePose);
+    else if (v.body === 'treant' || v.body === 'colossus' || v.body === 'giant') res = paintGiant(def, basePose);
+    else if (v.body === 'cavalry' || v.body === 'chariot') res = paintCavalry(def, fCol, basePose);
+    else if (v.body && (v.body.indexOf('marine') === 0 || v.body === 'dreadnought')) res = paintMarine(def, fCol, basePose);
+    else if (v.body && (v.body === 'drone' || v.body === 'spider_tank' || v.body === 'jet_mech' || v.body.indexOf('mech') === 0)) res = paintMech(def, fCol, basePose);
+    else if (v.body && v.body.indexOf('xeno') === 0) res = paintXeno(def, basePose);
+    else if (v.body && (v.body.indexOf('dwarf') === 0 || v.body === 'gyrocopter')) res = paintDwarf(def, fCol, basePose);
+    else if (v.body && (v.body.indexOf('eld_') === 0 || v.body === 'shoggoth' || v.body === 'cultist')) res = paintEldritch(def, basePose);
+    else if (v.body && (v.body.indexOf('samurai') === 0 || v.body === 'tengu' || v.body === 'onmyoji' || v.body === 'oni')) res = paintSamurai(def, fCol, basePose);
+    else if (v.body && (v.body.indexOf('tercio') === 0 || v.body === 'cannon')) res = paintTercio(def, fCol, basePose);
+    else if (v.body && v.body.indexOf('jedi') === 0) res = paintJedi(def, fCol, basePose);
+    else if (v.body && (v.body === 'skink' || v.body.indexOf('saurus') === 0 || v.body === 'raptor_rider' || v.body === 'pterosaur' || v.body === 'carnosaur')) res = paintLizard(def, fCol, basePose);
+    else res = paintHumanoid(def, fCol, basePose);
 
-    const canvas = res.pb.toCanvas(facing);
+    // Subtle pixel rim sheen along upper silhouette edges for richer 16-bit depth!
+    const pb = res.pb;
+    for (let y = 1; y < pb.h - 2; y++) {
+      for (let x = 1; x < pb.w - 1; x++) {
+        const i = (y * pb.w + x) * 4;
+        if (pb.data[i + 3] < 220) continue;
+        const upA = pb.data[((y - 1) * pb.w + x) * 4 + 3];
+        if (upA < 100) {
+          // Brighten interior pixel right beneath the top dark outline slightly
+          const bi = ((y + 1) * pb.w + x) * 4;
+          if (pb.data[bi + 3] >= 220 && (pb.data[bi] + pb.data[bi + 1] + pb.data[bi + 2]) > 90) {
+            pb.data[bi] = Math.min(255, pb.data[bi] + 18);
+            pb.data[bi + 1] = Math.min(255, pb.data[bi + 1] + 18);
+            pb.data[bi + 2] = Math.min(255, pb.data[bi + 2] + 14);
+          }
+        }
+      }
+    }
+
+    // 3rd Dramatic Action Frame (pose 2: strike lunge, gun recoil flare, cast burst, roar!)
+    let rawCanvas = pb.toCanvas(facing);
+    if (pose === 2) {
+      const ac = document.createElement('canvas');
+      ac.width = pb.w + 4;
+      ac.height = pb.h + 2;
+      const actx = ac.getContext('2d');
+      actx.imageSmoothingEnabled = false;
+      const isGun = def.projType === 'bolt_round' || def.projType === 'firebomb' || def.projType === 'plasma_bolt' || def.projType === 'laser_orb';
+      const isMage = def.role === 'mage';
+      const isRoar = def.role === 'titan' && !isGun;
+      const shiftX = isGun ? -facing * 1 : facing * 2;
+      const shiftY = isMage ? 0 : 1;
+      actx.drawImage(rawCanvas, 2 + shiftX, 1 + shiftY);
+      const gHex = (v.glow || fCol.glow || '#ffe388');
+      if (isGun) {
+        // Crisp pixel muzzle star flash!
+        const fx = facing >= 0 ? ac.width - 5 : 3;
+        const fy = Math.round(ac.height * 0.52);
+        actx.fillStyle = def.projType === 'plasma_bolt' || def.projType === 'laser_orb' ? '#5ef5ff' : '#ffae33';
+        actx.fillRect(fx - 1, fy - 3, 3, 7);
+        actx.fillRect(fx - 3, fy - 1, 7, 3);
+        actx.fillStyle = '#ffffff';
+        actx.fillRect(fx, fy - 1, 2, 2);
+      } else if (isMage) {
+        // Radiant cast halo pixels above head/staff!
+        const cx = Math.round(ac.width * 0.5 + facing * 3);
+        actx.fillStyle = gHex;
+        actx.fillRect(cx - 4, 2, 2, 2);
+        actx.fillRect(cx + 3, 2, 2, 2);
+        actx.fillRect(cx, 0, 2, 2);
+        actx.fillStyle = '#ffffff';
+        actx.fillRect(cx, 2, 2, 2);
+      } else if (isRoar) {
+        // Aggressive roar / energy surge spark pixels!
+        const rx = facing >= 0 ? ac.width - 6 : 4;
+        const ry = Math.round(ac.height * 0.34);
+        actx.fillStyle = gHex;
+        actx.fillRect(rx, ry - 2, 2, 2);
+        actx.fillRect(rx + facing * 2, ry + 1, 2, 2);
+        actx.fillStyle = '#fff5cc';
+        actx.fillRect(rx + facing * 1, ry - 1, 2, 2);
+      } else {
+        // Crisp melee weapon glint arc!
+        const wx = facing >= 0 ? ac.width - 5 : 3;
+        const wy = Math.round(ac.height * 0.36);
+        actx.fillStyle = gHex;
+        actx.fillRect(wx, wy, 2, 5);
+        actx.fillRect(wx - facing * 1, wy - 2, 2, 2);
+        actx.fillStyle = '#ffffff';
+        actx.fillRect(wx, wy + 1, 2, 2);
+      }
+      rawCanvas = ac;
+    }
+
+    const canvas = rawCanvas;
     // Crisp integer pixel-art world scaling!
     const pxScale =
       def.role === 'titan' && (v.body === 'dragon' || v.body === 'mech_titan' || v.body === 'eld_sleeper' || v.body === 'xeno_queen' || v.body === 'carnosaur') ? 1.85 :
@@ -1728,16 +1803,16 @@
 
     return {
       canvas,
-      size: Math.round(res.pb.w * pxScale),
-      sizeW: Math.round(res.pb.w * pxScale),
-      sizeH: Math.round(res.pb.h * pxScale),
-      anchorY: Math.round(res.anchorY * pxScale)
+      size: Math.round(canvas.width * pxScale),
+      sizeW: Math.round(canvas.width * pxScale),
+      sizeH: Math.round(canvas.height * pxScale),
+      anchorY: Math.round((res.anchorY + (pose === 2 ? 1 : 0)) * pxScale)
     };
   }
 
   function getSprite(unitId, pose, facing) {
     const f = facing < 0 ? -1 : 1;
-    const p = pose ? 1 : 0;
+    const p = pose === 2 ? 2 : (pose ? 1 : 0);
     const key = unitId + '_' + p + '_' + f;
     let entry = cache.get(key);
     if (!entry) {
@@ -1781,6 +1856,8 @@
       getSprite(ids[i], 0, -1);
       getSprite(ids[i], 1, 1);
       getSprite(ids[i], 1, -1);
+      getSprite(ids[i], 2, 1);
+      getSprite(ids[i], 2, -1);
     }
     getShadowSprite();
   }

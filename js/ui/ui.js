@@ -317,22 +317,6 @@
       const D = M.data;
       const C = M.const;
 
-      // Title Preset Cards
-      const strip = el('title-presets');
-      strip.innerHTML = '';
-      for (const p of D.PRESETS) {
-        const btn = document.createElement('button');
-        btn.className = 'preset-card';
-        btn.innerHTML =
-          '<div class="preset-card-title">' + p.name + '</div>' +
-          '<div class="preset-card-desc">' + p.desc + '</div>';
-        btn.addEventListener('click', () => {
-          this.app.sound.unlock();
-          this.app.launchPreset(p.id, true);
-        });
-        strip.appendChild(btn);
-      }
-
       // Setup Biome Select
       const selBiome = el('sel-biome');
       selBiome.innerHTML = D.BIOME_ORDER.map(id =>
@@ -350,15 +334,31 @@
       selPreset.innerHTML = '<option value="">— Custom —</option>' + D.PRESETS.map(p =>
         '<option value="' + p.id + '">' + p.name + '</option>'
       ).join('');
+
+      this.syncMenuMeta();
+    }
+
+    syncMenuMeta() {
+      const best = M.gauntlet ? M.gauntlet.loadBestWave() : 0;
+      const mb = el('menu-gauntlet-best');
+      if (mb) mb.textContent = best > 0 ? ('Best Wave: ' + best) : 'New Run · 8+ Waves';
+      const savedCount = M.storage ? M.storage.loadAll().length : 0;
+      const sc = el('menu-saved-count');
+      if (sc) sc.textContent = savedCount + ' Saved';
     }
 
     _bindEvents() {
       const app = this.app;
 
-      el('btn-title-setup').addEventListener('click', () => { app.sound.unlock(); app.openSetup(); });
+      // Mode-based Main Menu
+      el('btn-mode-gauntlet').addEventListener('click', () => { app.sound.unlock(); app.openGauntletSetup(); });
+      el('btn-mode-custom').addEventListener('click', () => { app.sound.unlock(); app.openSetup(); });
+      el('btn-mode-duel').addEventListener('click', () => { app.sound.unlock(); app.openDuelSetup(); });
+      el('btn-mode-saved').addEventListener('click', () => { app.sound.unlock(); this.openSavedArmiesModal(null); });
       el('btn-title-quick').addEventListener('click', () => { app.sound.unlock(); app.launchRandomBattle(); });
 
       el('btn-setup-home').addEventListener('click', () => app.openTitle());
+      el('btn-open-presets').addEventListener('click', () => this.openPresetsModal());
       el('btn-setup-random').addEventListener('click', () => app.randomizeSetup());
       el('btn-launch-battle').addEventListener('click', () => { app.sound.unlock(); app.startConfiguredBattle(); });
       el('btn-toggle-drawers').addEventListener('click', () => {
@@ -407,17 +407,32 @@
         this.syncControls();
       });
       el('btn-battle-rematch').addEventListener('click', () => { app.sound.unlock(); app.rematch(); });
-      el('btn-battle-setup').addEventListener('click', () => app.openSetup());
+      el('btn-battle-setup').addEventListener('click', () => {
+        if (app.gameMode === 'duel') app.openDuelSetup();
+        else if (app.gameMode === 'gauntlet') app.openTitle();
+        else app.openSetup();
+      });
 
       // Victory Buttons
       el('btn-vic-rematch').addEventListener('click', () => { app.sound.unlock(); app.rematch(); });
-      el('btn-vic-random').addEventListener('click', () => { app.sound.unlock(); app.launchRandomBattle(); });
-      el('btn-vic-setup').addEventListener('click', () => app.openSetup());
+      el('btn-vic-random').addEventListener('click', () => {
+        app.sound.unlock();
+        if (app.gameMode === 'duel') app.openDuelSetup();
+        else if (app.gameMode === 'gauntlet') app.openGauntletSetup();
+        else app.launchRandomBattle();
+      });
+      el('btn-vic-setup').addEventListener('click', () => {
+        if (app.gameMode === 'gauntlet') app.openTitle();
+        else if (app.gameMode === 'duel') app.openTitle();
+        else app.openSetup();
+      });
 
       window.addEventListener('resize', () => this.syncSetupDrawerOffset());
       window.addEventListener('keydown', (e) => {
-        if (e.code === 'Escape' && this.deckSide !== null) {
-          this.closeCardDeck();
+        if (e.code === 'Escape') {
+          if (this.deckSide !== null) this.closeCardDeck();
+          else if (!el('presets-overlay').classList.contains('hidden')) this.closePresetsModal();
+          else if (!el('saved-armies-overlay').classList.contains('hidden')) this.closeSavedArmiesModal();
         }
       });
 
@@ -475,19 +490,41 @@
 
     setMode(mode) {
       el('title-overlay').classList.toggle('hidden', mode !== 'title');
+      el('gauntlet-setup-overlay').classList.toggle('hidden', mode !== 'gauntlet_setup');
+      el('gauntlet-reward-overlay').classList.toggle('hidden', mode !== 'gauntlet_reward');
+      el('duel-setup-overlay').classList.toggle('hidden', mode !== 'duel_setup');
       el('setup-topbar').classList.toggle('hidden', mode !== 'setup');
       el('mobile-drawer-tabs').classList.toggle('hidden', mode !== 'setup');
       el('army-drawer-0').classList.toggle('hidden', mode !== 'setup');
       el('army-drawer-1').classList.toggle('hidden', mode !== 'setup');
       el('battle-topbar').classList.toggle('hidden', mode !== 'battle');
       el('battle-controls').classList.toggle('hidden', mode !== 'battle');
+      el('gauntlet-hud-badge').classList.toggle('hidden', mode !== 'battle' || this.app.gameMode !== 'gauntlet');
+      el('kill-feed').classList.toggle('hidden', mode !== 'battle');
+      el('titan-banner').classList.toggle('hidden', mode !== 'battle');
       el('victory-overlay').classList.toggle('hidden', mode !== 'victory');
 
       if (mode !== 'battle') {
         el('unit-inspector').classList.add('hidden');
+        el('kill-feed').innerHTML = '';
+        el('titan-banner').innerHTML = '';
       }
       if (mode !== 'setup') {
         this.closeCardDeck();
+        this.closePresetsModal();
+        this.closeSavedArmiesModal();
+      }
+      if (mode === 'title') {
+        this.syncMenuMeta();
+      }
+      if (mode === 'gauntlet_setup') {
+        this.renderGauntletSetup();
+      }
+      if (mode === 'gauntlet_reward') {
+        this.renderGauntletRewards();
+      }
+      if (mode === 'duel_setup') {
+        this.renderDuelSetup();
       }
       if (mode === 'setup') {
         el('sel-biome').value = this.app.config.biomeId;
@@ -499,6 +536,15 @@
       if (mode === 'battle') {
         this.syncBattleHeaderColors();
         this.syncControls();
+        const setupBtn = el('btn-battle-setup');
+        if (setupBtn) {
+          setupBtn.textContent = this.app.gameMode === 'duel' ? '👑 Arena' : this.app.gameMode === 'gauntlet' ? '⌂ Menu' : '⚙ Setup';
+        }
+        const gBadge = el('gauntlet-hud-badge');
+        if (gBadge && this.app.gameMode === 'gauntlet') {
+          const g = this.app.gauntlet;
+          gBadge.textContent = '🔥 WAVE ' + g.wave + (g.endless ? ' (ENDLESS)' : ' / ' + g.maxMilestone) + ' · ' + g.relics.length + ' RELIC' + (g.relics.length === 1 ? '' : 'S');
+        }
       }
       if (mode === 'victory') {
         this.renderVictory();
@@ -652,6 +698,10 @@
             '<div class="chip-str">+ ' + fac.strengths[0] + '</div>' +
             '<div class="chip-wk">− ' + fac.weaknesses[0] + '</div>' +
           '</div>' +
+          '<div class="drawer-preset-row">' +
+            '<button type="button" class="mini-px-btn" id="btn-save-side-' + side + '"' + (squads.length === 0 ? ' disabled' : '') + '>💾 Save</button>' +
+            '<button type="button" class="mini-px-btn" id="btn-load-side-' + side + '">📂 Load</button>' +
+          '</div>' +
         '</div>' +
         '<div class="squad-list">' +
           (squads.length > 0
@@ -679,6 +729,13 @@
       container.querySelector('#btn-clear-side-' + side).addEventListener('click', () => {
         if (squads.length === 0) return;
         app.clearSideArmy(side);
+      });
+      container.querySelector('#btn-save-side-' + side).addEventListener('click', () => {
+        if (squads.length === 0) return;
+        this.openSaveArmyInline(side, factionId, squads);
+      });
+      container.querySelector('#btn-load-side-' + side).addEventListener('click', () => {
+        this.openSavedArmiesModal(side);
       });
 
       container.querySelectorAll('.squad-card').forEach(row => {
@@ -739,7 +796,7 @@
       this._stopDeckAnim();
       this._deckAnimTimer = setInterval(() => {
         if (this.deckSide === null || !this.deckHoverUnit) return;
-        this.deckHoverPose = this.deckHoverPose ? 0 : 1;
+        this.deckHoverPose = (this.deckHoverPose + 1) % 3;
         const overlay = el('card-deck-overlay');
         if (!overlay) return;
         const cv = overlay.querySelector('canvas[data-deck-art="' + this.deckHoverUnit + '"]');
@@ -974,7 +1031,27 @@
       el('hud-kills').textContent = M.utils.formatNum(sim.stats.totalKills) + ' slain';
       el('hud-fps').textContent = Math.round(fps) + ' fps';
 
-      // Refresh selected unit inspector live
+      // Refresh kill feed, titan banner & selected unit inspector live
+      const kf = el('kill-feed');
+      if (kf && sim.killFeed) {
+        kf.innerHTML = sim.killFeed.map(item =>
+          '<div class="kf-item" style="border-left:3px solid ' + item.color + ';opacity:' + Math.min(1, item.life / 1.4).toFixed(2) + '">' + item.text + '</div>'
+        ).join('');
+      }
+      const tb = el('titan-banner');
+      if (tb) {
+        if (sim.titanBanner) {
+          tb.classList.remove('hidden');
+          tb.style.borderColor = sim.titanBanner.color;
+          tb.style.opacity = String(Math.min(1, sim.titanBanner.life / 0.8));
+          tb.innerHTML =
+            '<div class="tb-title" style="color:' + sim.titanBanner.color + '">' + sim.titanBanner.title + '</div>' +
+            '<div class="tb-sub">' + sim.titanBanner.sub + '</div>';
+        } else {
+          tb.classList.add('hidden');
+          tb.innerHTML = '';
+        }
+      }
       this.renderInspector();
     }
 
@@ -1006,6 +1083,7 @@
       }).join('');
       const traitChips = (def.traits || []).map(t => '<span class="tag-pill">' + formatTrait(t) + '</span>').join('');
 
+      const vetTag = (u.vetRank || 0) >= 2 ? ' · ★★ HERO' : (u.vetRank || 0) === 1 ? ' · ★ VET' : '';
       const following = this.app.cam.followUnitId === u.id;
       box.className = 'hud-panel inspector-card tier-' + tier.key;
       box.innerHTML =
@@ -1014,7 +1092,7 @@
             '<canvas id="ins-portrait-cv" class="ins-portrait" width="96" height="96"></canvas>' +
             '<div>' +
               '<div class="ins-name"><span class="rarity-pip">' + tier.pips[0] + '</span> ' + def.name + (u.alive ? '' : ' (Fallen)') + '</div>' +
-              '<div class="ins-sub">' + fac.shortName + ' · ' + tier.label + ' · ' + def.role.toUpperCase() + (u.routing ? ' · ROUTING!' : '') + '</div>' +
+              '<div class="ins-sub">' + fac.shortName + ' · ' + tier.label + vetTag + (u.routing ? ' · ROUTING!' : '') + '</div>' +
             '</div>' +
           '</div>' +
           '<button class="btn-danger-icon" id="ins-close">✕</button>' +
@@ -1038,8 +1116,8 @@
             '<div class="bar-bg"><div class="bar-fill" style="width:' + (u.mana / u.maxMana * 100) + '%;background:#b08aff"></div></div>' +
           '</div>' : '') +
         '<div class="ins-stats">' +
-          '<div><div class="ins-stat-val">' + def.attack + '</div><div class="ins-stat-lbl">' + def.damageType + '</div></div>' +
-          '<div><div class="ins-stat-val">' + def.armor + '</div><div class="ins-stat-lbl">Armor</div></div>' +
+          '<div><div class="ins-stat-val">' + Math.round(u.atkVal || def.attack) + '</div><div class="ins-stat-lbl">' + def.damageType + '</div></div>' +
+          '<div><div class="ins-stat-val">' + (u.armorVal !== undefined ? u.armorVal : def.armor) + '</div><div class="ins-stat-lbl">Armor</div></div>' +
           '<div><div class="ins-stat-val">' + u.kills + '</div><div class="ins-stat-lbl">Kills</div></div>' +
         '</div>' +
         '<div class="ins-tags">' + traitChips + resChips.join('') + spellChips + '</div>' +
@@ -1076,15 +1154,33 @@
       const dur = String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0');
       const verbFor = (fac) => (fac.id === 'mechs' || fac.id === 'xenos') ? ' Triumphs!' : (fac.name.endsWith('s') || fac.id === 'undead') ? ' Triumph!' : ' Triumphs!';
 
-      if (sim.winner === 0) {
-        el('vic-subtitle').textContent = 'WEST VICTORY · ' + dur;
-        el('vic-title').textContent = f0.name + verbFor(f0);
-      } else if (sim.winner === 1) {
-        el('vic-subtitle').textContent = 'EAST VICTORY · ' + dur;
-        el('vic-title').textContent = f1.name + verbFor(f1);
+      if (this.app.gameMode === 'gauntlet') {
+        const g = this.app.gauntlet;
+        el('vic-subtitle').textContent = 'GAUNTLET DEFEAT · WAVE ' + g.wave + ' · BEST ' + g.bestWave;
+        el('vic-title').textContent = 'Your Host Has Fallen';
+        el('btn-vic-rematch').textContent = '↻ Retry Wave ' + g.wave;
+        el('btn-vic-random').textContent = '🔥 New Run';
+        el('btn-vic-setup').textContent = '⌂ Main Menu';
+      } else if (this.app.gameMode === 'duel') {
+        el('vic-subtitle').textContent = 'DUEL ARENA · ' + dur;
+        el('vic-title').textContent = sim.winner === 0 ? (f0.shortName + ' Victory!') : sim.winner === 1 ? (f1.shortName + ' Victory!') : 'Mutual Knock-Out!';
+        el('btn-vic-rematch').textContent = '↻ Rematch';
+        el('btn-vic-random').textContent = '👑 New Duel';
+        el('btn-vic-setup').textContent = '⌂ Main Menu';
       } else {
-        el('vic-subtitle').textContent = 'MUTUAL ANNIHILATION · ' + dur;
-        el('vic-title').textContent = 'A Bloody Stalemate';
+        el('btn-vic-rematch').textContent = '↻ Rematch';
+        el('btn-vic-random').textContent = '🎲 Random Clash';
+        el('btn-vic-setup').textContent = '⚔ Army Setup';
+        if (sim.winner === 0) {
+          el('vic-subtitle').textContent = 'WEST VICTORY · ' + dur;
+          el('vic-title').textContent = f0.name + verbFor(f0);
+        } else if (sim.winner === 1) {
+          el('vic-subtitle').textContent = 'EAST VICTORY · ' + dur;
+          el('vic-title').textContent = f1.name + verbFor(f1);
+        } else {
+          el('vic-subtitle').textContent = 'MUTUAL ANNIHILATION · ' + dur;
+          el('vic-title').textContent = 'A Bloody Stalemate';
+        }
       }
 
       const boxHtml = (f, s) => {
@@ -1107,9 +1203,355 @@
       el('vic-mvps').innerHTML = mvps.length
         ? mvps.map(u => {
             const fc = M.data.FACTIONS[u.def.faction].colors.glow;
-            return '<div class="mvp-item"><span style="color:' + fc + '">' + u.def.name + '</span><span>' + u.kills + ' kills · ' + M.utils.formatNum(u.dmgDealt) + ' dmg</span></div>';
+            const stars = (u.vetRank || 0) >= 2 ? '★★ ' : (u.vetRank || 0) === 1 ? '★ ' : '';
+            return '<div class="mvp-item"><span style="color:' + fc + '">' + stars + u.def.name + '</span><span>' + u.kills + ' kills · ' + M.utils.formatNum(u.dmgDealt) + ' dmg</span></div>';
           }).join('')
         : '<div class="muted" style="grid-column:1/-1">No heroes recorded.</div>';
+    }
+
+    /* ---- Presets Browser Modal (inside Custom Setup) ---- */
+    openPresetsModal() {
+      const ov = el('presets-overlay');
+      const D = M.data;
+      ov.classList.remove('hidden');
+      ov.innerHTML =
+        '<div class="card-deck-shell modal-shell" role="dialog" aria-label="Battle Presets">' +
+          '<div class="deck-header">' +
+            '<div class="deck-title-group"><div>' +
+              '<div class="deck-kicker">CURATED CLASHES</div>' +
+              '<h2 class="deck-title">BATTLE PRESETS</h2>' +
+            '</div></div>' +
+            '<button type="button" class="btn-pixel-close" id="btn-presets-close">CLOSE [ESC]</button>' +
+          '</div>' +
+          '<div class="preset-strip preset-modal-grid">' +
+            D.PRESETS.map(p =>
+              '<button type="button" class="preset-card" data-pick-preset="' + p.id + '">' +
+                '<div class="preset-card-title">' + p.name + '</div>' +
+                '<div class="preset-card-desc">' + p.desc + '</div>' +
+              '</button>'
+            ).join('') +
+          '</div>' +
+        '</div>';
+      ov.onclick = (e) => { if (e.target === ov) this.closePresetsModal(); };
+      ov.querySelector('#btn-presets-close').addEventListener('click', () => this.closePresetsModal());
+      ov.querySelectorAll('[data-pick-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.app.sound.unlock();
+          this.closePresetsModal();
+          this.app.launchPreset(btn.dataset.pickPreset, false);
+        });
+      });
+    }
+
+    closePresetsModal() {
+      const ov = el('presets-overlay');
+      if (ov) { ov.classList.add('hidden'); ov.innerHTML = ''; }
+    }
+
+    /* ---- Save / Load Custom Armies Modal (localStorage) ---- */
+    openSaveArmyInline(side, factionId, squads) {
+      const ov = el('saved-armies-overlay');
+      const fac = M.data.FACTIONS[factionId];
+      ov.classList.remove('hidden');
+      ov.innerHTML =
+        '<div class="card-deck-shell modal-shell modal-narrow" role="dialog" aria-label="Save Army">' +
+          '<div class="deck-header">' +
+            '<div class="deck-title-group"><div>' +
+              '<div class="deck-kicker">' + (side === 0 ? 'WEST REALM' : 'EAST REALM') + '</div>' +
+              '<h2 class="deck-title">SAVE ARMY BUILD</h2>' +
+            '</div></div>' +
+            '<button type="button" class="btn-pixel-close" id="btn-sa-close">✕</button>' +
+          '</div>' +
+          '<div class="sa-form">' +
+            '<input id="inp-army-name" class="px-input" type="text" maxlength="32" value="' + fac.shortName + ' Custom" placeholder="Army name..." />' +
+            '<button type="button" class="btn-pixel-draft" id="btn-sa-confirm">💾 SAVE TO BROWSER</button>' +
+          '</div>' +
+        '</div>';
+      const inp = ov.querySelector('#inp-army-name');
+      inp.focus(); inp.select();
+      const doSave = () => {
+        M.storage.saveArmy(inp.value, factionId, squads);
+        this.syncMenuMeta();
+        this.closeSavedArmiesModal();
+        this.openSavedArmiesModal(side);
+      };
+      ov.onclick = (e) => { if (e.target === ov) this.closeSavedArmiesModal(); };
+      ov.querySelector('#btn-sa-close').addEventListener('click', () => this.closeSavedArmiesModal());
+      ov.querySelector('#btn-sa-confirm').addEventListener('click', doSave);
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSave(); });
+    }
+
+    openSavedArmiesModal(targetSide) {
+      const ov = el('saved-armies-overlay');
+      const list = M.storage.loadAll();
+      const D = M.data;
+      ov.classList.remove('hidden');
+      ov.innerHTML =
+        '<div class="card-deck-shell modal-shell" role="dialog" aria-label="Saved Armies">' +
+          '<div class="deck-header">' +
+            '<div class="deck-title-group"><div>' +
+              '<div class="deck-kicker">LOCAL STORAGE PRESETS</div>' +
+              '<h2 class="deck-title">SAVED ARMIES (' + list.length + ')</h2>' +
+            '</div></div>' +
+            '<button type="button" class="btn-pixel-close" id="btn-sa-close">CLOSE [ESC]</button>' +
+          '</div>' +
+          (list.length === 0
+            ? '<div class="empty-army-msg"><div class="empty-army-title">NO SAVED ARMIES YET</div><div class="empty-army-sub">Open <strong>Custom Battle</strong> and tap <strong>💾 Save</strong> inside either army drawer to store your favorite builds here!</div></div>'
+            : '<div class="saved-grid">' + list.map(entry => {
+                const fac = D.FACTIONS[entry.factionId] || D.FACTIONS.hoplites;
+                const sum = M.storage.summarize(entry);
+                return (
+                  '<div class="saved-card">' +
+                    '<div class="saved-card-head">' +
+                      '<span class="side-emblem" style="background:' + fac.colors.primary + ';border-color:' + fac.colors.secondary + '">' + (EMBLEM_GLYPHS[fac.emblem] || '⚔') + '</span>' +
+                      '<div style="min-width:0;flex:1">' +
+                        '<div class="saved-name">' + entry.name.replace(/</g, '&lt;') + '</div>' +
+                        '<div class="saved-sub">' + fac.name + ' · ' + sum.units + ' units · ' + M.utils.formatNum(sum.pts) + ' pts</div>' +
+                      '</div>' +
+                      '<button type="button" class="sc-icon-btn del" data-del-sa="' + entry.id + '" title="Delete">✕</button>' +
+                    '</div>' +
+                    '<div class="saved-actions">' +
+                      (targetSide === null || targetSide === 0 ? '<button type="button" class="btn btn-xs btn-gold" data-load-w="' + entry.id + '">Load West</button>' : '') +
+                      (targetSide === null || targetSide === 1 ? '<button type="button" class="btn btn-xs btn-dark" data-load-e="' + entry.id + '">Load East</button>' : '') +
+                    '</div>' +
+                  '</div>'
+                );
+              }).join('') + '</div>') +
+        '</div>';
+      ov.onclick = (e) => { if (e.target === ov) this.closeSavedArmiesModal(); };
+      ov.querySelector('#btn-sa-close').addEventListener('click', () => this.closeSavedArmiesModal());
+      ov.querySelectorAll('[data-del-sa]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          M.storage.deleteArmy(btn.dataset.delSa);
+          this.syncMenuMeta();
+          this.openSavedArmiesModal(targetSide);
+        });
+      });
+      ov.querySelectorAll('[data-load-w]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const entry = list.find(x => x.id === btn.dataset.loadW);
+          this.closeSavedArmiesModal();
+          this.app.loadSavedArmyToSide(entry, 0);
+        });
+      });
+      ov.querySelectorAll('[data-load-e]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const entry = list.find(x => x.id === btn.dataset.loadE);
+          this.closeSavedArmiesModal();
+          this.app.loadSavedArmyToSide(entry, 1);
+        });
+      });
+    }
+
+    closeSavedArmiesModal() {
+      const ov = el('saved-armies-overlay');
+      if (ov) { ov.classList.add('hidden'); ov.innerHTML = ''; }
+    }
+
+    /* ---- Roguelike Gauntlet Setup & Reward Screens ---- */
+    renderGauntletSetup() {
+      const ov = el('gauntlet-setup-overlay');
+      const D = M.data;
+      const best = M.gauntlet.loadBestWave();
+      const selected = this._gauntletFaction || 'samurai';
+      ov.innerHTML =
+        '<div class="card-deck-shell modal-shell" role="dialog" aria-label="Gauntlet Run Setup">' +
+          '<div class="deck-header">' +
+            '<div class="deck-title-group"><div>' +
+              '<div class="deck-kicker">MAIN MODE · ROGUELIKE · BEST WAVE: ' + (best || '—') + '</div>' +
+              '<h2 class="deck-title">🔥 GAUNTLET RUN</h2>' +
+              '<div class="deck-sub">Choose your starting realm! Survive escalating waves, keep veteran heroes, and pick 1-of-3 card rewards &amp; relics after every win.</div>' +
+            '</div></div>' +
+            '<button type="button" class="btn-pixel-close" id="btn-gs-back">⌂ MENU</button>' +
+          '</div>' +
+          '<div class="realm-pick-grid">' +
+            D.FACTION_ORDER.map(fid => {
+              const f = D.FACTIONS[fid];
+              return (
+                '<button type="button" class="realm-pick-card' + (fid === selected ? ' selected' : '') + '" data-g-fac="' + fid + '">' +
+                  '<span class="side-emblem" style="background:' + f.colors.primary + ';border-color:' + f.colors.secondary + '">' + (EMBLEM_GLYPHS[f.emblem] || '⚔') + '</span>' +
+                  '<div class="rpc-info">' +
+                    '<div class="rpc-name">' + f.name + '</div>' +
+                    '<div class="rpc-title" style="color:' + f.colors.glow + '">' + f.title + '</div>' +
+                  '</div>' +
+                '</button>'
+              );
+            }).join('') +
+          '</div>' +
+          '<div class="gauntlet-start-bar">' +
+            '<button type="button" class="btn btn-gold btn-lg" id="btn-gs-start">🔥 BEGIN GAUNTLET (' + D.FACTIONS[selected].shortName.toUpperCase() + ')</button>' +
+          '</div>' +
+        '</div>';
+      ov.querySelector('#btn-gs-back').addEventListener('click', () => this.app.openTitle());
+      ov.querySelectorAll('[data-g-fac]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this._gauntletFaction = btn.dataset.gFac;
+          this.renderGauntletSetup();
+        });
+      });
+      ov.querySelector('#btn-gs-start').addEventListener('click', () => {
+        this.app.sound.unlock();
+        this.app.startGauntlet(selected);
+      });
+    }
+
+    renderGauntletRewards() {
+      const ov = el('gauntlet-reward-overlay');
+      const g = this.app.gauntlet;
+      const D = M.data;
+      const totals = g.getArmyTotals();
+      const cardsHtml = g.rewards.map((rw, idx) => {
+        if (rw.kind === 'unit') {
+          const u = D.UNITS[rw.unitId];
+          const fac = D.FACTIONS[rw.factionId];
+          const tier = getUnitTier(u);
+          return (
+            '<article class="tcg-card tier-' + tier.key + '" data-rew-idx="' + idx + '">' +
+              '<div class="tcg-head">' +
+                '<span class="tcg-name">' + (rw.isMerc ? '★ ' : '') + u.name + '</span>' +
+                '<span class="cost-gem tcg-cost">×' + rw.count + '</span>' +
+              '</div>' +
+              '<div class="tcg-art-box">' +
+                '<canvas class="tcg-art-canvas" width="192" height="108" data-rew-art="' + u.id + '" data-rew-fac="' + fac.id + '"></canvas>' +
+                '<span class="tcg-rarity-stamp">' + (rw.isMerc ? 'MERCENARY' : tier.label) + '</span>' +
+              '</div>' +
+              '<div class="tcg-type-bar"><span>' + rw.sub + '</span><span class="tcg-type-pips">' + tier.pips + '</span></div>' +
+              '<div class="tcg-lore-box"><div class="tcg-desc">' + rw.desc + '</div></div>' +
+              '<button type="button" class="tcg-add-btn">CLAIM REWARD</button>' +
+            '</article>'
+          );
+        }
+        const tierKey = rw.kind === 'relic' ? rw.relic.tier : 'common';
+        const icon = rw.kind === 'relic' ? rw.relic.icon : '✚';
+        return (
+          '<article class="tcg-card tier-' + tierKey + '" data-rew-idx="' + idx + '">' +
+            '<div class="tcg-head">' +
+              '<span class="tcg-name">' + rw.title + '</span>' +
+              '<span class="cost-gem tcg-cost">' + (rw.kind === 'relic' ? 'RELIC' : 'RALLY') + '</span>' +
+            '</div>' +
+            '<div class="tcg-art-box reward-icon-stage">' +
+              '<div class="reward-big-icon">' + icon + '</div>' +
+              '<span class="tcg-rarity-stamp">' + tierKey.toUpperCase() + '</span>' +
+            '</div>' +
+            '<div class="tcg-type-bar"><span>' + rw.sub + '</span></div>' +
+            '<div class="tcg-lore-box"><div class="tcg-desc">' + rw.desc + '</div></div>' +
+            '<button type="button" class="tcg-add-btn">CLAIM REWARD</button>' +
+          '</article>'
+        );
+      }).join('');
+
+      ov.innerHTML =
+        '<div class="card-deck-shell modal-shell" role="dialog" aria-label="Wave Clear Rewards">' +
+          '<div class="deck-header">' +
+            '<div class="deck-title-group"><div>' +
+              '<div class="deck-kicker">' + (g.pendingMilestone ? '👑 GRAND CHAMPION! MILESTONE CLEARED!' : 'WAVE ' + g.wave + ' CLEARED!') + '</div>' +
+              '<h2 class="deck-title">' + (g.pendingMilestone ? 'CLAIM VICTORY OR GO ENDLESS' : 'CHOOSE 1 REWARD CARD') + '</h2>' +
+              '<div class="deck-sub">Army: ' + totals.units + ' units (' + totals.squads + ' squads) · ' + g.relics.length + ' Relics · Total Slain: ' + M.utils.formatNum(g.totalSlain) + '</div>' +
+            '</div></div>' +
+            '<button type="button" class="btn-pixel-close" id="btn-gr-menu">⌂ EXIT</button>' +
+          '</div>' +
+          '<div class="tcg-grid">' + cardsHtml + '</div>' +
+        '</div>';
+
+      ov.querySelectorAll('canvas[data-rew-art]').forEach(cv => {
+        const uid = cv.dataset.rewArt;
+        const fac = D.FACTIONS[cv.dataset.rewFac];
+        paintCardArt(cv, uid, fac, D.UNITS[uid], 0, 1, true);
+      });
+      ov.querySelector('#btn-gr-menu').addEventListener('click', () => this.app.openTitle());
+      ov.querySelectorAll('[data-rew-idx]').forEach(elCard => {
+        elCard.addEventListener('click', () => {
+          const idx = parseInt(elCard.dataset.rewIdx, 10);
+          if (g.pendingMilestone) g.endless = true;
+          this.app.sound.unlock();
+          this.app.pickGauntletReward(g.rewards[idx]);
+        });
+      });
+    }
+
+    /* ---- Duel Arena (1v1 / Champion Showdown) ---- */
+    renderDuelSetup() {
+      const ov = el('duel-setup-overlay');
+      const D = M.data;
+      const dc = this.app.duelConfig;
+      const allUnitOpts = (selId) => D.FACTION_ORDER.map(fid => {
+        const f = D.FACTIONS[fid];
+        const sortedIds = sortUnitIdsLogically(f.unitIds);
+        return '<optgroup label="' + f.name + '">' + sortedIds.map(uid =>
+          '<option value="' + uid + '"' + (uid === selId ? ' selected' : '') + '>' + D.UNITS[uid].name + ' (' + D.UNITS[uid].cost + 'g)</option>'
+        ).join('') + '</optgroup>';
+      }).join('');
+      const cntOpts = (val) => [1, 3, 5, 10, 20].map(n =>
+        '<option value="' + n + '"' + (n === val ? ' selected' : '') + '>×' + n + '</option>'
+      ).join('');
+      const lu = D.UNITS[dc.leftUnitId] || D.UNITS.jed_grandmaster;
+      const ru = D.UNITS[dc.rightUnitId] || D.UNITS.drg_elder;
+      const lt = getUnitTier(lu), rt = getUnitTier(ru);
+      const lf = D.FACTIONS[lu.faction], rf = D.FACTIONS[ru.faction];
+
+      const quickDuels = [
+        { label: 'Grandmaster vs Dragon', l: 'jed_grandmaster', r: 'drg_elder', lc: 1, rc: 1, b: 'astral' },
+        { label: 'Carnosaur vs Titan-X', l: 'liz_rex', r: 'mec_titanx', lc: 1, rc: 1, b: 'megacity' },
+        { label: 'Oni vs Seraph', l: 'sam_oni', r: 'ang_seraph', lc: 1, rc: 1, b: 'desert' },
+        { label: '1 Dragon vs 20 Hoplites', l: 'drg_elder', r: 'hop_hoplite', lc: 1, rc: 20, b: 'astral' }
+      ];
+
+      ov.innerHTML =
+        '<div class="card-deck-shell modal-shell" role="dialog" aria-label="Duel Arena">' +
+          '<div class="deck-header">' +
+            '<div class="deck-title-group"><div>' +
+              '<div class="deck-kicker">CHAMPION SHOWDOWN</div>' +
+              '<h2 class="deck-title">👑 DUEL ARENA</h2>' +
+            '</div></div>' +
+            '<button type="button" class="btn-pixel-close" id="btn-duel-back">⌂ MENU</button>' +
+          '</div>' +
+          '<div class="duel-quick-strip">' +
+            quickDuels.map((q, i) => '<button type="button" class="btn btn-xs btn-dark" data-qduel="' + i + '">' + q.label + '</button>').join('') +
+          '</div>' +
+          '<div class="duel-grid">' +
+            '<div class="duel-pane tcg-card tier-' + lt.key + '">' +
+              '<div class="tcg-head"><span class="tcg-name">WEST CHAMPION</span><span class="cost-gem tcg-cost">×' + dc.leftCount + '</span></div>' +
+              '<div class="tcg-art-box"><canvas class="tcg-art-canvas" width="192" height="108" id="duel-art-0"></canvas><span class="tcg-rarity-stamp">' + lt.label + '</span></div>' +
+              '<div class="duel-selects">' +
+                '<select id="duel-sel-0">' + allUnitOpts(lu.id) + '</select>' +
+                '<select id="duel-cnt-0">' + cntOpts(dc.leftCount) + '</select>' +
+              '</div>' +
+            '</div>' +
+            '<div class="duel-vs">VS</div>' +
+            '<div class="duel-pane tcg-card tier-' + rt.key + '">' +
+              '<div class="tcg-head"><span class="tcg-name">EAST CHAMPION</span><span class="cost-gem tcg-cost">×' + dc.rightCount + '</span></div>' +
+              '<div class="tcg-art-box"><canvas class="tcg-art-canvas" width="192" height="108" id="duel-art-1"></canvas><span class="tcg-rarity-stamp">' + rt.label + '</span></div>' +
+              '<div class="duel-selects">' +
+                '<select id="duel-sel-1">' + allUnitOpts(ru.id) + '</select>' +
+                '<select id="duel-cnt-1">' + cntOpts(dc.rightCount) + '</select>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="duel-footer">' +
+            '<label class="field-inline"><span>Arena</span><select id="duel-biome">' +
+              ['astral', 'megacity', 'desert'].map(id => '<option value="' + id + '"' + (dc.biomeId === id ? ' selected' : '') + '>' + D.BIOMES[id].name + '</option>').join('') +
+            '</select></label>' +
+            '<button type="button" class="btn btn-gold btn-lg" id="btn-duel-fight">⚔ START DUEL</button>' +
+          '</div>' +
+        '</div>';
+
+      paintCardArt(ov.querySelector('#duel-art-0'), lu.id, lf, lu, 2, 1, true);
+      paintCardArt(ov.querySelector('#duel-art-1'), ru.id, rf, ru, 2, -1, true);
+
+      ov.querySelector('#btn-duel-back').addEventListener('click', () => this.app.openTitle());
+      ov.querySelector('#duel-sel-0').addEventListener('change', (e) => { dc.leftUnitId = e.target.value; this.renderDuelSetup(); });
+      ov.querySelector('#duel-sel-1').addEventListener('change', (e) => { dc.rightUnitId = e.target.value; this.renderDuelSetup(); });
+      ov.querySelector('#duel-cnt-0').addEventListener('change', (e) => { dc.leftCount = parseInt(e.target.value, 10); this.renderDuelSetup(); });
+      ov.querySelector('#duel-cnt-1').addEventListener('change', (e) => { dc.rightCount = parseInt(e.target.value, 10); this.renderDuelSetup(); });
+      ov.querySelector('#duel-biome').addEventListener('change', (e) => { dc.biomeId = e.target.value; });
+      ov.querySelector('#btn-duel-fight').addEventListener('click', () => { this.app.sound.unlock(); this.app.startDuel(); });
+      ov.querySelectorAll('[data-qduel]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const q = quickDuels[parseInt(btn.dataset.qduel, 10)];
+          this.app.duelConfig = { leftUnitId: q.l, rightUnitId: q.r, leftCount: q.lc, rightCount: q.rc, biomeId: q.b };
+          this.renderDuelSetup();
+        });
+      });
     }
   }
 

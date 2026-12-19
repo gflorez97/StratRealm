@@ -7,29 +7,69 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261219f" />
+  <link rel="stylesheet" href="css/style.css?v=20261220b" />
 </head>
 <body>
   <!-- Full-viewport live battlefield canvas -->
   <canvas id="battle-canvas"></canvas>
 
-  <!-- TITLE OVERLAY (floats over live attract-mode battle!) -->
+  <!-- TITLE / MAIN MENU OVERLAY (separated by Game Mode!) -->
   <div id="title-overlay" class="overlay-screen">
     <div class="title-card">
       <div class="title-crest">⚔</div>
       <h1 class="title-logo">STRATREALM</h1>
-      <div class="title-sub">Autonomous Battle Simulator</div>
+      <div class="title-sub">Autonomous Pixel-Art Battle Simulator</div>
       <p class="title-tagline">
-        15 Fantasy, Historical, Sci-Fi &amp; Cosmic Horror realms — Hoplites, Elves, Angels, Dragons, Giants, Undead, <strong>Samurai &amp; Yokai</strong>, <strong>Spanish Tercios</strong>, Dwarves, <strong>Saurians</strong>, Space Marines, Mechs, <strong>Starlight Order</strong>, Xenomorphs &amp; Cosmic Horrors — across 8 pixel-art battlefields!
+        15 Fantasy, Historical, Sci-Fi &amp; Cosmic Horror realms — <strong>90 units</strong>, <strong>30 active spells</strong>, 8 battlefields &amp; tiered retro cards!
       </p>
-      <div class="title-actions">
-        <button id="btn-title-setup" class="btn btn-gold btn-lg">⚔ Battle Setup</button>
-        <button id="btn-title-quick" class="btn btn-dark btn-lg">⚡ Random Spectacle</button>
+      <div class="mode-grid">
+        <button type="button" id="btn-mode-gauntlet" class="mode-card featured">
+          <div class="mode-badge">MAIN MODE · ROGUELIKE</div>
+          <div class="mode-icon">🔥</div>
+          <div class="mode-title">Gauntlet Run</div>
+          <div class="mode-desc">Lead a persistent army through escalating enemy waves with 1-of-3 card rewards &amp; relics!</div>
+          <div class="mode-meta" id="menu-gauntlet-best">Best Wave: —</div>
+        </button>
+        <button type="button" id="btn-mode-custom" class="mode-card">
+          <div class="mode-icon">⚔</div>
+          <div class="mode-title">Custom Battle</div>
+          <div class="mode-desc">Build balanced armies from scratch, pick presets, clear &amp; draft units one by one!</div>
+          <div class="mode-meta">15 Realms · 12 Presets</div>
+        </button>
+        <button type="button" id="btn-mode-duel" class="mode-card">
+          <div class="mode-icon">👑</div>
+          <div class="mode-title">Duel Arena</div>
+          <div class="mode-desc">Pit any two Champions or Legends head-to-head in a tight zoomed showdown!</div>
+          <div class="mode-meta">1v1 · 3v3 · 1 vs Many</div>
+        </button>
+        <button type="button" id="btn-mode-saved" class="mode-card">
+          <div class="mode-icon">💾</div>
+          <div class="mode-title">Saved Armies</div>
+          <div class="mode-desc">Browse, load, or manage your saved custom army builds right from your browser.</div>
+          <div class="mode-meta" id="menu-saved-count">0 Saved</div>
+        </button>
       </div>
-      <div class="preset-strip" id="title-presets"></div>
-      <div class="title-hint">Tip: Drag to pan · Scroll to zoom · Click any unit to inspect · Space to pause</div>
+      <div class="title-actions">
+        <button type="button" id="btn-title-quick" class="btn btn-gold btn-lg">⚡ Random Spectacle</button>
+      </div>
+      <div class="title-hint">Drag to pan · Pinch/scroll to zoom · Tap any unit to inspect · Space to pause</div>
     </div>
   </div>
+
+  <!-- GAUNTLET START SCREEN -->
+  <div id="gauntlet-setup-overlay" class="overlay-screen hidden"></div>
+
+  <!-- GAUNTLET POST-WAVE REWARD SCREEN -->
+  <div id="gauntlet-reward-overlay" class="overlay-screen hidden"></div>
+
+  <!-- DUEL ARENA (1v1) SETUP SCREEN -->
+  <div id="duel-setup-overlay" class="overlay-screen hidden"></div>
+
+  <!-- PRESETS MODAL (opened inside Custom Setup) -->
+  <div id="presets-overlay" class="overlay-screen hidden"></div>
+
+  <!-- SAVED ARMIES MODAL -->
+  <div id="saved-armies-overlay" class="overlay-screen hidden"></div>
 
   <!-- SETUP TOP BAR -->
   <div id="setup-topbar" class="hud-panel setup-bar hidden">
@@ -47,7 +87,8 @@
         <span>Preset</span>
         <select id="sel-preset"></select>
       </label>
-      <button id="btn-setup-random" class="btn btn-dark" title="Randomize Matchup & Biome">🎲 Random</button>
+      <button type="button" id="btn-open-presets" class="btn btn-dark" title="Browse All 12 Presets">📜 Presets</button>
+      <button type="button" id="btn-setup-random" class="btn btn-dark" title="Randomize Matchup & Biome">🎲 Random</button>
       <span id="setup-balance-badge" class="balance-badge">⚖ Balanced</span>
     </div>
     <div class="setup-group">
@@ -121,6 +162,11 @@
     <button id="btn-battle-setup" class="btn btn-gold" title="Return to Setup">⚙ Setup</button>
   </div>
 
+  <!-- LIVE BATTLE GAUNTLET BADGE, KILL FEED & TITAN BANNER -->
+  <div id="gauntlet-hud-badge" class="gauntlet-hud-badge hidden"></div>
+  <div id="kill-feed" class="kill-feed hidden"></div>
+  <div id="titan-banner" class="titan-banner hidden"></div>
+
   <!-- UNIT INSPECTOR CARD -->
   <div id="unit-inspector" class="hud-panel inspector-card hidden"></div>
 
@@ -144,20 +190,22 @@
   </div>
 
   <!-- Ordered scripts (works over both http:// and direct file:// double-click!) -->
-  <script src="js/core/utils.js?v=20261219e"></script>
-  <script src="js/core/constants.js?v=20261219e"></script>
-  <script src="js/data/factions.js?v=20261219e"></script>
-  <script src="js/data/spells.js?v=20261219e"></script>
-  <script src="js/data/units.js?v=20261219e"></script>
-  <script src="js/data/biomes.js?v=20261219e"></script>
-  <script src="js/data/presets.js?v=20261219e"></script>
-  <script src="js/audio/sound.js?v=20261219e"></script>
-  <script src="js/render/sprites.js?v=20261219e"></script>
-  <script src="js/render/terrain.js?v=20261219e"></script>
-  <script src="js/render/renderer.js?v=20261219e"></script>
-  <script src="js/engine/simulation.js?v=20261219e"></script>
-  <script src="js/engine/director.js?v=20261219e"></script>
-  <script src="js/ui/ui.js?v=20261219f"></script>
-  <script src="js/main.js?v=20261219e"></script>
+  <script src="js/core/utils.js?v=20261220a"></script>
+  <script src="js/core/constants.js?v=20261220a"></script>
+  <script src="js/data/factions.js?v=20261220a"></script>
+  <script src="js/data/spells.js?v=20261220a"></script>
+  <script src="js/data/units.js?v=20261220a"></script>
+  <script src="js/data/biomes.js?v=20261220a"></script>
+  <script src="js/data/presets.js?v=20261220a"></script>
+  <script src="js/audio/sound.js?v=20261220a"></script>
+  <script src="js/render/sprites.js?v=20261220a"></script>
+  <script src="js/render/terrain.js?v=20261220a"></script>
+  <script src="js/render/renderer.js?v=20261220a"></script>
+  <script src="js/engine/simulation.js?v=20261220a"></script>
+  <script src="js/engine/gauntlet.js?v=20261220a"></script>
+  <script src="js/engine/director.js?v=20261220a"></script>
+  <script src="js/ui/storage.js?v=20261220a"></script>
+  <script src="js/ui/ui.js?v=20261220b"></script>
+  <script src="js/main.js?v=20261220a"></script>
 </body>
 </html>

@@ -24,6 +24,10 @@
       this.slashes = [];
       this.decalQueue = [];
       this.events = []; // audio & camera impulse events
+      this.killFeed = [];
+      this.titanBanner = null;
+      this.slowMoTimer = 0;
+      this.sideMods = [null, null];
 
       this.terrain = null;
       this.biomeId = 'steppe';
@@ -72,6 +76,10 @@
       this.slashes = [];
       this.decalQueue = [];
       this.events = [];
+      this.killFeed = [];
+      this.titanBanner = null;
+      this.slowMoTimer = 0;
+      this.sideMods = config.sideMods || [null, null];
       this.time = 0;
       this.phase = 'setup';
       this.winner = -1;
@@ -108,7 +116,7 @@
 
       const slots = this.computeFormationOffsets(def, sqCfg.count, sq.formation, sqCfg.side);
       for (let i = 0; i < slots.length; i++) {
-        const u = this._createUnit(def, sqCfg.side, sq.uid, sqCfg.x + slots[i].x, sqCfg.y + slots[i].y, i);
+        const u = this._createUnit(def, sqCfg.side, sq.uid, sqCfg.x + slots[i].x, sqCfg.y + slots[i].y, i, sqCfg.vetRank || 0);
         this.units.push(u);
       }
       sq.aliveCount = slots.length;
@@ -164,8 +172,15 @@
       return slots;
     }
 
-    _createUnit(def, side, squadUid, x, y, slotIdx) {
+    _createUnit(def, side, squadUid, x, y, slotIdx, vetRank) {
       const hasTrait = (t) => def.traits && def.traits.indexOf(t) !== -1;
+      const mod = (this.sideMods && this.sideMods[side]) || null;
+      const vr = vetRank || 0;
+      const vetHp = vr >= 2 ? 1.32 : vr === 1 ? 1.18 : 1.0;
+      const vetAtk = vr >= 2 ? 1.30 : vr === 1 ? 1.16 : 1.0;
+      const maxHp = Math.round(def.hp * (mod ? mod.hpMult : 1) * vetHp);
+      const baseSh = (def.energyShield || 0) + (mod && mod.shieldAdd ? (def.role === 'titan' ? mod.shieldAdd * 2.4 : mod.shieldAdd) : 0);
+      const maxMana = Math.round((def.mana || 0) * (mod ? mod.manaMult : 1));
       return {
         id: this.nextUnitId++,
         def,
@@ -179,20 +194,26 @@
         vy: 0,
         facing: side === 0 ? 1 : -1,
         angle: side === 0 ? 0 : Math.PI,
-        hp: def.hp,
-        maxHp: def.hp,
-        energyShield: def.energyShield || 0,
-        maxEnergyShield: def.energyShield || 0,
+        hp: maxHp,
+        maxHp,
+        atkVal: def.attack * (mod ? mod.atkMult : 1) * vetAtk,
+        armorVal: (def.armor || 0) + (mod ? mod.armorAdd : 0),
+        cdVal: def.cooldown * (mod ? mod.cdMult : 1),
+        spdVal: def.speed * (mod ? mod.speedMult : 1),
+        manaRegenMult: mod ? mod.manaMult : 1,
+        vetRank: vr,
+        energyShield: baseSh,
+        maxEnergyShield: baseSh,
         shieldDelay: 0,
         shieldHitFlash: 0,
         morale: def.morale || 80,
         maxMorale: def.morale || 80,
-        mana: def.mana || 0,
-        maxMana: def.mana || 0,
+        mana: maxMana,
+        maxMana,
         alive: true,
         routing: false,
         flying: hasTrait('flying'),
-        fearless: hasTrait('fearless'),
+        fearless: hasTrait('fearless') || !!(mod && mod.fearless),
         kills: 0,
         dmgDealt: 0,
         attackTimer: this.rng() * 0.45,
@@ -220,6 +241,11 @@
         hitAngle: side === 0 ? Math.PI : 0,
         summoned: false
       };
+    }
+
+    _pushFeed(text, color, kind) {
+      this.killFeed.unshift({ text, color: color || '#ffe38e', kind: kind || 'info', life: 5.5, maxLife: 5.5 });
+      if (this.killFeed.length > 5) this.killFeed.length = 5;
     }
 
     /** Move a squad during pre-battle setup */
@@ -340,7 +366,7 @@
 
         // Mana regeneration
         if (u.maxMana > 0) {
-          u.mana = Math.min(u.maxMana, u.mana + (def.manaRegen || 8) * dt);
+          u.mana = Math.min(u.maxMana, u.mana + (def.manaRegen || 8) * (u.manaRegenMult || 1) * dt);
         }
 
         // Regeneration trait (disabled while burning)
@@ -439,7 +465,7 @@
         if (u.routing) {
           const fleeX = u.side === 0 ? -80 : C.WORLD_W + 80;
           const dx = fleeX - u.x;
-          const fleeSpeed = def.speed * 1.18 * (u.slowTimer > 0 ? 0.55 : 1) * terrainSpeed;
+          const fleeSpeed = (u.spdVal || def.speed) * 1.18 * (u.slowTimer > 0 ? 0.55 : 1) * terrainSpeed;
           u.vx = Math.sign(dx) * fleeSpeed;
           u.vy = Math.sin(u.id * 1.7 + this.time) * 14;
           u.x += u.vx * dt;
@@ -501,7 +527,7 @@
         let desiredX = 0;
         let desiredY = 0;
         const speedMult = (u.slowTimer > 0 ? 0.56 : 1.0) * terrainSpeed;
-        const maxSpd = def.speed * speedMult;
+        const maxSpd = (u.spdVal || def.speed) * speedMult;
         let inRange = false;
 
         if (target) {
@@ -651,8 +677,8 @@
         // Perform attack when in range & cooldown ready
         if (inRange && target && u.attackTimer <= 0) {
           const frenzyMult = (def.traits && def.traits.indexOf('frenzy') !== -1 && u.hp < u.maxHp * 0.65) ? 0.78 : 1.0;
-          u.attackTimer = def.cooldown * frenzyMult * (u.slowTimer > 0 ? 1.38 : 1.0) * (0.9 + this.rng() * 0.2);
-          u.attackPoseTimer = 0.24;
+          u.attackTimer = (u.cdVal || def.cooldown) * frenzyMult * (u.slowTimer > 0 ? 1.38 : 1.0) * (0.9 + this.rng() * 0.2);
+          u.attackPoseTimer = 0.26;
           if (def.range > 80) {
             this._fireProjectile(u, target);
           } else {
@@ -773,7 +799,7 @@
         this.events.push({ type: 'stomp', intensity: 0.8 });
       }
 
-      const chargeBonus = isCharge && speed > def.speed * 0.72 ? 1.85 : 1.0;
+      const chargeBonus = isCharge && speed > (attacker.spdVal || def.speed) * 0.72 ? 1.85 : 1.0;
 
       const strike = (foe) => {
         const foeTraits = foe.def.traits || [];
@@ -783,9 +809,9 @@
         if (!isCleave && foeTraits.indexOf('agile') !== -1 && this.rng() < 0.10) return;
 
         // Brace negates incoming charge bonus when standing ground
-        const foeBraced = foeTraits.indexOf('brace') !== -1 && Math.hypot(foe.vx, foe.vy) < foe.def.speed * 0.45;
+        const foeBraced = foeTraits.indexOf('brace') !== -1 && Math.hypot(foe.vx, foe.vy) < (foe.spdVal || foe.def.speed) * 0.45;
         const effCharge = foeBraced ? 1.0 : chargeBonus;
-        let dmg = def.attack * effCharge;
+        let dmg = (attacker.atkVal || def.attack) * effCharge;
 
         // Anti-large / braced pike bonus (also skewers swooping Dragons & Seraphs!)
         if (traits.indexOf('antiLarge') !== -1 && (foe.def.role === 'cavalry' || foe.def.role === 'chariot' || foe.def.role === 'titan' || foe.flying || foeTraits.indexOf('large') !== -1)) {
@@ -840,7 +866,13 @@
         strike(target);
       }
 
-      if (this.rng() < 0.22) this.events.push({ type: 'clash' });
+      if (def.faction === 'jedi') {
+        if (this.rng() < 0.35) this.events.push({ type: 'saber' });
+      } else if (def.role === 'titan' && (def.id === 'liz_rex' || def.id === 'drg_elder' || def.id === 'sam_oni')) {
+        if (this.rng() < 0.35) this.events.push({ type: 'roar' });
+      } else if (this.rng() < 0.22) {
+        this.events.push({ type: 'clash' });
+      }
     }
 
     _fireProjectile(attacker, target) {
@@ -881,12 +913,18 @@
         attackerId: attacker.id,
         attackerDef: def,
         attackerRef: attacker,
-        damage: def.attack,
+        damage: attacker.atkVal || def.attack,
         damageType: def.damageType,
         splash: def.splash || 0
       });
 
-      if (this.rng() < 0.2) this.events.push({ type: def.projType === 'arc_bolt' ? 'zap' : 'bow' });
+      if (def.projType === 'firebomb' && (def.id === 'ter_culverin' || def.id === 'dwf_gyro')) {
+        if (this.rng() < 0.5) this.events.push({ type: 'cannon' });
+      } else if (def.projType === 'bolt_round') {
+        if (this.rng() < 0.28) this.events.push({ type: 'gunshot' });
+      } else if (this.rng() < 0.2) {
+        this.events.push({ type: def.projType === 'arc_bolt' ? 'zap' : 'bow' });
+      }
 
       // Crisp muzzle flashes & launch smoke puffs!
       const mx = attacker.x + Math.cos(attacker.angle) * (def.radius + 5);
@@ -945,6 +983,9 @@
 
     _executeSpell(caster, spell, tx, ty, idMap) {
       if (spell.sound) this.events.push({ type: 'spell', sound: spell.sound, shake: spell.shake || 0 });
+      if (spell.id === 'meteor_strike' || spell.id === 'orbital_strike' || spell.id === 'starfall') {
+        this._pushFeed('✦ ' + caster.def.name + ' calls ' + spell.name + '!', spell.color, 'spell');
+      }
       const glow = spell.color || '#ffd966';
 
       if (spell.type === 'aoe') {
@@ -1238,7 +1279,7 @@
     _applyAttackDamage(attacker, foe, rawDmg, dmgType, isProjectile) {
       if (!foe.alive) return;
       const resist = (foe.def.resists && foe.def.resists[dmgType] !== undefined) ? foe.def.resists[dmgType] : 1.0;
-      const armorVal = (foe.def.armor || 0) + (foe.armorTimer > 0 ? 10 : 0);
+      const armorVal = (foe.armorVal !== undefined ? foe.armorVal : (foe.def.armor || 0)) + (foe.armorTimer > 0 ? 10 : 0);
       const isAP = attacker && attacker.def && attacker.def.traits && attacker.def.traits.indexOf('armorPierce') !== -1;
       const effArmor = isAP ? armorVal * 0.42 : armorVal;
       const armorMit = 1 - effArmor / (effArmor + 28);
@@ -1343,6 +1384,41 @@
         }
       }
 
+      // Veteran & Hero kill-rank promotions!
+      if (killer && killer.alive && killer.hp !== undefined && killer.def) {
+        if (killer.kills === 5 && (killer.vetRank || 0) < 1) {
+          killer.vetRank = 1;
+          killer.maxHp = Math.round(killer.maxHp * 1.18);
+          killer.hp = Math.min(killer.maxHp, killer.hp + killer.maxHp * 0.22);
+          killer.atkVal = (killer.atkVal || killer.def.attack) * 1.16;
+          this.shockwaves.push({ x: killer.x, y: killer.y, r: 6, maxR: 48, color: '#ffe38e', life: 0.48, maxLife: 0.48 });
+          this.events.push({ type: 'veteran' });
+          this._pushFeed('★ ' + killer.def.name + ' promoted to Veteran (5 kills)!', '#ffe38e', 'vet');
+        } else if (killer.kills === 15 && (killer.vetRank || 0) < 2) {
+          killer.vetRank = 2;
+          killer.maxHp = Math.round(killer.maxHp * 1.14);
+          killer.hp = Math.min(killer.maxHp, killer.hp + killer.maxHp * 0.25);
+          killer.atkVal = (killer.atkVal || killer.def.attack) * 1.14;
+          this.shockwaves.push({ x: killer.x, y: killer.y, r: 8, maxR: 72, color: '#ffcf48', life: 0.62, maxLife: 0.62 });
+          this.events.push({ type: 'veteran' });
+          this._pushFeed('★★ ' + killer.def.name + ' became a HERO (15 kills)!', '#ffd966', 'hero');
+        }
+      }
+
+      // Persistent fallen battlefield clutter (broken spears, shields, torn faction pennants!)
+      if (!isConstruct && this.rng() < 0.42) {
+        const cKind = this.rng() < 0.42 ? 'spear' : this.rng() < 0.78 ? 'shield' : 'banner';
+        this.decalQueue.push({
+          type: 'clutter',
+          kind: cKind,
+          x: foe.x + (this.rng() - 0.5) * 12,
+          y: foe.y + (this.rng() - 0.5) * 8,
+          color: M.data.FACTIONS[foe.def.faction].colors.primary,
+          trim: M.data.FACTIONS[foe.def.faction].colors.secondary,
+          angle: this.rng() * Math.PI * 2
+        });
+      }
+
       // Dramatic directional death spray (blood droplets, acid splashes, bone chips, or construct sparks!)
       const sprayCount = foe.def.role === 'titan' ? 18 : 7;
       const sprayBase = foe.hitAngle !== undefined ? foe.hitAngle : 0;
@@ -1372,10 +1448,20 @@
         });
       }
 
-      // Nearby ally morale shock when comrades or titans die
+      // Nearby ally morale shock & dramatic slow-mo banner when titans die!
       if (foe.def.role === 'titan') {
-        this.events.push({ type: 'titan_fall', shake: 12 });
-        this.shockwaves.push({ x: foe.x, y: foe.y, r: 10, maxR: 130, color: M.data.FACTIONS[foe.def.faction].colors.glow, life: 0.8, maxLife: 0.8 });
+        this.slowMoTimer = 0.34;
+        const fCol = M.data.FACTIONS[foe.def.faction].colors.glow;
+        this.titanBanner = {
+          title: foe.def.name.toUpperCase() + ' SLAIN!',
+          sub: killer && killer.def ? ('Felled by ' + killer.def.name) : 'Claimed by the battlefield',
+          color: fCol,
+          life: 3.0,
+          maxLife: 3.0
+        };
+        this._pushFeed('♛ ' + foe.def.name + ' slain' + (killer && killer.def ? ' by ' + killer.def.name : '') + '!', fCol, 'titan');
+        this.events.push({ type: 'titan_fall', shake: 14 });
+        this.shockwaves.push({ x: foe.x, y: foe.y, r: 10, maxR: 150, color: fCol, life: 0.9, maxLife: 0.9 });
       }
       if (!foe.fearless && this.rng() < 0.45) {
         const shock = foe.def.role === 'titan' ? 28 : 2.5;
@@ -1422,6 +1508,14 @@
       for (let i = this.slashes.length - 1; i >= 0; i--) {
         this.slashes[i].life -= dt;
         if (this.slashes[i].life <= 0) this.slashes.splice(i, 1);
+      }
+      for (let i = this.killFeed.length - 1; i >= 0; i--) {
+        this.killFeed[i].life -= dt;
+        if (this.killFeed[i].life <= 0) this.killFeed.splice(i, 1);
+      }
+      if (this.titanBanner) {
+        this.titanBanner.life -= dt;
+        if (this.titanBanner.life <= 0) this.titanBanner = null;
       }
     }
 

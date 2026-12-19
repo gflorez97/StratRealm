@@ -12,7 +12,16 @@
       this.cam = new M.Camera();
       this.sound = new M.SoundEngine();
 
-      this.mode = 'title'; // 'title' | 'setup' | 'battle' | 'victory'
+      this.mode = 'title'; // 'title' | 'setup' | 'battle' | 'victory' | 'gauntlet_setup' | 'gauntlet_reward' | 'duel_setup'
+      this.gameMode = 'custom'; // 'custom' | 'gauntlet' | 'duel'
+      this.gauntlet = new M.gauntlet.GauntletRun();
+      this.duelConfig = {
+        leftUnitId: 'jed_grandmaster',
+        rightUnitId: 'drg_elder',
+        leftCount: 1,
+        rightCount: 1,
+        biomeId: 'astral'
+      };
       this.paused = false;
       this.speed = 1;
       this.selectedUnitId = -1;
@@ -52,8 +61,11 @@
 
     _loadAttractBattle() {
       this.mode = 'title';
+      this.gameMode = 'custom';
       this.paused = false;
       this.speed = 1;
+      this.selectedUnitId = -1;
+      this.cam.followUnitId = -1;
       this.config.leftFaction = 'marines';
       this.config.rightFaction = 'dragons';
       this.config.biomeId = 'caldera';
@@ -76,6 +88,7 @@
     }
 
     openSetup() {
+      this.gameMode = 'custom';
       this.mode = 'setup';
       this.paused = false;
       this.selectedUnitId = -1;
@@ -83,6 +96,110 @@
       this.cam.cinematic = false;
       this.rebuildSetupPreview();
       this.cam.fitWorld(this.renderer.viewW, this.renderer.viewH);
+      this.ui.setMode('setup');
+    }
+
+    openGauntletSetup() {
+      this.gameMode = 'gauntlet';
+      this.mode = 'gauntlet_setup';
+      this.ui.setMode('gauntlet_setup');
+    }
+
+    startGauntlet(factionId) {
+      this.gameMode = 'gauntlet';
+      this.gauntlet.startNew(factionId);
+      this.launchGauntletWave();
+    }
+
+    launchGauntletWave() {
+      this.mode = 'battle';
+      this.gameMode = 'gauntlet';
+      this.paused = false;
+      this.speed = 1;
+      this.selectedUnitId = -1;
+      this.selectedSquadUid = null;
+      this.cam.followUnitId = -1;
+      const cfg = this.gauntlet.buildWaveConfig();
+      this.config = Object.assign({}, cfg);
+      this.sim.loadSetup(cfg);
+      this.renderer.clearDecals();
+      this.sim.startBattle();
+      this.cam.fitWorld(this.renderer.viewW, this.renderer.viewH);
+      this.cam.cinematic = false;
+      this.ui.setMode('battle');
+    }
+
+    pickGauntletReward(reward) {
+      this.gauntlet.applyReward(reward);
+      this.launchGauntletWave();
+    }
+
+    openDuelSetup() {
+      this.gameMode = 'duel';
+      this.mode = 'duel_setup';
+      this.ui.setMode('duel_setup');
+    }
+
+    startDuel(duelCfg) {
+      if (duelCfg) this.duelConfig = Object.assign({}, this.duelConfig, duelCfg);
+      const dc = this.duelConfig;
+      const U = M.data.UNITS;
+      const lu = U[dc.leftUnitId] || U.jed_grandmaster;
+      const ru = U[dc.rightUnitId] || U.drg_elder;
+      const biomeId = (dc.biomeId === 'steppe' || dc.biomeId === 'caldera' || dc.biomeId === 'tundra' || dc.biomeId === 'deepwood' || dc.biomeId === 'orbital')
+        ? 'astral' : (dc.biomeId || 'astral');
+      this.gameMode = 'duel';
+      this.mode = 'battle';
+      this.paused = false;
+      this.speed = 1;
+      this.selectedUnitId = -1;
+      this.selectedSquadUid = null;
+      this.cam.followUnitId = -1;
+      const cfg = {
+        biomeId,
+        scale: 'skirmish',
+        leftFaction: lu.faction,
+        rightFaction: ru.faction,
+        seed: Math.floor(Math.random() * 99999),
+        squads: [
+          {
+            uid: '0_duel_a', side: 0, factionId: lu.faction, unitId: lu.id, count: dc.leftCount || 1,
+            x: M.const.WORLD_W * 0.5 - 230, y: M.const.WORLD_H * 0.5, formation: 'line', order: 'charge'
+          },
+          {
+            uid: '1_duel_b', side: 1, factionId: ru.faction, unitId: ru.id, count: dc.rightCount || 1,
+            x: M.const.WORLD_W * 0.5 + 230, y: M.const.WORLD_H * 0.5, formation: 'line', order: 'charge'
+          }
+        ]
+      };
+      this.config = cfg;
+      this.sim.loadSetup(cfg);
+      this.renderer.clearDecals();
+      this.sim.startBattle();
+      // Frame tightly right on the Duel Arena clash!
+      this.cam.targetX = M.const.WORLD_W * 0.5;
+      this.cam.targetY = M.const.WORLD_H * 0.5;
+      this.cam.x = this.cam.targetX;
+      this.cam.y = this.cam.targetY;
+      const duelZoom = Math.min(1.45, Math.max(0.75, Math.min(this.renderer.viewW, this.renderer.viewH) / 680));
+      this.cam.targetZoom = duelZoom;
+      this.cam.zoom = duelZoom;
+      this.cam.cinematic = false;
+      this.ui.setMode('battle');
+    }
+
+    loadSavedArmyToSide(entry, side) {
+      if (!entry) return;
+      const newSquads = M.storage.instantiateOnSide(entry, side);
+      if (newSquads.length === 0) return;
+      const kept = this.config.squads.filter(s => s.side !== side);
+      this.config.squads = [...kept, ...newSquads];
+      if (side === 0) this.config.leftFaction = entry.factionId;
+      else this.config.rightFaction = entry.factionId;
+      this.selectedSquadUid = null;
+      this.gameMode = 'custom';
+      this.mode = 'setup';
+      this.rebuildSetupPreview();
       this.ui.setMode('setup');
     }
 
@@ -123,6 +240,7 @@
     }
 
     launchRandomBattle() {
+      this.gameMode = 'custom';
       this.config.scale = Math.random() < 0.4 ? 'epic' : 'standard';
       this.randomizeSetup();
       this.startConfiguredBattle();
@@ -215,6 +333,7 @@
       const hasLeft = this.config.squads.some(s => s.side === 0 && s.count > 0);
       const hasRight = this.config.squads.some(s => s.side === 1 && s.count > 0);
       if (!hasLeft || !hasRight) return;
+      this.gameMode = 'custom';
       this.mode = 'battle';
       this.paused = false;
       this.speed = 1;
@@ -230,6 +349,14 @@
     }
 
     rematch() {
+      if (this.gameMode === 'duel') {
+        this.startDuel();
+        return;
+      }
+      if (this.gameMode === 'gauntlet') {
+        this.launchGauntletWave();
+        return;
+      }
       this.config.seed = Math.floor(Math.random() * 99999);
       this.startConfiguredBattle();
     }
@@ -520,10 +647,14 @@
 
       this._handleKeyboardPan(realDt);
 
-      // Fixed-timestep simulation scaled by battle speed
+      // Fixed-timestep simulation scaled by battle speed (+ brief Titan slow-mo!)
       const simDt = M.const.SIM_DT;
       if (!this.paused) {
-        const mult = this.mode === 'title' ? 1.0 : this.speed;
+        let mult = this.mode === 'title' ? 1.0 : this.speed;
+        if (this.mode === 'battle' && this.sim.slowMoTimer > 0) {
+          this.sim.slowMoTimer = Math.max(0, this.sim.slowMoTimer - realDt);
+          mult = Math.min(mult, 0.22);
+        }
         this._accumulator += realDt * mult;
         let subSteps = 0;
         const maxSteps = mult >= 4 ? 10 : 6;
@@ -541,8 +672,14 @@
       if (this.mode === 'title' && this.sim.phase === 'ended') {
         this._loadAttractBattle();
       } else if (this.mode === 'battle' && this.sim.phase === 'ended') {
-        this.mode = 'victory';
-        this.ui.setMode('victory');
+        if (this.gameMode === 'gauntlet' && this.sim.winner === 0) {
+          this.gauntlet.processVictory(this.sim);
+          this.mode = 'gauntlet_reward';
+          this.ui.setMode('gauntlet_reward');
+        } else {
+          this.mode = 'victory';
+          this.ui.setMode('victory');
+        }
       }
 
       this.cam.update(realDt, this.sim, this.renderer.viewW, this.renderer.viewH);

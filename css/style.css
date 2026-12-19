@@ -1564,6 +1564,418 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
   flex-wrap: wrap;
 }
 
+/* ---- Mode-Separated Main Menu ---- */
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 auto 16px;
+  max-width: 820px;
+  text-align: left;
+}
+.mode-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 13px 14px 11px;
+  border-radius: 0;
+  border: 2px solid #08090d;
+  background: linear-gradient(180deg, #212536 0%, #141724 100%);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.12),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.52),
+    0 4px 0 rgba(0, 0, 0, 0.55);
+  color: var(--text);
+  font-family: var(--font-pixel-body);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.08s steps(2), filter 0.12s ease, box-shadow 0.12s ease;
+}
+.mode-card:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+  box-shadow:
+    0 0 0 2px var(--border-gold-hi),
+    inset 2px 2px 0 rgba(255, 240, 180, 0.22),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.52),
+    0 6px 0 rgba(0, 0, 0, 0.58);
+}
+.mode-card:active {
+  transform: translateY(1px);
+  box-shadow: inset 2px 2px 0 rgba(0,0,0,0.45), 0 2px 0 rgba(0,0,0,0.55);
+}
+.mode-card.featured {
+  background:
+    linear-gradient(135deg, rgba(255, 168, 60, 0.18) 0%, transparent 55%),
+    linear-gradient(180deg, #3a2315 0%, #20120c 100%);
+  box-shadow:
+    0 0 0 2px #f2a93b,
+    inset 2px 2px 0 rgba(255, 232, 160, 0.28),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.58),
+    0 4px 0 rgba(0, 0, 0, 0.6);
+}
+.mode-card.featured:hover {
+  box-shadow:
+    0 0 0 2px #ffe89a,
+    0 0 18px rgba(255, 168, 60, 0.35),
+    inset 2px 2px 0 rgba(255, 242, 190, 0.35),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.58),
+    0 6px 0 rgba(0, 0, 0, 0.62);
+}
+.mode-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-family: var(--font-pixel-title);
+  font-size: 7px;
+  padding: 3px 6px 2px;
+  background: #6b2410;
+  border: 1px solid #ffd473;
+  color: #ffe8a3;
+  text-shadow: 1px 1px 0 #000;
+  letter-spacing: 0.04em;
+}
+.mode-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+.mode-title {
+  font-family: var(--font-pixel-title);
+  font-size: 12px;
+  color: var(--gold-hi);
+  text-shadow: 1px 1px 0 #000;
+  line-height: 1.25;
+}
+.mode-card.featured .mode-title { color: #ffd782; }
+.mode-desc {
+  font-family: var(--font-pixel-body);
+  font-size: 18px;
+  line-height: 1.15;
+  color: #dcd4c0;
+}
+.mode-meta {
+  margin-top: auto;
+  padding-top: 4px;
+  font-family: var(--font-pixel);
+  font-size: 9.5px;
+  color: #a9b8cf;
+  letter-spacing: 0.03em;
+}
+.mode-card.featured .mode-meta { color: #ffc873; }
+
+/* ---- Shared Modals (Presets, Saved Armies, Gauntlet, Duel) ---- */
+.modal-shell {
+  width: min(1020px, 100%);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(214, 174, 88, 0.72) rgba(10, 12, 19, 0.85);
+}
+.modal-shell::-webkit-scrollbar { width: 9px; }
+.modal-shell::-webkit-scrollbar-track { background: rgba(10, 12, 19, 0.88); }
+.modal-shell::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #b88b32 0%, #6e4f16 100%);
+  border: 2px solid #0a0c13;
+}
+.modal-narrow {
+  width: min(460px, 100%);
+}
+.preset-modal-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+/* ---- Drawer Inline Save / Load Row ---- */
+.drawer-preset-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-top: 7px;
+}
+.mini-px-btn {
+  font-family: var(--font-pixel);
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 5px 6px;
+  border-radius: 0;
+  border: 2px solid #08090d;
+  background: linear-gradient(180deg, #2d3247 0%, #1c202e 100%);
+  color: #e8e0cf;
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.14),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.5),
+    0 2px 0 rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  text-shadow: 1px 1px 0 #000;
+}
+.mini-px-btn:hover:not(:disabled) {
+  filter: brightness(1.14);
+  box-shadow: 0 0 0 1px var(--gold), inset 1px 1px 0 rgba(255,240,190,0.25), 0 2px 0 rgba(0,0,0,0.5);
+}
+.mini-px-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---- Saved Armies Form & Grid ---- */
+.sa-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 0 4px;
+}
+.px-input {
+  width: 100%;
+  padding: 10px 11px;
+  border-radius: 0;
+  border: 2px solid #08090d;
+  background: #0f121d;
+  color: #fff6dc;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  box-shadow: inset 0 0 0 1px rgba(214, 174, 88, 0.55);
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.px-input:focus {
+  box-shadow: inset 0 0 0 2px var(--gold-hi);
+}
+.saved-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.saved-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: #141724;
+  border: 2px solid #08090d;
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,0.1), 0 0 0 1px rgba(214, 174, 88, 0.35), 0 3px 0 rgba(0,0,0,0.5);
+}
+.saved-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.saved-name {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: var(--gold-hi);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.saved-sub {
+  font-family: var(--font-pixel-body);
+  font-size: 17px;
+  color: #cbc2ae;
+  line-height: 1.15;
+}
+.saved-actions {
+  display: flex;
+  gap: 6px;
+}
+.saved-actions .btn { flex: 1; }
+
+/* ---- Roguelike Gauntlet Setup & Reward Screens ---- */
+.realm-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.realm-pick-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border-radius: 0;
+  border: 2px solid #08090d;
+  background: linear-gradient(180deg, #212536 0%, #141724 100%);
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,0.1), 0 3px 0 rgba(0,0,0,0.5);
+  cursor: pointer;
+  text-align: left;
+  color: var(--text);
+  min-width: 0;
+}
+.realm-pick-card:hover {
+  filter: brightness(1.12);
+  box-shadow: 0 0 0 1px var(--border-gold-hi), inset 1px 1px 0 rgba(255,240,190,0.2), 0 3px 0 rgba(0,0,0,0.5);
+}
+.realm-pick-card.selected {
+  background: linear-gradient(180deg, #4b3915 0%, #2c1f09 100%);
+  box-shadow:
+    0 0 0 2px var(--gold-hi),
+    0 0 14px rgba(255, 214, 102, 0.3),
+    inset 2px 2px 0 rgba(255, 238, 175, 0.28),
+    0 3px 0 rgba(0, 0, 0, 0.55);
+}
+.rpc-info { min-width: 0; flex: 1; }
+.rpc-name {
+  font-family: var(--font-pixel);
+  font-size: 10.5px;
+  color: #fff6dc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rpc-title {
+  font-family: var(--font-pixel-body);
+  font-size: 16.5px;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gauntlet-start-bar {
+  display: flex;
+  justify-content: center;
+  padding-top: 6px;
+}
+.reward-icon-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 8.5;
+  background:
+    radial-gradient(circle at center, rgba(255, 224, 130, 0.16) 0%, rgba(10, 12, 20, 0.96) 72%),
+    #0a0c14;
+}
+.reward-big-icon {
+  font-size: 46px;
+  line-height: 1;
+  filter: drop-shadow(0 3px 0 #000) drop-shadow(0 0 12px rgba(255, 215, 110, 0.4));
+}
+
+/* ---- Duel Arena (1v1 / Champion Showdown) ---- */
+.duel-quick-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+.duel-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.duel-pane {
+  cursor: default;
+}
+.duel-pane:hover {
+  transform: none;
+}
+.duel-vs {
+  font-family: var(--font-pixel-title);
+  font-size: 20px;
+  color: var(--gold-hi);
+  text-shadow: 2px 2px 0 #000, 0 0 14px rgba(255, 195, 75, 0.5);
+  padding: 0 4px;
+}
+.duel-selects {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  margin-top: 4px;
+}
+.duel-selects select {
+  width: 100%;
+  min-width: 0;
+  font-size: 10px;
+  padding: 6px 6px;
+}
+.duel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-top: 4px;
+}
+
+/* ---- Live Battle Spectacle HUD ---- */
+.gauntlet-hud-badge {
+  position: fixed;
+  top: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  pointer-events: none;
+  font-family: var(--font-pixel-title);
+  font-size: 9px;
+  padding: 6px 12px 5px;
+  background: linear-gradient(180deg, rgba(64, 34, 14, 0.92) 0%, rgba(28, 15, 8, 0.92) 100%);
+  border: 2px solid #08090d;
+  box-shadow: 0 0 0 1px #ffb84d, 0 3px 0 rgba(0,0,0,0.55);
+  color: #ffe399;
+  text-shadow: 1px 1px 0 #000;
+  white-space: nowrap;
+}
+.kill-feed {
+  position: fixed;
+  top: 84px;
+  right: 12px;
+  z-index: 15;
+  width: min(360px, 38vw);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+}
+.kf-item {
+  font-family: var(--font-pixel);
+  font-size: 9.5px;
+  line-height: 1.25;
+  padding: 4px 8px;
+  color: #f6efe0;
+  background: rgba(12, 13, 20, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+  text-shadow: 1px 1px 0 #000;
+  white-space: normal;
+  word-break: break-word;
+}
+.titan-banner {
+  position: fixed;
+  top: 122px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 18;
+  pointer-events: none;
+  text-align: center;
+  padding: 10px 22px 9px;
+  background: linear-gradient(180deg, rgba(22, 14, 18, 0.94) 0%, rgba(10, 8, 14, 0.94) 100%);
+  border: 3px solid var(--gold-hi);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.12),
+    0 0 28px rgba(0, 0, 0, 0.8),
+    0 5px 0 rgba(0, 0, 0, 0.65);
+  max-width: calc(100vw - 24px);
+}
+.tb-title {
+  font-family: var(--font-pixel-title);
+  font-size: clamp(12px, 2vw, 17px);
+  letter-spacing: 0.06em;
+  text-shadow: 2px 2px 0 #000;
+}
+.tb-sub {
+  margin-top: 5px;
+  font-family: var(--font-pixel-body);
+  font-size: 20px;
+  color: #f3ead4;
+  text-shadow: 1px 1px 0 #000;
+}
+
 /* Mobile-only setup tab bar (shown <= 768px) */
 .mobile-drawer-tabs {
   display: none;
@@ -1576,6 +1988,8 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
 }
 @media (max-width: 900px) {
   .preset-strip { grid-template-columns: repeat(2, 1fr); }
+  .preset-modal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .realm-pick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .army-drawer { width: 266px; }
   .deck-header { flex-wrap: wrap; }
   .tcg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1607,6 +2021,50 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
   .preset-card-title { font-size: 9.5px; }
   .preset-card-desc { font-size: 15.5px; }
   .title-hint { font-size: 15.5px; }
+  .mode-grid { grid-template-columns: 1fr; gap: 8px; margin-bottom: 12px; }
+  .mode-card { padding: 11px 12px 10px; }
+  .mode-badge { position: static; align-self: flex-start; margin-bottom: 2px; }
+  .mode-title { font-size: 10.5px; }
+  .mode-desc { font-size: 16.5px; }
+  .mode-meta { font-size: 8.5px; }
+
+  /* Modals on Mobile (overlay-screen handles scrolling) */
+  .modal-shell {
+    max-height: none;
+    overflow: visible;
+    margin: auto 0;
+  }
+  .preset-modal-grid { grid-template-columns: 1fr; }
+  .saved-grid { grid-template-columns: 1fr; }
+  .realm-pick-grid { grid-template-columns: 1fr; gap: 6px; }
+  .duel-grid { grid-template-columns: 1fr; gap: 8px; }
+  .duel-vs { text-align: center; font-size: 16px; }
+  .duel-selects { grid-template-columns: 1fr 78px; }
+  .duel-footer { flex-direction: column; gap: 8px; }
+  .duel-footer .btn-lg { width: 100%; }
+
+  /* Live Battle Spectacle HUD on Mobile (clear top bar & top-right minimap) */
+  .gauntlet-hud-badge {
+    top: 98px;
+    left: 8px;
+    transform: none;
+    font-size: 7.5px;
+    padding: 5px 8px 4px;
+    max-width: calc(100vw - 142px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .kill-feed {
+    top: 128px;
+    left: 8px;
+    right: auto;
+    width: min(230px, 60vw);
+    gap: 3px;
+  }
+  .kf-item { font-size: 8px; padding: 3px 6px; }
+  .titan-banner { top: 158px; padding: 8px 12px 7px; }
+  .tb-title { font-size: 11px; }
+  .tb-sub { font-size: 16px; }
 
   /* Setup Top Bar */
   .setup-bar {
@@ -1640,8 +2098,9 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
     padding: 5px 4px;
     min-width: 0;
   }
-  /* Preset row & random button neatly below */
-  .setup-group:first-child .field-inline:nth-of-type(3) { grid-column: 1 / span 2; }
+  /* Preset row, Presets button & random button neatly below */
+  .setup-group:first-child .field-inline:nth-of-type(3) { grid-column: 1 / span 3; }
+  #btn-open-presets { grid-column: 1 / span 2; font-size: 9.5px; padding: 6px 6px; min-height: 32px; }
   #btn-setup-random { grid-column: 3; font-size: 9.5px; padding: 6px 6px; min-height: 32px; }
   #setup-balance-badge { grid-column: 1 / -1; text-align: center; font-size: 8.5px; padding: 4px 6px; }
   #btn-toggle-drawers { display: none; }
@@ -1699,6 +2158,7 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
   .army-drawer.left,
   .army-drawer.right { left: 6px; right: 6px; }
   .army-drawer.mob-hidden {
+    display: none;
     transform: translateY(115%);
     opacity: 0;
     pointer-events: none;

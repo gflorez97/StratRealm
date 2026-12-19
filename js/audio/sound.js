@@ -55,6 +55,11 @@
       else if (ev.type === 'clash') this.playClash();
       else if (ev.type === 'clang') this.playClang();
       else if (ev.type === 'bow') this.playBow();
+      else if (ev.type === 'gunshot') this.playGunshot();
+      else if (ev.type === 'cannon') this.playCannon();
+      else if (ev.type === 'saber') this.playSaber();
+      else if (ev.type === 'roar') this.playRoar();
+      else if (ev.type === 'veteran') this.playVeteran();
       else if (ev.type === 'zap') this.playZap();
       else if (ev.type === 'boom' || ev.type === 'meteor') this.playExplosion(ev.type === 'meteor' ? 1.0 : 0.55);
       else if (ev.type === 'stomp' || ev.type === 'titan_fall') this.playExplosion(0.75);
@@ -141,6 +146,89 @@
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
       osc.connect(gain); gain.connect(ctx.destination);
       osc.start(t); osc.stop(t + 0.08);
+    }
+
+    playGunshot() {
+      if (!this._canPlay('gun', 90) || !this.noiseBuf) return;
+      const ctx = this.ctx, t = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(920 + Math.random() * 260, t);
+      bp.Q.value = 1.6;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.095 * this.volume, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
+      src.connect(bp); bp.connect(gain); gain.connect(ctx.destination);
+      src.start(t); src.stop(t + 0.095);
+    }
+
+    playCannon() {
+      if (!this._canPlay('cannon', 180) || !this.noiseBuf) return;
+      const ctx = this.ctx, t = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(240, t);
+      lp.frequency.exponentialRampToValueAtTime(42, t + 0.42);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.28 * this.volume, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.46);
+      src.connect(lp); lp.connect(gain); gain.connect(ctx.destination);
+      src.start(t); src.stop(t + 0.48);
+    }
+
+    playSaber() {
+      if (!this._canPlay('saber', 110)) return;
+      const ctx = this.ctx, t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(195 + Math.random() * 55, t);
+      osc.frequency.exponentialRampToValueAtTime(115, t + 0.14);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(480, t);
+      bp.Q.value = 3.0;
+      gain.gain.setValueAtTime(0.075 * this.volume, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      osc.connect(bp); bp.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.16);
+    }
+
+    playRoar() {
+      if (!this._canPlay('roar', 450)) return;
+      const ctx = this.ctx, t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const lp = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(140, t);
+      osc.frequency.exponentialRampToValueAtTime(52, t + 0.42);
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(460, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.11 * this.volume, t + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+      osc.connect(lp); lp.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.48);
+    }
+
+    playVeteran() {
+      if (!this._canPlay('vet', 260)) return;
+      const ctx = this.ctx, t = ctx.currentTime;
+      [523.2, 659.2, 783.9].forEach((f, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, t + i * 0.06);
+        gain.gain.setValueAtTime(0.06 * this.volume, t + i * 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.06 + 0.25);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t + i * 0.06); osc.stop(t + i * 0.06 + 0.28);
+      });
     }
 
     playZap() {
