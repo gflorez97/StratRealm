@@ -130,10 +130,53 @@
       astralRings: true,
       corpseTint: '#1f203b',
       uiAccent: '#b08aff'
+    },
+    megacity: {
+      id: 'megacity',
+      name: 'Neon Megacity',
+      subtitle: 'Rain-slicked ruined boulevards lit by glowing cyan & magenta neon',
+      groundBase: '#1d222e',
+      groundAlt: '#272e3d',
+      groundDark: '#12151c',
+      groundHighlight: '#364154',
+      roadColor: '#313a4a',
+      waterColor: '#1f4f66',
+      waterEdge: '#3ef0ff',
+      propType: 'city_ruins',
+      weather: 'neon_rain',
+      cloudTint: 'rgba(6, 8, 16, 0.25)',
+      ambientTint: 'rgba(60, 210, 255, 0.04)',
+      vignette: 'rgba(6, 8, 18, 0.56)',
+      hasRiver: false,
+      neonGrid: true,
+      corpseTint: '#1b202b',
+      uiAccent: '#3ef0ff'
+    },
+    orbital: {
+      id: 'orbital',
+      name: 'Steel Orbital Deck',
+      subtitle: 'Riveted hangar bay spanning a glowing plasma reactor trench',
+      groundBase: '#2d333d',
+      groundAlt: '#3b424f',
+      groundDark: '#1a1e24',
+      groundHighlight: '#505969',
+      roadColor: '#48505e',
+      waterColor: '#1b6485',
+      waterEdge: '#4ff2ff',
+      propType: 'hangar_pylons',
+      weather: 'sparks',
+      cloudTint: 'rgba(10, 14, 20, 0.18)',
+      ambientTint: 'rgba(79, 242, 255, 0.04)',
+      vignette: 'rgba(8, 11, 16, 0.52)',
+      hasRiver: true,
+      riverType: 'plasma',
+      orbitalPlating: true,
+      corpseTint: '#252b33',
+      uiAccent: '#4ff2ff'
     }
   };
 
-  const BIOME_ORDER = ['steppe', 'caldera', 'tundra', 'desert', 'deepwood', 'astral'];
+  const BIOME_ORDER = ['steppe', 'caldera', 'tundra', 'desert', 'deepwood', 'astral', 'megacity', 'orbital'];
 
   M.data = M.data || {};
   M.data.BIOMES = BIOMES;

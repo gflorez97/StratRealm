@@ -614,6 +614,236 @@
       traits: ['caster', 'construct', 'fearless'],
       desc: 'Tactical command frame firing EMP Pulses, Missile Barrages & Nano-Repairs.',
       visual: { body: 'mech_cmd', glow: '#4ff2ff' }
+    },
+
+    // ========================================================
+    //  XENOMORPH SWARM (Fast Bio-Aliens, Acid & Hive Queen)
+    // ========================================================
+    xen_drone: {
+      id: 'xen_drone', faction: 'xenos', name: 'Drone Crawler',
+      role: 'infantry', cost: 7, squadSize: 36,
+      hp: 74, armor: 5, shield: 0.0, speed: 120,
+      attack: 17, damageType: 'slash', cooldown: 0.8, range: 20,
+      radius: 7, scale: 0.94, mass: 0.78, morale: 100,
+      resists: { poison: 0.0, pierce: 0.82, fire: 1.25 },
+      traits: ['fearless', 'poisonHit', 'agile'],
+      desc: 'Blistering acid-blooded hive drone swarming guns in terrifying numbers. Burns easily!',
+      visual: { body: 'xeno_drone', glow: '#8aff47' }
+    },
+    xen_spitter: {
+      id: 'xen_spitter', faction: 'xenos', name: 'Acid Spitter',
+      role: 'ranged', cost: 16, squadSize: 20,
+      hp: 72, armor: 5, shield: 0.0, speed: 82,
+      attack: 25, damageType: 'poison', cooldown: 1.4, range: 330,
+      projType: 'orb_green', projSpeed: 470,
+      radius: 8, scale: 1.0, mass: 0.9, morale: 100,
+      resists: { poison: 0.0, fire: 1.25 },
+      traits: ['fearless', 'armorPierce', 'poisonHit'],
+      desc: 'Launches corrosive acid globs that eat straight through steel & bronze armor.',
+      visual: { body: 'xeno_spitter', glow: '#9bff4f' }
+    },
+    xen_stalker: {
+      id: 'xen_stalker', faction: 'xenos', name: 'Stalker Runner',
+      role: 'cavalry', cost: 26, squadSize: 12,
+      hp: 142, armor: 7, shield: 0.0, speed: 166,
+      attack: 32, damageType: 'slash', cooldown: 0.78, range: 24,
+      radius: 11, scale: 1.15, mass: 1.85, morale: 100,
+      resists: { poison: 0.0, fire: 1.25 },
+      traits: ['fearless', 'charge', 'fear', 'agile', 'armorPierce'],
+      desc: 'Quad-limbed alien predator streaking onto archers, mages & Ballistas.',
+      visual: { body: 'xeno_stalker', glow: '#8aff47' }
+    },
+    xen_ravager: {
+      id: 'xen_ravager', faction: 'xenos', name: 'Winged Ravager',
+      role: 'flying', cost: 54, squadSize: 6,
+      hp: 165, armor: 8, shield: 0.0, speed: 148,
+      attack: 33, damageType: 'slash', cooldown: 1.0, range: 26,
+      radius: 12, scale: 1.24, mass: 2.1, morale: 100,
+      resists: { poison: 0.0, fire: 1.5 },
+      traits: ['flying', 'fearless', 'charge', 'poisonHit'],
+      desc: 'Swooping chitin horror dropping from the smoke onto rear-guard squads.',
+      visual: { body: 'xeno_flyer', glow: '#8aff47' }
+    },
+    xen_queen: {
+      id: 'xen_queen', faction: 'xenos', name: 'Hive Queen',
+      role: 'titan', cost: 310, squadSize: 1,
+      hp: 1860, armor: 15, shield: 0.0, speed: 94,
+      attack: 88, damageType: 'slash', cooldown: 1.4, range: 52,
+      mana: 120, manaRegen: 13,
+      spells: ['acid_breath', 'spawn_brood'],
+      radius: 26, scale: 2.55, mass: 15.0, morale: 100,
+      resists: { poison: 0.0, pierce: 0.72, fire: 1.25 },
+      traits: ['cleave', 'fear', 'terror', 'fearless', 'large', 'stomp', 'armorPierce'],
+      desc: 'Towering crested alien monarch spraying acid cones and spawning fresh Drones!',
+      visual: { body: 'xeno_queen', glow: '#9bff4f' }
+    },
+    xen_matriarch: {
+      id: 'xen_matriarch', faction: 'xenos', name: 'Brood Matriarch',
+      role: 'mage', cost: 82, squadSize: 2,
+      hp: 124, armor: 6, shield: 0.0, speed: 62,
+      attack: 18, damageType: 'poison', cooldown: 1.65, range: 310,
+      projType: 'orb_green', projSpeed: 420,
+      mana: 130, manaRegen: 11,
+      spells: ['spawn_brood', 'plague_swarm'],
+      radius: 10, scale: 1.18, mass: 1.2, morale: 100,
+      resists: { poison: 0.0, fire: 1.55 },
+      traits: ['caster', 'fearless', 'fear'],
+      desc: 'Living hatchery spawning waves of Drone Crawlers & toxic spore clouds.',
+      visual: { body: 'xeno_matriarch', glow: '#8aff47' }
+    },
+
+    // ========================================================
+    //  STEAMPUNK DWARVES (Shields, Flamers, Gyrocopters, Brass Golem)
+    // ========================================================
+    dwf_ironbeard: {
+      id: 'dwf_ironbeard', faction: 'dwarves', name: 'Ironbeard Guard',
+      role: 'pike', cost: 13, squadSize: 24,
+      hp: 106, armor: 14, shield: 0.38, speed: 46,
+      attack: 17, damageType: 'blunt', cooldown: 1.18, range: 24,
+      radius: 8, scale: 0.94, mass: 1.55, morale: 96,
+      resists: { fire: 0.75, poison: 0.85, pierce: 0.82, lightning: 1.2 },
+      traits: ['antiLarge', 'disciplined', 'brace'],
+      desc: 'Stout heavily-armored dwarf shield-wall virtually immovable against charges.',
+      visual: { body: 'dwarf', armorStyle: 'bronze_plate', weapon: 'axe', shield: 'tower', helm: 'iron' }
+    },
+    dwf_thunderer: {
+      id: 'dwf_thunderer', faction: 'dwarves', name: 'Thunderer Rifle',
+      role: 'ranged', cost: 24, squadSize: 16,
+      hp: 78, armor: 9, shield: 0.0, speed: 46,
+      attack: 25, damageType: 'pierce', cooldown: 2.05, range: 345,
+      projType: 'bolt_round', projSpeed: 620,
+      radius: 8, scale: 0.94, mass: 1.2, morale: 92,
+      resists: { fire: 0.75, poison: 0.9 },
+      traits: ['armorPierce', 'disciplined'],
+      desc: 'Black-powder rifle line firing heavy lead shots straight through armor.',
+      visual: { body: 'dwarf_rifle', glow: '#ffd070' }
+    },
+    dwf_flamer: {
+      id: 'dwf_flamer', faction: 'dwarves', name: 'Drakefire Flamer',
+      role: 'ranged', cost: 42, squadSize: 10,
+      hp: 82, armor: 10, shield: 0.0, speed: 46,
+      attack: 21, damageType: 'fire', cooldown: 1.95, range: 190,
+      projType: 'firebomb', projSpeed: 340, splash: 34,
+      radius: 8.5, scale: 0.96, mass: 1.25, morale: 94,
+      resists: { fire: 0.5, poison: 0.9 },
+      traits: ['aoeShot', 'disciplined'],
+      desc: 'Steam-powered flamethrower crew that roasts Xenos, Undead & Treants alive!',
+      visual: { body: 'dwarf_flamer', glow: '#ff8a24' }
+    },
+    dwf_gyro: {
+      id: 'dwf_gyro', faction: 'dwarves', name: 'Clockwork Gyro',
+      role: 'flying', cost: 64, squadSize: 5,
+      hp: 168, armor: 12, shield: 0.0, speed: 138,
+      attack: 32, damageType: 'fire', cooldown: 1.7, range: 265,
+      projType: 'firebomb', projSpeed: 400, splash: 38,
+      radius: 13, scale: 1.32, mass: 2.5, morale: 92,
+      resists: { poison: 0.0, fire: 0.7, lightning: 1.4 },
+      traits: ['flying', 'aoeShot', 'construct'],
+      desc: 'Brass spinning-rotor flying machine dropping bombs onto infantry & flyers.',
+      visual: { body: 'gyrocopter', glow: '#ffd070' }
+    },
+    dwf_colossus: {
+      id: 'dwf_colossus', faction: 'dwarves', name: 'Forge Colossus',
+      role: 'titan', cost: 390, squadSize: 1,
+      hp: 1380, armor: 16, shield: 0.10, speed: 42,
+      attack: 62, damageType: 'fire', cooldown: 1.9, range: 48,
+      mana: 100, manaRegen: 8.5,
+      spells: ['steam_barrage', 'flame_wave'],
+      radius: 25, scale: 2.45, mass: 16.5, morale: 100,
+      resists: { fire: 0.35, poison: 0.35, pierce: 0.72, lightning: 1.45 },
+      traits: ['construct', 'cleave', 'fear', 'terror', 'fearless', 'large', 'stomp'],
+      desc: 'Riveted brass boiler-golem venting magma breath & lobbing mortar salvos.',
+      visual: { body: 'dwarf_colossus', glow: '#ff9c33' }
+    },
+    dwf_runesmith: {
+      id: 'dwf_runesmith', faction: 'dwarves', name: 'Runesmith',
+      role: 'mage', cost: 84, squadSize: 2,
+      hp: 122, armor: 13, shield: 0.16, speed: 48,
+      attack: 20, damageType: 'fire', cooldown: 1.75, range: 310,
+      projType: 'orb_gold', projSpeed: 400,
+      mana: 115, manaRegen: 9.5,
+      spells: ['steam_barrage', 'blazing_armor', 'mass_heal'],
+      radius: 9, scale: 1.0, mass: 1.35, morale: 98,
+      resists: { fire: 0.5, poison: 0.4 },
+      traits: ['caster', 'disciplined'],
+      desc: 'Master guild engineer calling brass Mortar Salvos & forging runes of armor.',
+      visual: { body: 'dwarf_rune', glow: '#ffd070' }
+    },
+
+    // ========================================================
+    //  COSMIC HORRORS (Eldritch Eyes, Shoggoths, Deep Sleeper)
+    // ========================================================
+    eld_cultist: {
+      id: 'eld_cultist', faction: 'eldritch', name: 'Void Cultist',
+      role: 'infantry', cost: 9, squadSize: 30,
+      hp: 60, armor: 3, shield: 0.08, speed: 68,
+      attack: 14, damageType: 'arcane', cooldown: 1.06, range: 20,
+      radius: 7.5, scale: 0.96, mass: 0.85, morale: 100,
+      resists: { arcane: 0.55, sacred: 1.45 },
+      traits: ['fearless'],
+      desc: 'Mindless robed fanatic shielding eldritch horrors from frontal steel.',
+      visual: { body: 'cultist', glow: '#c442f5' }
+    },
+    eld_eye: {
+      id: 'eld_eye', faction: 'eldritch', name: 'Eye of Madness',
+      role: 'flying', cost: 28, squadSize: 12,
+      hp: 84, armor: 5, shield: 0.0, speed: 94,
+      attack: 25, damageType: 'arcane', cooldown: 1.55, range: 345,
+      projType: 'orb_arcane', projSpeed: 500,
+      radius: 9.5, scale: 1.12, mass: 1.0, morale: 100,
+      resists: { poison: 0.0, arcane: 0.45, sacred: 1.35 },
+      traits: ['flying', 'fearless', 'fear', 'armorPierce'],
+      desc: 'Floating tentacled eye staring straight through armor with arcane gaze beams.',
+      visual: { body: 'eld_eye', glow: '#c442f5' }
+    },
+    eld_shoggoth: {
+      id: 'eld_shoggoth', faction: 'eldritch', name: 'Shoggoth Mass',
+      role: 'infantry', cost: 48, squadSize: 8,
+      hp: 255, armor: 8, shield: 0.0, speed: 62,
+      attack: 30, damageType: 'blunt', cooldown: 1.25, range: 26,
+      radius: 13, scale: 1.42, mass: 3.4, morale: 100,
+      resists: { pierce: 0.45, blunt: 0.65, poison: 0.0, fire: 1.45, sacred: 1.3 },
+      traits: ['regen', 'cleave', 'fear', 'fearless'],
+      desc: 'Writhing regenerating mass of eyes and tentacles shrugging off bullets & spears.',
+      visual: { body: 'shoggoth', glow: '#5cf2d6' }
+    },
+    eld_gaunt: {
+      id: 'eld_gaunt', faction: 'eldritch', name: 'Night-Gaunt',
+      role: 'flying', cost: 60, squadSize: 5,
+      hp: 185, armor: 10, shield: 0.14, speed: 152,
+      attack: 36, damageType: 'arcane', cooldown: 1.12, range: 26,
+      radius: 12, scale: 1.26, mass: 2.1, morale: 100,
+      resists: { arcane: 0.45, poison: 0.0, sacred: 1.35 },
+      traits: ['flying', 'fearless', 'charge', 'fear'],
+      desc: 'Faceless winged nightmare swooping onto backline commanders & Siege crews.',
+      visual: { body: 'eld_gaunt', glow: '#c442f5' }
+    },
+    eld_sleeper: {
+      id: 'eld_sleeper', faction: 'eldritch', name: 'The Deep Sleeper',
+      role: 'titan', cost: 430, squadSize: 1,
+      hp: 1540, armor: 14, shield: 0.18, speed: 78,
+      attack: 74, damageType: 'arcane', cooldown: 1.65, range: 54,
+      mana: 140, manaRegen: 13,
+      spells: ['gravity_well', 'starfall'],
+      radius: 28, scale: 2.7, mass: 17.5, morale: 100,
+      resists: { poison: 0.0, arcane: 0.25, pierce: 0.72, sacred: 1.35 },
+      traits: ['flying', 'regen', 'cleave', 'fear', 'terror', 'fearless', 'large', 'stomp'],
+      desc: 'Colossal winged tentacle-faced godling! Pulls armies into Gravity Wells & Starfalls.',
+      visual: { body: 'eld_sleeper', glow: '#5cf2d6' }
+    },
+    eld_seer: {
+      id: 'eld_seer', faction: 'eldritch', name: 'Star-Seer',
+      role: 'mage', cost: 96, squadSize: 2,
+      hp: 112, armor: 5, shield: 0.12, speed: 58,
+      attack: 20, damageType: 'arcane', cooldown: 1.68, range: 340,
+      projType: 'orb_arcane', projSpeed: 480,
+      mana: 130, manaRegen: 10.5,
+      spells: ['gravity_well', 'starfall', 'soul_drain'],
+      radius: 9.5, scale: 1.15, mass: 1.0, morale: 100,
+      resists: { arcane: 0.35, poison: 0.2, sacred: 1.4 },
+      traits: ['caster', 'fearless', 'fear'],
+      desc: 'Cosmic prophet tearing rifts in space with Gravity Wells and Orbital Starfall.',
+      visual: { body: 'cultist', glow: '#5cf2d6' }
     }
   };
 

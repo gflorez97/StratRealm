@@ -1038,6 +1038,277 @@
     return { pb, anchorY: 29 };
   }
 
+  /* ---- 9. Xenomorph Swarm (Bio-Chitin, Acid Lime & Towering Hive Queen) ---- */
+  function paintXeno(def, pose) {
+    const v = def.visual || {};
+    const CH = ramp('#42335c');
+    const AC = parseCol('#8aff47');
+    const AC_HI = parseCol('#dcff9e');
+    const SL = ramp('#6c5691');
+
+    if (v.body === 'xeno_queen') {
+      // Towering crested Hive Queen (54×48)
+      const pb = new PixelBuf(54, 48);
+      const cx = 25;
+      // Sweeping barbed whip tail
+      pb.poly([[cx - 6, 30], [cx - 21, 37], [cx - 24, 24 + pose * 2], [cx - 18, 29], [cx - 8, 22]], CH.mid, SL.hi, CH.dk);
+      pb.px(cx - 24, 23 + pose * 2, AC_HI);
+      // Tall digitigrade hind legs
+      pb.rect(cx - 8, 30, 5, 13, CH.lo);
+      pb.rect(cx + 2, 30, 5, 13, CH.mid);
+      // Ribbed chitin torso & twin dorsal spine pipes
+      pb.ellipse(cx, 25, 10, 9, CH.mid, SL.hi, CH.dk);
+      pb.line(cx - 6, 17, cx - 13, 9, SL.mid, 2);
+      pb.line(cx - 2, 16, cx - 9, 7, SL.hi, 2);
+      // Twin pairs of razor scythe arms!
+      pb.line(cx + 7, 23, cx + 19, 14 + pose * 4, SL.hi, 2);
+      pb.px(cx + 20, 13 + pose * 4, AC_HI);
+      pb.line(cx + 7, 28, cx + 17, 30 - pose * 3, SL.mid, 2);
+      // Iconic huge flared swept-back alien crest crown!
+      pb.poly([[cx + 4, 13], [cx - 13, 3], [cx - 18, 9], [cx - 4, 17]], CH.mid, SL.hi, CH.dk);
+      pb.line(cx - 13, 3, cx + 4, 13, AC);
+      pb.ellipse(cx + 8, 12, 8.5, 4.2, CH.mid, SL.hi, CH.dk);
+      // Glowing bio-acid snarling jaws
+      pb.rect(cx + 12, 13, 7, 2, pose ? AC_HI : AC);
+      pb.outline([12, 10, 16, 255]);
+      return { pb, anchorY: 44 };
+    }
+
+    if (v.body === 'xeno_stalker') {
+      const pb = new PixelBuf(36, 28);
+      const s = pose ? 3 : 0;
+      pb.line(10, 18, 5 - s, 25, CH.dk, 2);
+      pb.line(22, 18, 28 + s, 25, CH.mid, 2);
+      pb.poly([[10, 16], [2, 12], [6, 19]], CH.lo, SL.mid);
+      pb.ellipse(18, 15, 9, 4.2, CH.mid, SL.hi, CH.dk);
+      pb.ellipse(27, 12, 6, 3.0, CH.mid, SL.hi);
+      pb.px(32, 13, AC_HI); pb.px(19, 12, AC);
+      pb.outline([12, 10, 16, 255]);
+      return { pb, anchorY: 26 };
+    }
+
+    if (v.body === 'xeno_flyer') {
+      const pb = new PixelBuf(32, 28);
+      drawBatWingPx(pb, 14, 13, '#332347', '#8aff47', pose === 1, 0.95);
+      pb.ellipse(16, 16, 7, 4, CH.mid, SL.hi, CH.dk);
+      pb.ellipse(22, 12, 5.2, 2.8, CH.mid, SL.hi);
+      pb.px(26, 13, AC_HI);
+      pb.line(12, 19, 7, 24, SL.mid, 2);
+      pb.outline([12, 10, 16, 255]);
+      return { pb, anchorY: 24 };
+    }
+
+    // Drone Crawler / Acid Spitter / Brood Matriarch (26×26)
+    const pb = new PixelBuf(28, 26);
+    const cx = 14;
+    const isSpit = v.body === 'xeno_spitter';
+    const isMat = v.body === 'xeno_matriarch';
+    const st = pose ? 2 : 0;
+    pb.line(cx - 4, 17, cx - 10, 21 - pose, CH.lo);
+    pb.rect(cx - 3 - st, 18, 2, 5, CH.lo);
+    pb.rect(cx + 2 + st, 18, 2, 5, CH.mid);
+    pb.ellipse(cx, 14, isMat ? 6.5 : 5, 4.5, CH.mid, SL.hi, CH.dk);
+    // Elongated glossy alien dome head!
+    pb.ellipse(cx + 3, 9, 6.2, 3.0, CH.mid, SL.hi, CH.dk);
+    if (isMat) pb.poly([[cx - 2, 7], [cx - 8, 2], [cx + 2, 6]], CH.mid, AC);
+    pb.px(cx + 8, 10, isSpit || isMat ? AC_HI : AC);
+    pb.line(cx + 4, 15, cx + 9, 17 - pose * 2, SL.hi);
+    pb.outline([12, 10, 16, 255]);
+    return { pb, anchorY: 24 };
+  }
+
+  /* ---- 10. Steampunk Dwarves (Stout Brass Armor, Flamers, Gyrocopters, Steam Golem) ---- */
+  function paintDwarf(def, fCol, pose) {
+    const v = def.visual || {};
+    const BR = BRONZE;
+    const T = ramp(fCol.primary);
+    const BEARD = ramp('#b86528');
+    const S = STEEL;
+    const GL = parseCol('#ffcf66');
+
+    if (v.body === 'gyrocopter') {
+      const pb = new PixelBuf(38, 32);
+      const cx = 19, cy = 17;
+      // Overhead whirring brass rotor blades!
+      const rot = pose ? 14 : 6;
+      pb.line(cx - rot, 7, cx + rot, 7, S.hi, 2);
+      pb.rect(cx - 1, 7, 2, 6, BR.mid);
+      // Tail fin + thruster puff
+      pb.line(cx - 7, cy, cx - 16, cy - 3, BR.lo, 2);
+      pb.rect(cx - 17, cy - 7, 2, 8, T.mid);
+      // Round riveted brass & teal gondola hull
+      pb.ellipse(cx, cy, 9.5, 5.8, BR.mid, BR.hi, BR.lo);
+      pb.rect(cx - 6, cy - 1, 12, 2, T.mid);
+      pb.disc(cx + 5, cy - 2, 2.2, parseCol('#61dcff'), WHITE);
+      // Bottom bomb pod
+      pb.rect(cx - 2, cy + 5, 5, 3, EYE_DARK);
+      pb.px(cx + 2, cy + 6, parseCol('#ff7b24'));
+      pb.outline([18, 14, 14, 255]);
+      return { pb, anchorY: 28 };
+    }
+
+    if (v.body === 'dwarf_colossus') {
+      // Riveted Brass Forge Colossus Steam-Walker (48×46)
+      const pb = new PixelBuf(48, 46);
+      const cx = 24;
+      // Twin smokestacks puffing white steam!
+      pb.rect(cx - 12, 6, 4, 10, S.mid);
+      pb.rect(cx + 8, 6, 4, 10, S.mid);
+      pb.disc(cx - 10, 4 - pose, 2.8, parseCol('#e8e4dc'), WHITE);
+      pb.disc(cx + 10, 3, 2.5, parseCol('#dce3ed'));
+      // Stout brass piston legs
+      pb.shadedBox(cx - 10, 30, 8, 12, S);
+      pb.shadedBox(cx + 2, 30, 8, 12, S);
+      pb.rect(cx - 11, 39, 10, 3, BR.lo);
+      pb.rect(cx + 1, 39, 10, 3, BR.lo);
+      // Barrel-chested riveted brass boiler chassis!
+      pb.shadedBox(cx - 12, 13, 24, 18, BR);
+      pb.rect(cx - 10, 15, 20, 3, T.mid);
+      // Glowing molten furnace grate belly!
+      pb.rect(cx - 6, 20, 12, 7, EYE_DARK);
+      pb.rect(cx - 5, 21, 10, 5, parseCol('#ff6a1f'));
+      pb.line(cx - 2, 20, cx - 2, 27, BR.dk);
+      pb.line(cx + 2, 20, cx + 2, 27, BR.dk);
+      // Glowing dome visor head
+      pb.ellipse(cx, 12, 5.2, 4.0, BR.mid, BR.hi);
+      pb.rect(cx - 3, 11, 6, 2, GL);
+      // Huge Piston Hammer Arm
+      pb.shadedBox(cx + 12, 16, 6, 9, S);
+      pb.rect(cx + 15, 19 + pose * 4, 9, 6, S.hi);
+      pb.px(cx + 22, 20 + pose * 4, GL);
+      pb.outline([20, 15, 12, 255]);
+      return { pb, anchorY: 43 };
+    }
+
+    // Stout short Dwarf infantry / rifle / flamer / runesmith (26×26)
+    const pb = new PixelBuf(28, 26);
+    const cx = 14;
+    const isRifle = v.body === 'dwarf_rifle';
+    const isFlamer = v.body === 'dwarf_flamer';
+    const isRune = v.body === 'dwarf_rune';
+    const st = pose ? 1 : 0;
+
+    if (isFlamer) pb.shadedBox(cx - 7, 11, 4, 8, BR); // brass fuel tank!
+    pb.rect(cx - 4 - st, 19, 3, 4, S.dk);
+    pb.rect(cx + 1 + st, 19, 3, 4, S.lo);
+    // Wide armored brass torso
+    pb.shadedBox(cx - 5, 12, 10, 8, BR);
+    pb.rect(cx - 4, 14, 8, 2, T.mid);
+    // Iconic big braided beard!
+    pb.poly([[cx - 4, 11], [cx + 4, 11], [cx + 3, 19], [cx, 20], [cx - 3, 19]], BEARD.mid, BEARD.hi, BEARD.lo);
+    // Helm & goggles
+    pb.ellipse(cx, 8.8, 3.8, 3.2, S.mid, S.hi);
+    pb.rect(cx - 4, 7, 8, 2, BR.hi);
+    if (isRifle || isFlamer) pb.rect(cx, 8, 3, 1, GL);
+    if (isRifle) {
+      pb.rect(cx + 3, 15, 10, 2, DARK_WOOD.mid);
+      pb.px(cx + 13, 15, pose ? WHITE : S.hi);
+    } else if (isFlamer) {
+      pb.rect(cx + 3, 15, 8, 3, BR.hi);
+      pb.disc(cx + 11, 16, pose ? 2.8 : 1.8, parseCol('#ff7b24'), parseCol('#ffe57f'));
+    } else if (isRune) {
+      pb.line(cx + 4, 21, cx + 6, 7, BR.hi);
+      pb.disc(cx + 6, 6, 2.3, GL, WHITE);
+    } else {
+      drawWeaponPx(pb, 'axe', cx + 4, 15, pose, T, BR, GL);
+      drawShieldPx(pb, 'tower', cx + 5, 17, T, BR);
+    }
+    pb.outline([20, 14, 12, 255]);
+    return { pb, anchorY: 24 };
+  }
+
+  /* ---- 11. Cosmic Horrors (Floating Eyes, Shoggoths, Cultists & The Deep Sleeper!) ---- */
+  function paintEldritch(def, pose) {
+    const v = def.visual || {};
+    const V = ramp('#36205c');
+    const MG = parseCol('#c442f5');
+    const TL = parseCol('#5cf2d6');
+    const FL = ramp('#5f7d8f');
+
+    if (v.body === 'eld_sleeper') {
+      // COLOSSAL WINGED TENTACLE-FACED DEEP SLEEPER (56×50!)
+      const pb = new PixelBuf(56, 50);
+      const cx = 28;
+      // Massive Eldritch Indigo Bat Wings
+      drawBatWingPx(pb, cx - 4, 21, '#261442', '#c442f5', pose === 1, 1.48);
+      drawBatWingPx(pb, cx + 4, 21, '#1d0f33', '#5cf2d6', pose === 0, 1.25);
+      // Towering muscular sea-god body
+      pb.rect(cx - 10, 32, 7, 13, FL.lo);
+      pb.rect(cx + 3, 32, 7, 13, FL.mid);
+      pb.ellipse(cx, 25, 13, 11, FL.mid, FL.hi, FL.dk);
+      // Glowing arcane star-glyph on chest
+      pb.disc(cx, 24, 3.2, MG, TL);
+      // Huge winged clawed arms
+      pb.line(cx + 11, 22, cx + 22, 30 - pose * 4, FL.hi, 3);
+      pb.line(cx - 11, 22, cx - 22, 28 + pose * 3, FL.mid, 3);
+      // Iconic Bulbous Head + 6 Writhing Face Tentacles!!
+      pb.ellipse(cx, 12, 7.5, 6.2, FL.mid, FL.hi, FL.dk);
+      for (let t = -2; t <= 2; t++) {
+        pb.line(cx + t * 2.2, 16, cx + t * 3.0 + (pose ? 1 : -1), 25 + Math.abs(t), FL.hi, 2);
+      }
+      // 3 blazing cyan/magenta cosmic eyes!
+      pb.rect(cx - 4, 11, 2, 2, TL);
+      pb.rect(cx + 2, 11, 2, 2, TL);
+      pb.px(cx, 8, MG);
+      pb.outline([14, 8, 22, 255]);
+      return { pb, anchorY: 46 };
+    }
+
+    if (v.body === 'eld_eye') {
+      const pb = new PixelBuf(28, 28);
+      const cx = 14, cy = 12 + (pose ? -1 : 1);
+      // Trailing dangling tentacles
+      for (let t = -2; t <= 2; t++) {
+        pb.line(cx + t * 2.5, cy + 5, cx + t * 3 + (pose ? 1 : -1), 24 - Math.abs(t), V.mid);
+      }
+      // Floating eyeball!
+      pb.disc(cx, cy, 7.0, parseCol('#e8e2f0'), WHITE);
+      pb.disc(cx + 1.5, cy, 3.4, MG, parseCol('#ff99ff'));
+      pb.disc(cx + 2.0, cy, 1.4, EYE_DARK);
+      pb.px(cx + 3, cy - 1, WHITE);
+      pb.outline([16, 8, 24, 255]);
+      return { pb, anchorY: 25 };
+    }
+
+    if (v.body === 'shoggoth') {
+      const pb = new PixelBuf(36, 30);
+      const cx = 18;
+      // Writhing protoplasmic mass studded with blinking cyan/magenta eyes!
+      pb.ellipse(cx, 19, 12, 8.2, FL.lo, FL.mid, V.dk);
+      pb.disc(cx - 6, 14, 5.2, FL.mid, FL.hi);
+      pb.disc(cx + 5, 15, 5.8, V.mid, FL.hi);
+      pb.disc(cx, 12, 6.2, FL.mid, TL);
+      pb.px(cx - 7, 13, MG); pb.px(cx - 2, 12, WHITE);
+      pb.px(cx + 4, 14, TL); pb.px(cx + 7, 18, MG);
+      pb.px(cx - 3, 20, TL); pb.px(cx + 1, 21, WHITE);
+      pb.line(cx + 10, 19, cx + 15, 12 + pose * 5, FL.hi, 2);
+      pb.outline([14, 8, 22, 255]);
+      return { pb, anchorY: 27 };
+    }
+
+    if (v.body === 'eld_gaunt') {
+      const pb = new PixelBuf(30, 28);
+      drawBatWingPx(pb, 14, 13, '#2b1647', '#c442f5', pose === 1, 1.0);
+      pb.ellipse(15, 15, 5.5, 4.5, V.dk, V.mid);
+      pb.line(18, 12, 24, 7 + pose * 2, MG, 2);
+      pb.px(19, 11, TL);
+      pb.outline([12, 8, 20, 255]);
+      return { pb, anchorY: 24 };
+    }
+
+    // Void Cultist / Star-Seer (26×26)
+    const pb = new PixelBuf(28, 26);
+    const cx = 14;
+    pb.poly([[cx - 4, 11], [cx + 4, 11], [cx + 6, 23], [cx - 6, 23]], V.mid, V.hi, V.dk);
+    pb.rect(cx - 1, 12, 2, 10, MG);
+    pb.poly([[cx - 4, 11], [cx, 3], [cx + 4, 11]], V.mid, V.hi);
+    pb.px(cx + 1, 8, TL);
+    pb.px(cx - 1, 8, TL);
+    drawWeaponPx(pb, def.role === 'mage' ? 'arc_staff' : 'gladius', cx + 4, 15, pose, V, ramp('#c442f5'), def.role === 'mage' ? '#5cf2d6' : '#c442f5');
+    pb.outline([14, 8, 20, 255]);
+    return { pb, anchorY: 24 };
+  }
+
   /* ---- Master Sprite Dispatcher ---- */
   function buildPixelSprite(def, fCol, pose, facing) {
     const v = def.visual || {};
@@ -1049,15 +1320,18 @@
     else if (v.body === 'cavalry' || v.body === 'chariot') res = paintCavalry(def, fCol, pose);
     else if (v.body && (v.body.indexOf('marine') === 0 || v.body === 'dreadnought')) res = paintMarine(def, fCol, pose);
     else if (v.body && (v.body === 'drone' || v.body === 'spider_tank' || v.body === 'jet_mech' || v.body.indexOf('mech') === 0)) res = paintMech(def, fCol, pose);
+    else if (v.body && v.body.indexOf('xeno') === 0) res = paintXeno(def, pose);
+    else if (v.body && (v.body.indexOf('dwarf') === 0 || v.body === 'gyrocopter')) res = paintDwarf(def, fCol, pose);
+    else if (v.body && (v.body.indexOf('eld_') === 0 || v.body === 'shoggoth' || v.body === 'cultist')) res = paintEldritch(def, pose);
     else res = paintHumanoid(def, fCol, pose);
 
     const canvas = res.pb.toCanvas(facing);
     // Crisp integer pixel-art world scaling!
     const pxScale =
-      def.role === 'titan' && (v.body === 'dragon' || v.body === 'mech_titan') ? 1.85 :
+      def.role === 'titan' && (v.body === 'dragon' || v.body === 'mech_titan' || v.body === 'eld_sleeper' || v.body === 'xeno_queen') ? 1.85 :
       def.role === 'titan' ? 1.72 :
       (v.body === 'dragon_small' || v.body === 'dragon_wyvern') ? 1.45 :
-      (v.body === 'ballista' || v.body === 'cavalry' || v.body === 'chariot' || v.body === 'spider_tank' || v.body === 'jet_mech') ? 1.32 :
+      (v.body === 'ballista' || v.body === 'cavalry' || v.body === 'chariot' || v.body === 'spider_tank' || v.body === 'jet_mech' || v.body === 'gyrocopter') ? 1.32 :
       def.scale > 1.15 ? 1.48 : 1.35;
 
     return {

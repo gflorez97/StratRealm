@@ -489,6 +489,60 @@
       secondary: '#ffffff',
       shake: 7,
       sound: 'beam'
+    },
+
+    // --- XENOS / DWARVES / ELDRITCH ---
+    spawn_brood: {
+      id: 'spawn_brood',
+      name: 'Spawn Brood',
+      type: 'summon',
+      summonUnitId: 'xen_drone',
+      count: 6,
+      radius: 82,
+      range: 420,
+      cost: 28,
+      cooldown: 7.5,
+      castTime: 0.7,
+      color: '#8aff47',
+      secondary: '#264d14',
+      sound: 'poison'
+    },
+    acid_breath: {
+      id: 'acid_breath',
+      name: 'Acid Spray',
+      type: 'cone',
+      damageType: 'poison',
+      damage: 48,
+      length: 215,
+      angle: 0.58,
+      range: 205,
+      cost: 0,
+      cooldown: 4.5,
+      castTime: 0.4,
+      color: '#8aff47',
+      secondary: '#d9ff8f',
+      decal: 'poison',
+      slowDuration: 2.5,
+      shake: 4,
+      sound: 'poison'
+    },
+    steam_barrage: {
+      id: 'steam_barrage',
+      name: 'Mortar Salvo',
+      type: 'aoe',
+      damageType: 'fire',
+      damage: 42,
+      radius: 86,
+      range: 540,
+      cost: 34,
+      cooldown: 9.0,
+      castTime: 0.85,
+      color: '#ff9c33',
+      secondary: '#ffe28f',
+      decal: 'crater',
+      burnDuration: 2.0,
+      shake: 7,
+      sound: 'explosion'
     }
   };
 

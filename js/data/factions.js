@@ -293,10 +293,118 @@
         'mec_titanx',
         'mec_commander'
       ]
+    },
+
+    xenos: {
+      id: 'xenos',
+      name: 'Xenomorph Swarm',
+      shortName: 'Xenos',
+      title: 'Acid-Blooded Brood of the Void',
+      emblem: 'bio',
+      colors: {
+        primary: '#231b30',
+        secondary: '#82f53b',
+        trim: '#c4ff8f',
+        skin: '#312845',
+        steel: '#4e4266',
+        glow: '#92ff47',
+        banner: '#192b18'
+      },
+      strengths: [
+        'Dirt-cheap hyper-fast acid-blooded swarm overwhelming guns',
+        'Immune to poison & terror; claws shred exposed backlines',
+        'Hive Queens & Matriarchs constantly birth fresh Drones'
+      ],
+      weaknesses: [
+        'Fragile chitin burns violently against Dragonfire & Flamers',
+        'Zero ranged armor-piercing cannons; weak to explosive AoE',
+        'Struggle against tight Dwarven & Marine shield-and-flame walls'
+      ],
+      doctrine: 'Flood the trenches in hundreds of shrieking Drones, circle fast, and let the Hive Queen devour the survivors.',
+      unitIds: [
+        'xen_drone',
+        'xen_spitter',
+        'xen_stalker',
+        'xen_ravager',
+        'xen_queen',
+        'xen_matriarch'
+      ]
+    },
+
+    dwarves: {
+      id: 'dwarves',
+      name: 'Steampunk Dwarves',
+      shortName: 'Dwarves',
+      title: 'Ironclad Brass Guilds of the Deep',
+      emblem: 'gear',
+      colors: {
+        primary: '#2c6a70',
+        secondary: '#d49a35',
+        trim: '#f0dfbd',
+        skin: '#d9b293',
+        steel: '#6e6863',
+        glow: '#ffcf66',
+        banner: '#1f494d'
+      },
+      strengths: [
+        'Unbreakable armored shield-walls built to endure charges',
+        'Drakefire Flamers incinerate Xenos, Undead & Treants',
+        'Clockwork Gyrocopters & riveted Forge Colossus steam-walkers'
+      ],
+      weaknesses: [
+        'Slowest marching infantry on the battlefield',
+        'Short range on flamers leaves them kiteable by Longbows',
+        'Heavy brass constructs suffer against Lightning & EMP'
+      ],
+      doctrine: 'Anchor with iron shields, roast swarming horrors with steam flamers, and bomb lines from Brass Gyrocopters.',
+      unitIds: [
+        'dwf_ironbeard',
+        'dwf_thunderer',
+        'dwf_flamer',
+        'dwf_gyro',
+        'dwf_colossus',
+        'dwf_runesmith'
+      ]
+    },
+
+    eldritch: {
+      id: 'eldritch',
+      name: 'Cosmic Horrors',
+      shortName: 'Eldritch',
+      title: 'Sleepless Spawn Beyond the Stars',
+      emblem: 'eye',
+      colors: {
+        primary: '#2c194f',
+        secondary: '#c442f5',
+        trim: '#d9c4ff',
+        skin: '#647b8c',
+        steel: '#4e3b6e',
+        glow: '#5cf2d6',
+        banner: '#1e1036'
+      },
+      strengths: [
+        'Crushing terror auras that shatter mortal discipline on sight',
+        'Regenerating Shoggoths, floating Eyes & Gravity Well sorcery',
+        'The Deep Sleeper calls Orbital Starfall & rules the sky'
+      ],
+      weaknesses: [
+        'Costly elites outnumbered by disciplined Hoplites & Marines',
+        'Vulnerable to Sacred Angel light & concentrated bolt volleys',
+        'Brittle Cultist screens collapse quickly without horror support'
+      ],
+      doctrine: 'Break minds with dread, drag tight squads into Gravity Wells, and let The Deep Sleeper blot out the stars.',
+      unitIds: [
+        'eld_cultist',
+        'eld_eye',
+        'eld_shoggoth',
+        'eld_gaunt',
+        'eld_sleeper',
+        'eld_seer'
+      ]
     }
   };
 
-  const FACTION_ORDER = ['hoplites', 'elves', 'angels', 'dragons', 'giants', 'undead', 'marines', 'mechs'];
+  const FACTION_ORDER = ['hoplites', 'elves', 'angels', 'dragons', 'giants', 'undead', 'marines', 'mechs', 'xenos', 'dwarves', 'eldritch'];
 
   M.data = M.data || {};
   M.data.FACTIONS = FACTIONS;

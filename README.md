@@ -1,6 +1,6 @@
 # PANTHEON — Clash of Realms
 
-A zero-build, browser-based autonomous **Fantasy × Sci-Fi** battle simulator inspired by *Dominions*, featuring **handcrafted pixel-art sprites**, **8 iconic civilizations**, **regenerating energy shields**, **equal gold-budget army balancing**, procedural painted battlefields, and live clashes between hundreds to **1,300+ mythical & sci-fi units**.
+A zero-build, browser-based autonomous **Fantasy × Sci-Fi × Cosmic Horror** battle simulator inspired by *Dominions*, featuring **handcrafted pixel-art sprites**, **11 iconic civilizations (`66` units)**, **8 battle environments** (including *Neon Megacity* & *Steel Orbital Deck*), **regenerating energy shields**, and **equal gold-budget army balancing**.
 
 ## Play Locally
 
@@ -11,7 +11,7 @@ A zero-build, browser-based autonomous **Fantasy × Sci-Fi** battle simulator in
   py -m http.server 8080
   ```
 
-## Civilizations (`8 × 6 = 48` units)
+## Civilizations (`11 × 6 = 66` units)
 
 | Civilization | Era | Theme & Signature Units |
 | :--- | :--- | :--- |
@@ -23,6 +23,9 @@ A zero-build, browser-based autonomous **Fantasy × Sci-Fi** battle simulator in
 | **Sunken Undead** | Fantasy | Fearless Bone Spearman hordes, Dust Archers, Tomb Guards, Scarab Chariots, **Bone Colossi**, Lich Hierarchs |
 | **Space Marines** | Sci-Fi | Scout Troopers, Bolt-Rifle Tactical Marines, Jump-Pack Assault, Plasma Devastators, **Iron Dreadnoughts**, Tech-Chaplains |
 | **Mecha Corps** | Sci-Fi | Scout Drones, Striker Frames, Spider Tanks, Valkyrie Jet-Mechs, **Colossus Titan-X**, Aegis Commanders |
+| **Xenomorph Swarm** | Sci-Fi / Horror | Acid-blooded Drone Crawlers, Acid Spitters, Stalker Runners, Winged Ravagers, **Hive Queen**, Brood Matriarchs |
+| **Steampunk Dwarves** | Steampunk | Ironbeard shield-walls, Thunderer Rifles, Drakefire Flamers, Clockwork Gyrocopters, **Forge Colossus**, Runesmiths |
+| **Cosmic Horrors** | Eldritch | Void Cultists, floating Eyes of Madness, regenerating Shoggoths, Night-Gaunts, **The Deep Sleeper**, Star-Seers |
 
 ## Battle Scales (Equal Gold Budgets)
 

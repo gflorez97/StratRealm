@@ -99,6 +99,38 @@
       { unitId: 'mec_spider',      fx: 0.38, fy: 0.36, formation: 'line',  order: 'skirmish', weight: 0.10 },
       { unitId: 'mec_spider',      fx: 0.38, fy: 0.64, formation: 'line',  order: 'skirmish', weight: 0.10 },
       { unitId: 'mec_commander',   fx: 0.22, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.08 }
+    ],
+    xenos: [
+      { unitId: 'xen_drone',     fx: 0.90, fy: 0.26, formation: 'loose', order: 'charge',   weight: 0.14 },
+      { unitId: 'xen_drone',     fx: 0.90, fy: 0.50, formation: 'loose', order: 'charge',   weight: 0.14 },
+      { unitId: 'xen_drone',     fx: 0.90, fy: 0.74, formation: 'loose', order: 'charge',   weight: 0.14 },
+      { unitId: 'xen_stalker',   fx: 0.66, fy: 0.14, formation: 'wedge', order: 'flankN',   weight: 0.10 },
+      { unitId: 'xen_stalker',   fx: 0.66, fy: 0.86, formation: 'wedge', order: 'flankS',   weight: 0.10 },
+      { unitId: 'xen_ravager',   fx: 0.58, fy: 0.24, formation: 'wedge', order: 'charge',   weight: 0.10 },
+      { unitId: 'xen_queen',     fx: 0.76, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.12 },
+      { unitId: 'xen_spitter',   fx: 0.42, fy: 0.50, formation: 'loose', order: 'skirmish', weight: 0.10 },
+      { unitId: 'xen_matriarch', fx: 0.24, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.06 }
+    ],
+    dwarves: [
+      { unitId: 'dwf_ironbeard', fx: 0.84, fy: 0.34, formation: 'box',   order: 'hold',     weight: 0.17 },
+      { unitId: 'dwf_ironbeard', fx: 0.84, fy: 0.66, formation: 'box',   order: 'hold',     weight: 0.17 },
+      { unitId: 'dwf_flamer',    fx: 0.72, fy: 0.44, formation: 'line',  order: 'advance',  weight: 0.10 },
+      { unitId: 'dwf_flamer',    fx: 0.72, fy: 0.56, formation: 'line',  order: 'advance',  weight: 0.10 },
+      { unitId: 'dwf_colossus',  fx: 0.80, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.14 },
+      { unitId: 'dwf_gyro',      fx: 0.56, fy: 0.22, formation: 'wedge', order: 'flankN',   weight: 0.10 },
+      { unitId: 'dwf_thunderer', fx: 0.44, fy: 0.36, formation: 'line',  order: 'skirmish', weight: 0.08 },
+      { unitId: 'dwf_thunderer', fx: 0.44, fy: 0.64, formation: 'line',  order: 'skirmish', weight: 0.08 },
+      { unitId: 'dwf_runesmith', fx: 0.24, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.06 }
+    ],
+    eldritch: [
+      { unitId: 'eld_cultist',   fx: 0.86, fy: 0.30, formation: 'loose', order: 'advance',  weight: 0.11 },
+      { unitId: 'eld_cultist',   fx: 0.86, fy: 0.70, formation: 'loose', order: 'advance',  weight: 0.11 },
+      { unitId: 'eld_shoggoth',  fx: 0.76, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.16 },
+      { unitId: 'eld_sleeper',   fx: 0.72, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.18 },
+      { unitId: 'eld_gaunt',     fx: 0.56, fy: 0.20, formation: 'wedge', order: 'flankN',   weight: 0.12 },
+      { unitId: 'eld_eye',       fx: 0.42, fy: 0.36, formation: 'loose', order: 'skirmish', weight: 0.12 },
+      { unitId: 'eld_eye',       fx: 0.42, fy: 0.64, formation: 'loose', order: 'skirmish', weight: 0.11 },
+      { unitId: 'eld_seer',      fx: 0.22, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.09 }
     ]
   };
 
@@ -143,6 +175,33 @@
   /** Curated iconic matchups showcasing civilization contrast & balance! */
   const PRESETS = [
     {
+      id: 'marines_vs_xenos',
+      name: 'Marines vs Xenos',
+      desc: 'Power armor & Plasma hold the Neon Megacity streets against a shrieking Xenomorph Hive!',
+      leftFaction: 'marines',
+      rightFaction: 'xenos',
+      biome: 'megacity',
+      scale: 'standard'
+    },
+    {
+      id: 'mechs_vs_eldritch',
+      name: 'Mechs vs Eldritch',
+      desc: 'Titan-X giant mechs battle winged Deep Sleepers across a Steel Orbital Deck!',
+      leftFaction: 'mechs',
+      rightFaction: 'eldritch',
+      biome: 'orbital',
+      scale: 'standard'
+    },
+    {
+      id: 'dwarves_vs_xenos',
+      name: 'Dwarves vs Xenos',
+      desc: 'Steampunk Drakefire Flamers & Gyrocopters purge acid-blooded Xenomorphs!',
+      leftFaction: 'dwarves',
+      rightFaction: 'xenos',
+      biome: 'megacity',
+      scale: 'standard'
+    },
+    {
       id: 'marines_vs_dragons',
       name: 'Marines vs Dragons',
       desc: 'Power-armored Bolt Rifles, Plasma & Dreadnoughts face Elder Fire Dragons!',
@@ -161,24 +220,6 @@
       scale: 'standard'
     },
     {
-      id: 'mechs_vs_elves',
-      name: 'Mechs vs Wood Elves',
-      desc: 'High-tech Spider Tanks & Drones invade ancient Treants & Entangling Roots.',
-      leftFaction: 'mechs',
-      rightFaction: 'elves',
-      biome: 'deepwood',
-      scale: 'standard'
-    },
-    {
-      id: 'marines_vs_undead',
-      name: 'Marines vs Undead',
-      desc: 'Classic last stand: fearless Space Marine squads hold off an endless bone horde.',
-      leftFaction: 'marines',
-      rightFaction: 'undead',
-      biome: 'desert',
-      scale: 'epic'
-    },
-    {
       id: 'hoplites_vs_dragons',
       name: 'Hoplites vs Dragons',
       desc: 'Hundreds of bronze shields & Siege Ballistas stand firm against Fire Dragons!',
@@ -188,27 +229,18 @@
       scale: 'standard'
     },
     {
-      id: 'angels_vs_undead',
-      name: 'Angels vs Undead',
-      desc: 'Winged Seraphim descend in blazing light to purge endless bone swarms & Liches.',
+      id: 'angels_vs_eldritch',
+      name: 'Angels vs Eldritch',
+      desc: 'Radiant Seraphim descend into cosmic madness to banish The Deep Sleeper!',
       leftFaction: 'angels',
-      rightFaction: 'undead',
-      biome: 'desert',
-      scale: 'standard'
-    },
-    {
-      id: 'elves_vs_giants',
-      name: 'Wood Elves vs Giants',
-      desc: 'Longbows & Ancient Treants ambush colossal Rime Jotuns beneath the canopy.',
-      leftFaction: 'elves',
-      rightFaction: 'giants',
-      biome: 'tundra',
+      rightFaction: 'eldritch',
+      biome: 'orbital',
       scale: 'standard'
     },
     {
       id: 'mythic_sci_vs_fant',
-      name: '1,000+ Mythic Crossover',
-      desc: 'Hoplites, Ballistas & Titans clash against a full Mecha Corps battalion (14,000 pts!).',
+      name: '1,200+ Crossover War',
+      desc: 'Hoplites & Ballistas collide with Mecha Corps across a huge 14,000-pt field!',
       leftFaction: 'hoplites',
       rightFaction: 'mechs',
       biome: 'steppe',

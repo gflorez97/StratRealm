@@ -719,6 +719,17 @@
           sx = m.x * vw;
           sy = m.y * vh;
           col = 'rgba(195, 215, 255, ' + (0.2 + 0.5 * Math.abs(Math.sin(t * 1.5 + m.p))) + ')';
+        } else if (wType === 'neon_rain') {
+          sx = ((m.x + t * 0.08 * m.v) % 1) * vw;
+          sy = ((m.y + t * 0.42 * m.v) % 1) * vh;
+          col = m.p > 3.1 ? 'rgba(62, 240, 255, 0.42)' : 'rgba(255, 79, 216, 0.35)';
+          ctx.fillStyle = col;
+          ctx.fillRect(sx, sy, 2, 12);
+          continue;
+        } else if (wType === 'sparks') {
+          sx = ((m.x + Math.sin(t * 1.4 + m.p) * 0.03 + t * 0.04) % 1) * vw;
+          sy = ((m.y + t * 0.14 * m.v) % 1) * vh;
+          col = m.p > 2.5 ? 'rgba(79, 242, 255, 0.6)' : 'rgba(255, 200, 90, 0.55)';
         } else {
           // pollen
           sx = ((m.x + t * 0.025 * m.v) % 1) * vw;

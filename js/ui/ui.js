@@ -15,6 +15,9 @@
     skull: '☠',
     star: '★',
     mech: '⛨',
+    bio: '☣',
+    gear: '⚙',
+    eye: '◉',
     sun: '☀',
     ankh: '☥',
     flame: '🔥',
@@ -512,7 +515,7 @@
 
       const secs = Math.floor(sim.time);
       const dur = String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0');
-      const verbFor = (fac) => (fac.id === 'mechs') ? ' Triumphs!' : (fac.name.endsWith('s') || fac.id === 'undead') ? ' Triumph!' : ' Triumphs!';
+      const verbFor = (fac) => (fac.id === 'mechs' || fac.id === 'xenos') ? ' Triumphs!' : (fac.name.endsWith('s') || fac.id === 'undead') ? ' Triumph!' : ' Triumphs!';
 
       if (sim.winner === 0) {
         el('vic-subtitle').textContent = 'WEST VICTORY · ' + dur;

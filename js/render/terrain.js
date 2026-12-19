@@ -126,6 +126,12 @@
         ctx.globalAlpha = 0.6;
         ctx.stroke();
         ctx.globalAlpha = 1;
+      } else if (biome.riverType === 'plasma') {
+        ctx.strokeStyle = '#b8fcff';
+        ctx.lineWidth = width * 0.30;
+        ctx.globalAlpha = 0.65;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
       } else if (biome.riverType === 'water') {
         ctx.strokeStyle = 'rgba(200, 235, 255, 0.25)';
         ctx.lineWidth = width * 0.28;
@@ -148,13 +154,19 @@
       const fordHalfH = 74;
       for (const fy of fordYs) {
         const rp = riverPts.find(p => p.y >= fy) || riverPts[Math.floor(riverPts.length / 2)];
-        ctx.fillStyle = biome.riverType === 'lava' ? '#4a3d3c' : '#9c927d';
+        ctx.fillStyle = biome.riverType === 'lava' ? '#4a3d3c' : biome.riverType === 'plasma' ? '#4a5361' : '#9c927d';
         ctx.strokeStyle = '#24201c';
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.roundRect(rp.x - width * 0.78, fy - fordHalfH, width * 1.56, fordHalfH * 2, 18);
         ctx.fill();
         ctx.stroke();
+        if (biome.riverType === 'plasma') {
+          // glowing safety strips along metal deck bridges
+          ctx.fillStyle = '#e8b949';
+          ctx.fillRect(rp.x - width * 0.72, fy - fordHalfH + 6, width * 1.44, 5);
+          ctx.fillRect(rp.x - width * 0.72, fy + fordHalfH - 11, width * 1.44, 5);
+        }
         // cobble lines
         ctx.strokeStyle = 'rgba(0,0,0,0.22)';
         ctx.lineWidth = 2;
@@ -179,6 +191,7 @@
             terrainGrid[ry * tCols + rx] =
               biome.riverType === 'lava' ? C.TERRAIN.LAVA :
               biome.riverType === 'ice' ? C.TERRAIN.ICE :
+              biome.riverType === 'plasma' ? C.TERRAIN.WATER :
               C.TERRAIN.WATER;
           }
         }
@@ -195,6 +208,51 @@
       ctx.beginPath(); ctx.ellipse(ox, oy, 94, 56, 0.15, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = biome.waterColor;
       ctx.beginPath(); ctx.ellipse(ox, oy, 76, 42, 0.15, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Neon Megacity Ruins — asphalt gridlines, crosswalks & cyan/magenta neon glow!
+    if (biome.neonGrid) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(62, 240, 255, 0.14)';
+      ctx.lineWidth = 2;
+      for (let gx = 160; gx < W; gx += 220) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(255, 68, 210, 0.14)';
+      for (let gy = 140; gy < H; gy += 220) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+      }
+      // bright dashed center boulevard stripes
+      ctx.strokeStyle = 'rgba(232, 200, 95, 0.34)';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([28, 24]);
+      ctx.beginPath(); ctx.moveTo(0, H * 0.5); ctx.lineTo(W, H * 0.5); ctx.stroke();
+      ctx.setLineDash([]);
+      // glowing intersection circles
+      for (let gx = 380; gx < W - 200; gx += 440) {
+        ctx.strokeStyle = 'rgba(62, 240, 255, 0.25)';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(gx, H * 0.5, 62, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Steel Orbital Deck — riveted metallic deck panel seams & hazard lanes
+    if (biome.orbitalPlating) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(15, 19, 25, 0.45)';
+      ctx.lineWidth = 3;
+      for (let px = 0; px < W; px += 160) {
+        ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, H); ctx.stroke();
+      }
+      for (let py = 0; py < H; py += 140) {
+        ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(W, py); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(79, 242, 255, 0.28)';
+      for (let px = 160; px < W; px += 320) {
+        ctx.fillRect(px - 6, 120, 12, H - 240);
+      }
+      ctx.restore();
     }
 
     // Astral Citadel carved glowing geometric rings
@@ -408,6 +466,32 @@
       ctx.beginPath();
       ctx.moveTo(0, -s * 1.1); ctx.lineTo(0, -s * 0.3);
       ctx.stroke();
+    } else if (p.type === 'city_ruins') {
+      // Broken glass skyscraper stump with glowing neon window strip!
+      ctx.fillStyle = '#252c3b';
+      ctx.strokeStyle = '#0e121a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-s * 0.72, -s * 1.15, s * 1.44, s * 1.5, 4);
+      ctx.fill(); ctx.stroke();
+      const neon = rand() < 0.5 ? '#3ef0ff' : '#ff4fd8';
+      ctx.fillStyle = neon;
+      ctx.fillRect(-s * 0.55, -s * 0.92, s * 1.1, 4);
+      ctx.fillStyle = 'rgba(190,235,255,0.22)';
+      ctx.fillRect(-s * 0.45, -s * 0.58, s * 0.32, s * 0.36);
+      ctx.fillRect(s * 0.12, -s * 0.58, s * 0.32, s * 0.36);
+    } else if (p.type === 'hangar_pylons') {
+      // Riveted sci-fi steel pylon with blinking cyan conduit
+      ctx.fillStyle = '#475161';
+      ctx.strokeStyle = '#181d24';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-s * 0.52, -s * 1.25, s * 1.04, s * 1.45, 5);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e8b949';
+      ctx.fillRect(-s * 0.48, -s * 0.25, s * 0.96, 5);
+      ctx.fillStyle = '#4ff2ff';
+      ctx.fillRect(-4, -s * 1.05, 8, s * 0.55);
     } else if (p.type === 'astral_pillars') {
       ctx.fillStyle = '#3f4273';
       ctx.strokeStyle = '#181a36';
