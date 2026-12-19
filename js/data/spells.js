@@ -1,5 +1,5 @@
 /* ============================================================
-   PANTHEON: Clash of Realms — Signature Mythical Spells (22)
+   StratRealm — Signature Mythical Spells (22)
    ============================================================ */
 (function (M) {
   'use strict';

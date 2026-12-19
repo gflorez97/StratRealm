@@ -1,5 +1,5 @@
 /* ============================================================
-   PANTHEON: Clash of Realms — Camera & Cinematic Director
+   StratRealm — Camera & Cinematic Director
    Handles smooth pan/zoom, screen shake, unit follow, and
    auto-director tracking the fiercest mythic clashes.
    ============================================================ */

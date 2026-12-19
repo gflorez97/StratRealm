@@ -1,6 +1,6 @@
-# PANTHEON — Clash of Realms
+# StratRealm
 
-A zero-build, browser-based autonomous **Fantasy × Sci-Fi × Cosmic Horror** battle simulator inspired by *Dominions*, featuring **handcrafted pixel-art sprites**, **11 iconic civilizations (`66` units)**, **8 battle environments** (including *Neon Megacity* & *Steel Orbital Deck*), **regenerating energy shields**, and **equal gold-budget army balancing**.
+A zero-build, browser-based autonomous **Fantasy × Sci-Fi × Cosmic Horror** battle simulator inspired by *Dominions*, featuring **handcrafted pixel-art sprites**, **11 iconic realms (`66` units)**, **8 battle environments** (including *Neon Megacity* & *Steel Orbital Deck*), **regenerating energy shields**, and **equal gold-budget army balancing**.
 
 ## Play Locally
 
@@ -11,9 +11,9 @@ A zero-build, browser-based autonomous **Fantasy × Sci-Fi × Cosmic Horror** ba
   py -m http.server 8080
   ```
 
-## Civilizations (`11 × 6 = 66` units)
+## Realms (`11 × 6 = 66` units)
 
-| Civilization | Era | Theme & Signature Units |
+| Realm | Era | Theme & Signature Units |
 | :--- | :--- | :--- |
 | **Hellenic Hoplites** | Fantasy | Cheap bronze shield-walls, Peltasts, Myrmidons, Bronze Lancers, **Siege Ballistas**, Oracle of Olympos |
 | **Wood Elves** | Fantasy | Glade Spearmen, extreme-range Longbows, Blade Dancers, Great Stag Riders, **Ancient Treants**, Archdruids |
@@ -57,11 +57,11 @@ js/
     utils.js                # Seeded PRNG, noise, math, spatial hash grid
     constants.js            # World size, damage types, budget scales, orders/formations
   data/
-    factions.js             # 6 civilizations, colors, strengths/weaknesses
-    units.js                # 36 balanced units with costs, resists, traits & visual specs
-    spells.js               # 23 spells (Solar Beam, Meteor Strike, Blizzard, Raise Dead...)
-    biomes.js               # 6 battle environments
-    presets.js              # Weighted equal-budget army generator & 6 matchup presets
+    factions.js             # 11 realms, colors, strengths/weaknesses
+    units.js                # 66 balanced units with costs, resists, traits & visual specs
+    spells.js               # 28+ spells (Solar Beam, Meteor Strike, EMP Pulse, Spawn Brood...)
+    biomes.js               # 8 battle environments
+    presets.js              # Weighted equal-budget army generator & 8 matchup presets
   audio/
     sound.js                # Procedural Web Audio warhorn, clashes, arrows & spells
   render/

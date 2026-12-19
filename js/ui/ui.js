@@ -1,5 +1,5 @@
 /* ============================================================
-   PANTHEON: Clash of Realms — UI Controller
+   StratRealm — UI Controller
    Title screen, Army Builder Drawers, Live Battle HUD,
    Unit Inspector Card, and Post-Battle Champions Modal.
    ============================================================ */
@@ -301,7 +301,7 @@
       container.innerHTML =
         '<div class="drawer-head" style="border-top: 3px solid ' + fac.colors.secondary + '">' +
           '<div class="drawer-title-row">' +
-            '<span class="drawer-side-tag">' + (side === 0 ? 'WEST ARMY' : 'EAST ARMY') + '</span>' +
+            '<span class="drawer-side-tag">' + (side === 0 ? 'WEST REALM' : 'EAST REALM') + '</span>' +
             '<span style="font-size:11px;color:' + fac.colors.glow + '">' + fac.title + '</span>' +
           '</div>' +
           '<div class="drawer-nation-row">' +

@@ -1,5 +1,5 @@
 /* ============================================================
-   PANTHEON: Clash of Realms — Core Utilities & Spatial Grid
+   StratRealm — Core Utilities & Spatial Grid
    ============================================================ */
 (function (M) {
   'use strict';

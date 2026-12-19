@@ -1,5 +1,5 @@
 /* ============================================================
-   PANTHEON: Clash of Realms — Procedural Web Audio Engine
+   StratRealm — Procedural Web Audio Engine
    Synthesizes warhorns, clashes, arrows, thunder, meteors,
    frost winds, healing chimes & victory fanfare with zero assets.
    ============================================================ */

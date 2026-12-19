@@ -1,5 +1,5 @@
 /* ============================================================
-   PANTHEON: Clash of Realms — Procedural Biome Terrain Painter
+   StratRealm — Procedural Biome Terrain Painter
    Generates rich painted battlefield backdrops with elevation
    contours, rivers/lava/ice, props, shadows & terrain lookup.
    ============================================================ */

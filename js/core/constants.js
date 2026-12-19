@@ -1,5 +1,5 @@
 /* ============================================================
-   PANTHEON: Clash of Realms — Constants & Enums
+   StratRealm — Constants & Enums
    ============================================================ */
 (function (M) {
   'use strict';

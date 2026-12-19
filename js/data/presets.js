@@ -1,5 +1,5 @@
 /* ============================================================
-   PANTHEON: Clash of Realms — Balanced Point-Budget Armies
+   StratRealm — Balanced Point-Budget Armies
    Every preset & default army allocates an EQUAL gold budget
    per side using weighted unit-composition shares so e.g.
    340g Elder Fire Dragons face 10g Bronze Hoplites fairly!

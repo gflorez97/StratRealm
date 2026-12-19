@@ -1,5 +1,5 @@
 /* ============================================================
-   PANTHEON: Clash of Realms — Autonomous Battle Simulation
+   StratRealm — Autonomous Battle Simulation
    Spatial-hash accelerated combat engine supporting 2,000+ units,
    formations, flanking, damage types, morale, flying & 22 spells.
    ============================================================ */

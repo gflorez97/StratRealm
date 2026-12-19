@@ -1,5 +1,5 @@
 /* ============================================================
-   PANTHEON: Clash of Realms — 6 Battle Environments (Biomes)
+   StratRealm — 8 Battle Environments (Biomes)
    ============================================================ */
 (function (M) {
   'use strict';

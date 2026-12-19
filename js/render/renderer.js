@@ -1,5 +1,5 @@
 /* ============================================================
-   PANTHEON: Clash of Realms — High-FPS Layered Canvas Renderer
+   StratRealm — High-FPS Layered Canvas Renderer
    Terrain, persistent decals (corpses/craters/frost/arrows),
    shadow pass, Y-sorted miniature sprites, spells & weather.
    ============================================================ */

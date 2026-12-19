@@ -1,5 +1,5 @@
 /* ============================================================
-   PANTHEON: Clash of Realms — Application Loop & Input Wiring
+   StratRealm — Application Loop & Input Wiring
    ============================================================ */
 (function (M) {
   'use strict';

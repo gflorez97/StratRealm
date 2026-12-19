@@ -1,7 +1,7 @@
 /* ============================================================
-   PANTHEON: Clash of Realms — Handcrafted Pixel-Art Sprite Engine
+   StratRealm — Handcrafted Pixel-Art Sprite Engine
    Renders crisp, outlined, multi-tone pixel-art miniatures for
-   all 36 units across 6 civilizations with 2 animated poses
+   all 66 units across 11 realms with 2 animated poses
    and left/right mirrors. Zero external image dependencies!
    ============================================================ */
 (function (M) {

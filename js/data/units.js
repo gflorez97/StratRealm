@@ -1,6 +1,6 @@
 /* ============================================================
-   PANTHEON: Clash of Realms — 36 Iconic, Balanced Unit Types
-   6 distinct units per nation: Core, Ranged/Siege, Elite,
+   StratRealm — 66 Iconic, Balanced Unit Types
+   6 distinct units per realm: Core, Ranged/Siege, Elite,
    Mobile/Cavalry/Flyer, Signature Titan/Monster, Signature Mage.
    Costs scale sharply with power (e.g. Elder Fire Dragon = 340g
    vs Bronze Hoplite = 10g) for genuine few-vs-many balance!

@@ -1,6 +1,6 @@
 /* ============================================================
-   PANTHEON: Clash of Realms — 6 Iconic Fantasy Civilizations
-   Each nation has a crisp silhouette, 6 distinct units (36 total),
+   StratRealm — 11 Iconic Fantasy, Sci-Fi & Cosmic Realms
+   Each realm has a crisp silhouette, 6 distinct units (66 total),
    clear strengths/weaknesses, and equal-budget point balance.
    ============================================================ */
 (function (M) {
