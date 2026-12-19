@@ -252,4 +252,4 @@
   M.data.DEFAULT_TEMPLATES = DEFAULT_TEMPLATES;
   M.data.PRESETS = PRESETS;
   M.data.buildDefaultArmy = buildDefaultArmy;
-})(window.Mythos = window.Mythos || {});
+})(window.StratRealm = window.StratRealm || {});

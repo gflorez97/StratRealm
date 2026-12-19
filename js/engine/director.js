@@ -114,4 +114,4 @@
   }
 
   M.Camera = Camera;
-})(window.Mythos = window.Mythos || {});
+})(window.StratRealm = window.StratRealm || {});

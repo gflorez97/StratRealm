@@ -554,4 +554,4 @@
   }
 
   M.UIController = UIController;
-})(window.Mythos = window.Mythos || {});
+})(window.StratRealm = window.StratRealm || {});

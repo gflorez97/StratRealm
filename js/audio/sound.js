@@ -200,4 +200,4 @@
   }
 
   M.SoundEngine = SoundEngine;
-})(window.Mythos = window.Mythos || {});
+})(window.StratRealm = window.StratRealm || {});

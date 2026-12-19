@@ -85,4 +85,4 @@
     MAX_UNITS: 4200,
     SIM_DT: 1 / 60
   };
-})(window.Mythos = window.Mythos || {});
+})(window.StratRealm = window.StratRealm || {});

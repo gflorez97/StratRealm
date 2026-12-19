@@ -181,4 +181,4 @@
   M.data = M.data || {};
   M.data.BIOMES = BIOMES;
   M.data.BIOME_ORDER = BIOME_ORDER;
-})(window.Mythos = window.Mythos || {});
+})(window.StratRealm = window.StratRealm || {});

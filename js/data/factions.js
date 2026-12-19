@@ -409,4 +409,4 @@
   M.data = M.data || {};
   M.data.FACTIONS = FACTIONS;
   M.data.FACTION_ORDER = FACTION_ORDER;
-})(window.Mythos = window.Mythos || {});
+})(window.StratRealm = window.StratRealm || {});

@@ -548,4 +548,4 @@
 
   M.data = M.data || {};
   M.data.SPELLS = SPELLS;
-})(window.Mythos = window.Mythos || {});
+})(window.StratRealm = window.StratRealm || {});

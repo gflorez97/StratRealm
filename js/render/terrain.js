@@ -510,4 +510,4 @@
   }
 
   M.terrain = { buildTerrain };
-})(window.Mythos = window.Mythos || {});
+})(window.StratRealm = window.StratRealm || {});

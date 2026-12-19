@@ -849,4 +849,4 @@
 
   M.data = M.data || {};
   M.data.UNITS = UNITS;
-})(window.Mythos = window.Mythos || {});
+})(window.StratRealm = window.StratRealm || {});

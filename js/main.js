@@ -428,6 +428,6 @@
   }
 
   window.addEventListener('DOMContentLoaded', () => {
-    window.mythosApp = new GameApp();
+    window.stratRealmApp = new GameApp();
   });
-})(window.Mythos = window.Mythos || {});
+})(window.StratRealm = window.StratRealm || {});

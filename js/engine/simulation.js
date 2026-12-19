@@ -1322,4 +1322,4 @@
   }
 
   M.BattleSimulation = BattleSimulation;
-})(window.Mythos = window.Mythos || {});
+})(window.StratRealm = window.StratRealm || {});
