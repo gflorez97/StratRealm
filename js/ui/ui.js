@@ -102,11 +102,45 @@
     aoeShot: 'SPLASH'
   };
 
+  const TIER_RANK = { common: 0, uncommon: 1, rare: 2, mythic: 3 };
+  const ROLE_RANK = { pike: 0, infantry: 1, ranged: 2, cavalry: 3, chariot: 4, flying: 5, mage: 6, titan: 7 };
+  const TIER_TINTS = {
+    common: '#6e5638',
+    uncommon: '#2b6d96',
+    rare: '#4c5be0',
+    mythic: '#d98a18'
+  };
+
   function getUnitTier(def) {
     if (def.role === 'titan' || def.cost >= 140) return { key: 'mythic', label: 'LEGEND', pips: '★' };
     if (def.cost >= 65 || def.role === 'mage') return { key: 'rare', label: 'RARE', pips: '◆◆◆' };
     if (def.cost >= 22) return { key: 'uncommon', label: 'UNCMN', pips: '◆◆' };
     return { key: 'common', label: 'CORE', pips: '◆' };
+  }
+
+  function compareUnitsLogically(ua, ub) {
+    const ta = TIER_RANK[getUnitTier(ua).key];
+    const tb = TIER_RANK[getUnitTier(ub).key];
+    if (ta !== tb) return ta - tb;
+    if (ua.cost !== ub.cost) return ua.cost - ub.cost;
+    const ra = ROLE_RANK[ua.role] !== undefined ? ROLE_RANK[ua.role] : 9;
+    const rb = ROLE_RANK[ub.role] !== undefined ? ROLE_RANK[ub.role] : 9;
+    if (ra !== rb) return ra - rb;
+    return ua.name.localeCompare(ub.name);
+  }
+
+  function sortUnitIdsLogically(unitIds) {
+    const U = M.data.UNITS;
+    return unitIds.slice().sort((a, b) => compareUnitsLogically(U[a], U[b]));
+  }
+
+  function sortSquadsLogically(squads) {
+    const U = M.data.UNITS;
+    return squads.slice().sort((a, b) => {
+      const cmp = compareUnitsLogically(U[a.unitId], U[b.unitId]);
+      if (cmp !== 0) return cmp;
+      return String(a.uid).localeCompare(String(b.uid));
+    });
   }
 
   function mixHex(hexA, hexB, t) {
@@ -140,14 +174,16 @@
     const horizon = Math.round(gh * (isWide ? 0.72 : 0.74));
     const seed = hashSeed(unitId);
 
-    const skyTop = mixHex(fac.colors.banner || fac.colors.primary, '#090b12', 0.62);
-    const skyMid = mixHex(fac.colors.primary, '#11131e', 0.45);
-    const skyLow = mixHex(fac.colors.secondary || fac.colors.glow, '#1b1d2b', 0.56);
-    const groundCol = mixHex(fac.colors.banner || fac.colors.primary, '#141216', 0.76);
-    const groundHi = mixHex(fac.colors.secondary || '#d4aa4a', '#242024', 0.55);
-    const mtnCol = mixHex(skyTop, '#07080d', 0.4);
+    const tier = getUnitTier(def);
+    const tierTint = TIER_TINTS[tier.key] || '#3a342a';
+    const skyTop = mixHex(mixHex(fac.colors.banner || fac.colors.primary, '#090b12', 0.58), tierTint, 0.22);
+    const skyMid = mixHex(mixHex(fac.colors.primary, '#11131e', 0.42), tierTint, 0.20);
+    const skyLow = mixHex(mixHex(fac.colors.secondary || fac.colors.glow, '#1b1d2b', 0.52), tierTint, 0.16);
+    const groundCol = mixHex(mixHex(fac.colors.banner || fac.colors.primary, '#141216', 0.72), tierTint, 0.20);
+    const groundHi = mixHex(fac.colors.secondary || '#d4aa4a', '#242024', 0.5);
+    const mtnCol = mixHex(skyTop, '#07080d', 0.42);
     const glowCol = fac.colors.glow || fac.colors.secondary || '#ffe074';
-    const isMythic = getUnitTier(def).key === 'mythic';
+    const isMythic = tier.key === 'mythic';
 
     // Sky color bands
     for (let y = 0; y < horizon; y++) {
@@ -461,7 +497,7 @@
       const C = M.const;
       const factionId = side === 0 ? app.config.leftFaction : app.config.rightFaction;
       const fac = D.FACTIONS[factionId];
-      const squads = app.config.squads.filter(s => s.side === side);
+      const squads = sortSquadsLogically(app.config.squads.filter(s => s.side === side));
 
       let totalUnits = 0;
       let totalCost = 0;
@@ -679,7 +715,8 @@
         squadCountsByUnit[s.unitId] = (squadCountsByUnit[s.unitId] || 0) + 1;
       }
 
-      const cardsHtml = fac.unitIds.map(uid => {
+      const orderedUnitIds = sortUnitIdsLogically(fac.unitIds);
+      const cardsHtml = orderedUnitIds.map(uid => {
         const u = D.UNITS[uid];
         const tier = getUnitTier(u);
         const draftQty = Math.max(1, Math.round((budget * 0.10) / u.cost));
@@ -866,6 +903,7 @@
       }
       const def = u.def;
       const fac = M.data.FACTIONS[def.faction];
+      const tier = getUnitTier(def);
       const hpPct = Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100));
       const morPct = Math.max(0, Math.min(100, (u.morale / u.maxMorale) * 100));
       const resChips = [];
@@ -880,14 +918,14 @@
       const traitChips = (def.traits || []).map(t => '<span class="tag-pill">' + formatTrait(t) + '</span>').join('');
 
       const following = this.app.cam.followUnitId === u.id;
-      box.classList.remove('hidden');
+      box.className = 'hud-panel inspector-card tier-' + tier.key;
       box.innerHTML =
         '<div class="ins-head">' +
           '<div class="ins-head-left">' +
             '<canvas id="ins-portrait-cv" class="ins-portrait" width="96" height="96"></canvas>' +
             '<div>' +
-              '<div class="ins-name">' + def.name + (u.alive ? '' : ' (Fallen)') + '</div>' +
-              '<div class="ins-sub" style="color:' + fac.colors.glow + '">' + fac.shortName + ' · ' + def.role.toUpperCase() + (u.routing ? ' · ROUTING!' : '') + '</div>' +
+              '<div class="ins-name"><span class="rarity-pip">' + tier.pips[0] + '</span> ' + def.name + (u.alive ? '' : ' (Fallen)') + '</div>' +
+              '<div class="ins-sub">' + fac.shortName + ' · ' + tier.label + ' · ' + def.role.toUpperCase() + (u.routing ? ' · ROUTING!' : '') + '</div>' +
             '</div>' +
           '</div>' +
           '<button class="btn-danger-icon" id="ins-close">✕</button>' +
@@ -920,18 +958,10 @@
           '<button class="btn btn-xs ' + (following ? 'btn-gold' : 'btn-dark') + '" id="ins-follow" style="flex:1">' + (following ? 'Following Cam' : '🎥 Follow Unit') + '</button>' +
         '</div>';
 
-      // Draw crisp miniature sprite portrait into inspector canvas
+      // Draw crisp dithered retro pixel card portrait in inspector
       const pcv = box.querySelector('#ins-portrait-cv');
       if (pcv) {
-        const pctx = pcv.getContext('2d');
-        pctx.imageSmoothingEnabled = false;
-        pctx.clearRect(0, 0, 96, 96);
-        const sp = M.sprites.getSprite(u.unitId, 0, 1);
-        const pad = 6;
-        const scale = Math.min((96 - pad * 2) / sp.canvas.width, (96 - pad * 2) / sp.canvas.height);
-        const dw = Math.round(sp.canvas.width * scale);
-        const dh = Math.round(sp.canvas.height * scale);
-        pctx.drawImage(sp.canvas, Math.round((96 - dw) * 0.5), Math.round((96 - dh) * 0.5), dw, dh);
+        paintCardArt(pcv, u.unitId, fac, def, 0, u.side === 0 ? 1 : -1, false);
       }
 
       box.querySelector('#ins-close').addEventListener('click', () => {
@@ -972,7 +1002,7 @@
         const lost = Math.max(0, s.startCount - s.alive - s.routed);
         return (
           '<div class="vic-box" style="border-top:3px solid ' + f.colors.secondary + '">' +
-            '<strong style="color:' + f.colors.glow + ';font-size:14px">' + f.name + '</strong><br/>' +
+            '<strong style="color:' + f.colors.glow + ';font-family:var(--font-pixel);font-size:10.5px">' + f.name + '</strong><br/>' +
             'Survivors: <strong>' + M.utils.formatNum(s.alive) + '</strong> / ' + M.utils.formatNum(s.startCount) + '<br/>' +
             'Own Fallen: ' + M.utils.formatNum(lost) + '<br/>' +
             'Own Fled / Routed: ' + M.utils.formatNum(s.routed) + '<br/>' +

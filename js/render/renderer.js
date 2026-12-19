@@ -403,16 +403,21 @@
           ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(ax, ay); ctx.stroke();
         }
 
-        // Compact label pill (only full label on selected squad so formations shine cleanly!)
+        // Crisp pixel label box (full label on selected squad so formations stay clean!)
         const label = isSel ? (def.name + ' ×' + sq.targetCount) : ('×' + sq.targetCount);
-        ctx.font = isSel ? 'bold 13px system-ui, sans-serif' : 'bold 11px system-ui, sans-serif';
-        const tw = ctx.measureText(label).width + (isSel ? 14 : 10);
-        ctx.fillStyle = isSel ? 'rgba(30,24,14,0.94)' : 'rgba(14,16,22,0.72)';
-        ctx.beginPath(); ctx.roundRect(-tw * 0.5, isSel ? -48 : -39, tw, isSel ? 20 : 16, 5); ctx.fill();
+        ctx.font = isSel ? 'bold 10px Silkscreen, "Courier New", monospace' : 'bold 8.5px Silkscreen, "Courier New", monospace';
+        const tw = Math.ceil(ctx.measureText(label).width + (isSel ? 12 : 8));
+        const th = isSel ? 18 : 14;
+        const ty = isSel ? -48 : -39;
+        ctx.fillStyle = isSel ? 'rgba(30,24,14,0.95)' : 'rgba(14,16,22,0.82)';
+        ctx.fillRect(-tw * 0.5, ty, tw, th);
+        ctx.strokeStyle = isSel ? '#ffe282' : 'rgba(214,174,88,0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-tw * 0.5, ty, tw, th);
         ctx.fillStyle = isSel ? '#ffe282' : '#f1ede3';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(label, 0, isSel ? -38 : -31);
+        ctx.fillText(label, 0, ty + th * 0.5 + 0.5);
         ctx.restore();
       }
       ctx.restore();
@@ -431,12 +436,10 @@
         ctx.fillStyle = fac.colors.primary;
         ctx.strokeStyle = fac.colors.secondary;
         ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.roundRect(-9, -12, 18, 13, 2);
-        ctx.fill();
-        ctx.stroke();
+        ctx.fillRect(-10, -12, 20, 13);
+        ctx.strokeRect(-10, -12, 20, 13);
         ctx.fillStyle = fac.colors.trim || '#fff';
-        ctx.font = 'bold 9px system-ui, sans-serif';
+        ctx.font = 'bold 8px Silkscreen, "Courier New", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(sq.aliveCount, 0, -5);
