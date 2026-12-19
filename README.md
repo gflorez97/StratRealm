@@ -2,6 +2,10 @@
 
 A zero-build, browser-based autonomous **Fantasy × Sci-Fi × Cosmic Horror** battle simulator inspired by *Dominions*, featuring **handcrafted pixel-art sprites**, **11 iconic realms (`66` units)**, **8 battle environments** (including *Neon Megacity* & *Steel Orbital Deck*), **regenerating energy shields**, and **equal gold-budget army balancing**.
 
+## Play Online
+
+Play directly in your browser on **GitHub Pages**: [https://gflorez97.github.io/StratRealm/](https://gflorez97.github.io/StratRealm/)
+
 ## Play Locally
 
 - **Windows one-click**: Double-click `play.bat` (starts a local server at `http://localhost:8080` using Python and opens your browser).
