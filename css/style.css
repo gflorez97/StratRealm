@@ -466,46 +466,58 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
 .squad-list::-webkit-scrollbar-thumb:hover { background: #c59b3c; }
 
 /* ---- Classic Retro Pixel-Art Squad Cards (in Drawer) ---- */
-/* Rarity Tier Frame & Distinct Card Backgrounds (shared by .squad-card, .tcg-card & #unit-inspector) */
-.tier-common {
-  --card-frame: #9e815c;
-  --card-hi: #e2c59a;
-  --card-lo: #3e3021;
-  --card-accent: #e8cfa4;
-  --card-head-bg: #3b2e21;
-  --card-body-bg: #271f17;
-  --card-body-grad: linear-gradient(180deg, #2d241b 0%, #1d1711 100%);
-  --card-lore-bg: #17120d;
+/* Rarity Tier Frame & High-Contrast Card Backgrounds (higher specificity so .squad-card/.tcg-card/.inspector-card never override!) */
+.tier-common,
+.squad-card.tier-common,
+.tcg-card.tier-common,
+.inspector-card.tier-common {
+  --card-frame: #9da4b0;
+  --card-hi: #e4e8ef;
+  --card-lo: #2e3138;
+  --card-accent: #e0e5ee;
+  --card-head-bg: #4b4f59;
+  --card-body-bg: #363940;
+  --card-body-grad: linear-gradient(180deg, #3e414a 0%, #24262c 100%);
+  --card-lore-bg: #1b1d22;
 }
-.tier-uncommon {
-  --card-frame: #5d9ac7;
-  --card-hi: #c4e6ff;
-  --card-lo: #1d3c54;
-  --card-accent: #9ed8ff;
-  --card-head-bg: #1a3d57;
-  --card-body-bg: #122839;
-  --card-body-grad: linear-gradient(180deg, #163348 0%, #0d1d2b 100%);
-  --card-lore-bg: #0b1622;
+.tier-uncommon,
+.squad-card.tier-uncommon,
+.tcg-card.tier-uncommon,
+.inspector-card.tier-uncommon {
+  --card-frame: #36cf7e;
+  --card-hi: #b5ffd6;
+  --card-lo: #0b3f24;
+  --card-accent: #7effb4;
+  --card-head-bg: #165e3b;
+  --card-body-bg: #11472c;
+  --card-body-grad: linear-gradient(180deg, #165937 0%, #0a2b1a 100%);
+  --card-lore-bg: #071e12;
 }
-.tier-rare {
-  --card-frame: #6a80f5;
-  --card-hi: #cad6ff;
-  --card-lo: #1c2266;
-  --card-accent: #9eb4ff;
-  --card-head-bg: #2c257a;
-  --card-body-bg: #1d1852;
-  --card-body-grad: linear-gradient(180deg, #231d63 0%, #13103b 100%);
-  --card-lore-bg: #100c30;
+.tier-rare,
+.squad-card.tier-rare,
+.tcg-card.tier-rare,
+.inspector-card.tier-rare {
+  --card-frame: #589aff;
+  --card-hi: #cfe2ff;
+  --card-lo: #0d2666;
+  --card-accent: #9cc6ff;
+  --card-head-bg: #1b44a8;
+  --card-body-bg: #143280;
+  --card-body-grad: linear-gradient(180deg, #183d99 0%, #0b1c4d 100%);
+  --card-lore-bg: #081336;
 }
-.tier-mythic {
-  --card-frame: #f0ab26;
-  --card-hi: #fff2a6;
-  --card-lo: #6b3608;
-  --card-accent: #ffe885;
-  --card-head-bg: #5e2f0c;
-  --card-body-bg: #361b09;
-  --card-body-grad: linear-gradient(180deg, #42210b 0%, #241106 100%);
-  --card-lore-bg: #1c0e05;
+.tier-mythic,
+.squad-card.tier-mythic,
+.tcg-card.tier-mythic,
+.inspector-card.tier-mythic {
+  --card-frame: #ffc929;
+  --card-hi: #fff6b3;
+  --card-lo: #6b3800;
+  --card-accent: #ffeb80;
+  --card-head-bg: #8c4c06;
+  --card-body-bg: #613204;
+  --card-body-grad: linear-gradient(180deg, #753e06 0%, #381904 100%);
+  --card-lore-bg: #261103;
 }
 
 .squad-card {
@@ -1140,10 +1152,11 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
   right: 4px;
   font-family: var(--font-pixel-title);
   font-size: 7px;
-  padding: 2px 5px;
-  background: rgba(9, 10, 16, 0.88);
+  padding: 3px 5px 2px;
+  background: var(--card-head-bg);
   border: 1px solid var(--card-hi);
   color: var(--card-accent);
+  text-shadow: 1px 1px 0 #000;
   letter-spacing: 0.04em;
 }
 

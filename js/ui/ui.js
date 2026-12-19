@@ -109,17 +109,17 @@
   const TIER_RANK = { common: 0, uncommon: 1, rare: 2, mythic: 3 };
   const ROLE_RANK = { pike: 0, infantry: 1, ranged: 2, cavalry: 3, chariot: 4, flying: 5, mage: 6, titan: 7 };
   const TIER_TINTS = {
-    common: '#6e5638',
-    uncommon: '#2b6d96',
-    rare: '#4c5be0',
-    mythic: '#d98a18'
+    common: '#6d727c',
+    uncommon: '#22a360',
+    rare: '#2e6ef0',
+    mythic: '#eba014'
   };
 
   function getUnitTier(def) {
-    if (def.role === 'titan' || def.cost >= 140) return { key: 'mythic', label: 'LEGEND', pips: '★' };
+    if (def.role === 'titan' || def.cost >= 140) return { key: 'mythic', label: 'LEGENDARY', pips: '★' };
     if (def.cost >= 65 || def.role === 'mage') return { key: 'rare', label: 'RARE', pips: '◆◆◆' };
-    if (def.cost >= 22) return { key: 'uncommon', label: 'UNCMN', pips: '◆◆' };
-    return { key: 'common', label: 'CORE', pips: '◆' };
+    if (def.cost >= 22) return { key: 'uncommon', label: 'UNCOMMON', pips: '◆◆' };
+    return { key: 'common', label: 'COMMON', pips: '◆' };
   }
 
   function compareUnitsLogically(ua, ub) {
