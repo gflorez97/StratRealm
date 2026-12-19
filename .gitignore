@@ -1,0 +1,13 @@
+# OS & Editor noise
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log
+
+# Editor folders
+.vscode/
+.idea/
+
+# Future build/tooling artifacts (none required right now)
+node_modules/
+dist/

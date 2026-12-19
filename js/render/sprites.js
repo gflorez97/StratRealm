@@ -1,0 +1,895 @@
+/* ============================================================
+   PANTHEON: Clash of Realms — Handcrafted Pixel-Art Sprite Engine
+   Renders crisp, outlined, multi-tone pixel-art miniatures for
+   all 36 units across 6 civilizations with 2 animated poses
+   and left/right mirrors. Zero external image dependencies!
+   ============================================================ */
+(function (M) {
+  'use strict';
+
+  const { clamp, hexToRgb, rgba } = M.utils;
+  const cache = new Map();
+  const glowCache = new Map();
+  let shadowCanvas = null;
+
+  /* ---- Color helpers returning packed RGBA uint32 (ABGR little-endian) ---- */
+  function rgbStr(r, g, b, a) {
+    return [clamp(r | 0, 0, 255), clamp(g | 0, 0, 255), clamp(b | 0, 0, 255), a === undefined ? 255 : clamp(a | 0, 0, 255)];
+  }
+  function parseCol(hex, mult, a) {
+    if (Array.isArray(hex)) return hex;
+    const c = hexToRgb(hex);
+    const m = mult === undefined ? 1 : mult;
+    return rgbStr(c.r * m, c.g * m, c.b * m, a);
+  }
+  function ramp(hex) {
+    return {
+      hi: parseCol(hex, 1.32),
+      mid: parseCol(hex, 1.0),
+      lo: parseCol(hex, 0.72),
+      dk: parseCol(hex, 0.44)
+    };
+  }
+  function mixCol(hexA, hexB, t) {
+    const a = hexToRgb(hexA), b = hexToRgb(hexB);
+    return rgbStr(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t);
+  }
+
+  /* ---- Fast Integer Pixel Buffer ---- */
+  class PixelBuf {
+    constructor(w, h) {
+      this.w = w;
+      this.h = h;
+      this.data = new Uint8ClampedArray(w * h * 4);
+    }
+
+    px(x, y, col) {
+      const ix = x | 0, iy = y | 0;
+      if (ix < 0 || ix >= this.w || iy < 0 || iy >= this.h || !col) return;
+      const i = (iy * this.w + ix) * 4;
+      const a = col[3];
+      if (a >= 250) {
+        this.data[i] = col[0];
+        this.data[i + 1] = col[1];
+        this.data[i + 2] = col[2];
+        this.data[i + 3] = 255;
+      } else if (a > 0) {
+        const t = a / 255;
+        this.data[i] = (col[0] * t + this.data[i] * (1 - t)) | 0;
+        this.data[i + 1] = (col[1] * t + this.data[i + 1] * (1 - t)) | 0;
+        this.data[i + 2] = (col[2] * t + this.data[i + 2] * (1 - t)) | 0;
+        this.data[i + 3] = Math.min(255, this.data[i + 3] + a);
+      }
+    }
+
+    getA(x, y) {
+      if (x < 0 || x >= this.w || y < 0 || y >= this.h) return 0;
+      return this.data[(y * this.w + x) * 4 + 3];
+    }
+
+    rect(x, y, w, h, col) {
+      for (let py = y | 0; py < (y + h) | 0; py++) {
+        for (let px = x | 0; px < (x + w) | 0; px++) this.px(px, py, col);
+      }
+    }
+
+    shadedBox(x, y, w, h, r) {
+      for (let py = 0; py < h; py++) {
+        for (let px = 0; px < w; px++) {
+          const edge = (px === 0 || py === 0) ? r.hi : (px === w - 1 || py === h - 1) ? r.lo : r.mid;
+          this.px(x + px, y + py, edge);
+        }
+      }
+    }
+
+    disc(cx, cy, radius, col, hiCol) {
+      const r2 = radius * radius;
+      for (let dy = -Math.ceil(radius); dy <= Math.ceil(radius); dy++) {
+        for (let dx = -Math.ceil(radius); dx <= Math.ceil(radius); dx++) {
+          if (dx * dx + dy * dy <= r2 + 0.1) {
+            const isHi = hiCol && dx + dy < -radius * 0.45;
+            this.px(Math.round(cx + dx), Math.round(cy + dy), isHi ? hiCol : col);
+          }
+        }
+      }
+    }
+
+    ellipse(cx, cy, rx, ry, col, hiCol, loCol) {
+      const irx = Math.ceil(rx), iry = Math.ceil(ry);
+      for (let dy = -iry; dy <= iry; dy++) {
+        for (let dx = -irx; dx <= irx; dx++) {
+          const v = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry);
+          if (v <= 1.0) {
+            let c = col;
+            if (hiCol && dx / rx + dy / ry < -0.55) c = hiCol;
+            else if (loCol && dx / rx + dy / ry > 0.55) c = loCol;
+            this.px(Math.round(cx + dx), Math.round(cy + dy), c);
+          }
+        }
+      }
+    }
+
+    line(x0, y0, x1, y1, col, thick) {
+      let ix0 = Math.round(x0), iy0 = Math.round(y0);
+      const ix1 = Math.round(x1), iy1 = Math.round(y1);
+      const dx = Math.abs(ix1 - ix0), dy = Math.abs(iy1 - iy0);
+      const sx = ix0 < ix1 ? 1 : -1, sy = iy0 < iy1 ? 1 : -1;
+      let err = dx - dy;
+      const t = thick || 1;
+      while (true) {
+        if (t <= 1) this.px(ix0, iy0, col);
+        else this.rect(ix0, iy0, t, t, col);
+        if (ix0 === ix1 && iy0 === iy1) break;
+        const e2 = 2 * err;
+        if (e2 > -dy) { err -= dy; ix0 += sx; }
+        if (e2 < dx) { err += dx; iy0 += sy; }
+      }
+    }
+
+    /** Scanline-fill integer polygon for crisp wings, capes, horns & tails */
+    poly(pts, col, hiCol, loCol) {
+      let minY = this.h, maxY = 0;
+      for (let i = 0; i < pts.length; i++) {
+        if (pts[i][1] < minY) minY = Math.floor(pts[i][1]);
+        if (pts[i][1] > maxY) maxY = Math.ceil(pts[i][1]);
+      }
+      minY = Math.max(0, minY);
+      maxY = Math.min(this.h - 1, maxY);
+      const span = Math.max(1, maxY - minY);
+      for (let y = minY; y <= maxY; y++) {
+        const nodes = [];
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+          const yi = pts[i][1], yj = pts[j][1];
+          const xi = pts[i][0], xj = pts[j][0];
+          if ((yi <= y && yj > y) || (yj <= y && yi > y)) {
+            nodes.push(xi + ((y - yi) / (yj - yi)) * (xj - xi));
+          }
+        }
+        nodes.sort((a, b) => a - b);
+        for (let k = 0; k < nodes.length; k += 2) {
+          if (nodes[k + 1] === undefined) break;
+          const xStart = Math.max(0, Math.floor(nodes[k]));
+          const xEnd = Math.min(this.w - 1, Math.ceil(nodes[k + 1]));
+          for (let x = xStart; x <= xEnd; x++) {
+            const relY = (y - minY) / span;
+            let c = col;
+            if (hiCol && relY < 0.28) c = hiCol;
+            else if (loCol && relY > 0.72) c = loCol;
+            this.px(x, y, c);
+          }
+        }
+      }
+    }
+
+    /** Classic selective 1px dark pixel outline around exterior silhouette! */
+    outline(col) {
+      const oc = col || [18, 14, 18, 255];
+      const w = this.w, h = this.h;
+      const copy = new Uint8ClampedArray(this.data);
+      const isOpaque = (x, y) => {
+        if (x < 0 || x >= w || y < 0 || y >= h) return false;
+        return copy[(y * w + x) * 4 + 3] >= 180;
+      };
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const idx = (y * w + x) * 4;
+          if (copy[idx + 3] >= 180) continue;
+          if (isOpaque(x - 1, y) || isOpaque(x + 1, y) || isOpaque(x, y - 1) || isOpaque(x, y + 1)) {
+            this.data[idx] = oc[0];
+            this.data[idx + 1] = oc[1];
+            this.data[idx + 2] = oc[2];
+            this.data[idx + 3] = 255;
+          }
+        }
+      }
+    }
+
+    toCanvas(facing) {
+      const c = document.createElement('canvas');
+      c.width = this.w;
+      c.height = this.h;
+      const ctx = c.getContext('2d');
+      const img = new ImageData(new Uint8ClampedArray(this.data), this.w, this.h);
+      if (facing >= 0) {
+        ctx.putImageData(img, 0, 0);
+      } else {
+        const tmp = document.createElement('canvas');
+        tmp.width = this.w; tmp.height = this.h;
+        tmp.getContext('2d').putImageData(img, 0, 0);
+        ctx.translate(this.w, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(tmp, 0, 0);
+      }
+      return c;
+    }
+  }
+
+  /* ---- Shared Pixel Material Ramps ---- */
+  const WOOD = ramp('#7c522c');
+  const DARK_WOOD = ramp('#4d321b');
+  const BONE = ramp('#e6dcc3');
+  const GOLD = ramp('#ebb944');
+  const BRONZE = ramp('#cf9844');
+  const STEEL = ramp('#b8c4d4');
+  const OBSIDIAN = ramp('#3b3036');
+  const FUR = ramp('#7d634d');
+  const BARK = ramp('#63462c');
+  const WHITE = parseCol('#fffdf5');
+  const EYE_DARK = parseCol('#171214');
+
+  function drawAngelWingPx(pb, ox, oy, flap, isGold, size) {
+    const sc = size || 1;
+    const tipY = oy - (flap ? 9 : 13) * sc;
+    const spread = 13 * sc;
+    const body = parseCol('#f5f0e1');
+    const hi = parseCol('#fffdf6');
+    const lo = isGold ? GOLD.mid : parseCol('#c7d2df');
+    const tip = isGold ? GOLD.hi : parseCol('#e8d5a3');
+
+    pb.poly([
+      [ox, oy],
+      [ox - 4 * sc, tipY + 1 * sc],
+      [ox - spread, tipY + 3 * sc],
+      [ox - spread + 2 * sc, oy - 3 * sc],
+      [ox - spread + 4 * sc, oy + 1 * sc],
+      [ox - 5 * sc, oy + 3 * sc],
+      [ox, oy + 2 * sc]
+    ], body, hi, lo);
+    // crisp feather notches
+    pb.line(ox - 3 * sc, tipY + 4 * sc, ox - spread + 2 * sc, tipY + 5 * sc, lo);
+    pb.line(ox - 3 * sc, oy - 2 * sc, ox - spread + 4 * sc, oy - 1 * sc, lo);
+    pb.px(Math.round(ox - spread + 1 * sc), Math.round(tipY + 3 * sc), tip);
+    pb.px(Math.round(ox - spread + 3 * sc), Math.round(oy - 3 * sc), tip);
+  }
+
+  function drawBatWingPx(pb, ox, oy, memHex, veinHex, flap, sc) {
+    const mem = ramp(memHex);
+    const vein = parseCol(veinHex);
+    const up = flap ? 4 * sc : 0;
+    const pts = [
+      [ox, oy],
+      [ox - 5 * sc, oy - 13 * sc + up],
+      [ox - 16 * sc, oy - 9 * sc + up],
+      [ox - 14 * sc, oy - 2 * sc + up * 0.5],
+      [ox - 11 * sc, oy + 3 * sc],
+      [ox - 6 * sc, oy + 1 * sc],
+      [ox - 2 * sc, oy + 4 * sc]
+    ];
+    pb.poly(pts, mem.mid, mem.hi, mem.dk);
+    pb.line(ox, oy, ox - 5 * sc, oy - 13 * sc + up, vein);
+    pb.line(ox - 5 * sc, oy - 13 * sc + up, ox - 16 * sc, oy - 9 * sc + up, vein);
+    pb.line(ox - 5 * sc, oy - 12 * sc + up, ox - 11 * sc, oy + 2 * sc, mem.dk);
+  }
+
+  function drawWeaponPx(pb, wType, cx, cy, pose, P, S, G, st) {
+    const push = pose ? 2 : 0;
+    if (wType === 'spear' || wType === 'pike' || wType === 'lance' || wType === 'javelin') {
+      const len = wType === 'pike' ? 14 : wType === 'lance' ? 13 : 11;
+      pb.line(cx - 5 + push, cy + 4, cx + len + push, cy - 8 + (pose ? 2 : 0), WOOD.mid);
+      const tx = cx + len + push, ty = cy - 8 + (pose ? 2 : 0);
+      const head = wType === 'lance' ? GOLD.hi : STEEL.hi;
+      pb.px(tx, ty, head); pb.px(tx + 1, ty - 1, WHITE); pb.px(tx, ty - 1, STEEL.mid);
+    } else if (wType === 'sun_halberd') {
+      pb.line(cx - 4 + push, cy + 5, cx + 10 + push, cy - 9, WOOD.hi);
+      pb.rect(cx + 8 + push, cy - 11, 4, 4, GOLD.hi);
+      pb.px(cx + 11 + push, cy - 11, WHITE);
+      pb.px(cx + 10 + push, cy - 7, GOLD.lo);
+    } else if (wType === 'gladius' || wType === 'flame_sword' || wType === 'hell_blade') {
+      const isFire = wType === 'flame_sword' || wType === 'hell_blade';
+      const blade = isFire ? parseCol(G || '#ff8224') : STEEL.hi;
+      const tip = isFire ? parseCol('#fff2a6') : WHITE;
+      pb.line(cx + push, cy + 1, cx + (wType === 'hell_blade' ? 10 : 7) + push, cy - (pose ? 2 : 7), blade, isFire ? 2 : 1);
+      pb.px(cx + (wType === 'hell_blade' ? 10 : 7) + push, cy - (pose ? 2 : 7), tip);
+      pb.rect(cx - 1 + push, cy, 4, 2, GOLD.mid);
+    } else if (wType === 'khopesh') {
+      pb.line(cx + push, cy + 1, cx + 5 + push, cy - 4, GOLD.mid);
+      pb.line(cx + 5 + push, cy - 4, cx + 7 + push, cy - 2, GOLD.hi);
+      pb.px(cx + 7 + push, cy - 3, WHITE);
+    } else if (wType === 'axe' || wType === 'dual_axe') {
+      pb.line(cx + push, cy + 2, cx + 6 + push, cy - 6 + (pose ? 3 : 0), WOOD.mid);
+      pb.rect(cx + 5 + push, cy - 7 + (pose ? 3 : 0), 3, 4, STEEL.hi);
+      pb.px(cx + 7 + push, cy - 7 + (pose ? 3 : 0), WHITE);
+      if (wType === 'dual_axe') {
+        pb.line(cx - 4, cy + 1, cx - 8, cy - 5 + (pose ? 2 : 0), WOOD.mid);
+        pb.rect(cx - 10, cy - 6 + (pose ? 2 : 0), 3, 4, STEEL.mid);
+      }
+    } else if (wType === 'dual_blade') {
+      pb.line(cx + push, cy, cx + 7 + push, cy - 5 + (pose ? 2 : 0), STEEL.hi);
+      pb.px(cx + 7 + push, cy - 5 + (pose ? 2 : 0), G ? parseCol(G) : WHITE);
+      pb.line(cx - 5, cy + 1, cx - 9, cy - 4, STEEL.mid);
+    } else if (wType === 'longbow' || wType === 'bow') {
+      const top = wType === 'longbow' ? -7 : -5;
+      const bot = wType === 'longbow' ? 6 : 4;
+      pb.line(cx + 2, cy + top, cx + 5, cy, WOOD.hi);
+      pb.line(cx + 5, cy, cx + 2, cy + bot, WOOD.mid);
+      pb.line(cx + 2, cy + top, cx + 2, cy + bot, parseCol('#ded5be'));
+      if (pose) pb.line(cx + 2, cy, cx + 8, cy, G ? parseCol(G) : WHITE);
+    } else if (wType && wType.indexOf('staff') !== -1) {
+      pb.line(cx + 1, cy + 6, cx + 2, cy - 9, WOOD.mid);
+      const gem = parseCol(G || '#ffd966');
+      pb.disc(cx + 2, cy - 10, pose ? 2.4 : 1.9, gem, WHITE);
+    }
+  }
+
+  function drawShieldPx(pb, type, cx, cy, P, S) {
+    if (!type || type === 'none') return;
+    if (type === 'tower') {
+      pb.rect(cx - 3, cy - 5, 6, 10, P.mid);
+      pb.rect(cx - 3, cy - 5, 6, 1, S.hi);
+      pb.rect(cx - 3, cy + 4, 6, 1, S.lo);
+      pb.rect(cx - 3, cy - 5, 1, 10, S.mid);
+      pb.rect(cx + 2, cy - 5, 1, 10, S.lo);
+      pb.rect(cx - 1, cy - 1, 2, 2, GOLD.hi);
+    } else if (type === 'round' || type === 'buckler') {
+      const r = type === 'buckler' ? 2.8 : 4.2;
+      pb.disc(cx, cy, r, P.mid, P.hi);
+      pb.disc(cx, cy, r - 1.2, S.mid, S.hi);
+      pb.disc(cx, cy, r - 2.1, P.mid, P.hi);
+      pb.px(cx, cy, GOLD.hi);
+    } else if (type === 'kite' || type === 'leaf') {
+      pb.poly([[cx - 3, cy - 4], [cx + 3, cy - 4], [cx + 3, cy + 1], [cx, cy + 5], [cx - 3, cy + 1]], P.mid, P.hi, P.lo);
+      pb.line(cx, cy - 3, cx, cy + 3, S.hi);
+      pb.px(cx, cy - 1, WHITE);
+    }
+  }
+
+  /* ---- 1. Humanoid / Skeleton / Angel / Dragonkin / Mage (26×26 grid) ---- */
+  function paintHumanoid(def, fCol, pose) {
+    const v = def.visual || {};
+    const pb = new PixelBuf(28, 28);
+    const cx = 14, baseY = 25;
+    const P = ramp(fCol.primary);
+    const S = ramp(fCol.secondary);
+    const sk = ramp(fCol.skin || '#d9b593');
+    const G = v.glow || fCol.glow;
+    const isSkel = v.body === 'skeleton';
+    const isRobe = v.armorStyle === 'robe';
+    const isBronze = v.armorStyle === 'bronze_plate';
+    const isMarble = v.armorStyle === 'marble';
+    const isObs = v.armorStyle === 'obsidian';
+    const isFur = v.armorStyle === 'fur';
+    const isLeaf = v.armorStyle === 'leaf';
+
+    // Wings behind (Angels, Valkyries, Dawn Lancers, Choir Hierophants!)
+    if (v.wings === 'angel') {
+      drawAngelWingPx(pb, cx - 2, 13, pose === 1, def.faction === 'angels', 1.0);
+    }
+
+    // Flowing Cape
+    if (v.cape) {
+      pb.poly([[cx - 2, 12], [cx - 7 - pose, 22], [cx - 2, 21], [cx + 1, 13]], P.lo, P.mid, P.dk);
+    }
+
+    // Weapon hand slightly behind or extended
+    drawWeaponPx(pb, v.weapon, cx + 4, 15, pose, P, S, G);
+
+    // Legs (with crisp stride frame!)
+    const stride = pose ? 2 : 0;
+    const legCol = isSkel ? BONE.lo : isObs ? OBSIDIAN.dk : isBronze ? BRONZE.dk : P.dk;
+    pb.rect(cx - 3 - stride, 19, 2, 5, legCol);
+    pb.rect(cx + 1 + stride, 19, 2, 5, legCol);
+    pb.px(cx - 3 - stride, 24, EYE_DARK);
+    pb.px(cx + 2 + stride, 24, EYE_DARK);
+
+    // Torso
+    if (isRobe) {
+      pb.poly([[cx - 4, 12], [cx + 4, 12], [cx + 6, 24], [cx - 6, 24]], P.mid, P.hi, P.lo);
+      pb.rect(cx - 1, 12, 2, 12, S.mid);
+      pb.px(cx, 13, S.hi);
+    } else if (isSkel) {
+      pb.rect(cx - 3, 12, 6, 6, BONE.mid);
+      pb.rect(cx - 2, 13, 4, 1, EYE_DARK);
+      pb.rect(cx - 2, 15, 4, 1, EYE_DARK);
+      pb.rect(cx - 3, 18, 6, 2, v.armorStyle === 'bronze' ? BRONZE.mid : P.mid);
+      if (v.armorStyle === 'bronze') {
+        pb.rect(cx - 4, 11, 8, 3, GOLD.mid);
+        pb.rect(cx - 3, 11, 5, 1, GOLD.hi);
+      }
+    } else {
+      const torsoR = isBronze ? BRONZE : isMarble ? ramp('#efe8d8') : isObs ? OBSIDIAN : isFur ? FUR : isLeaf ? ramp('#2d7d47') : STEEL;
+      pb.shadedBox(cx - 4, 11, 8, 8, torsoR);
+      // Faction tabard & belt
+      pb.rect(cx - 2, 12, 4, 7, P.mid);
+      pb.rect(cx - 4, 17, 8, 1, S.hi);
+      // Pauldrons (bold silhouette!)
+      pb.rect(cx - 5, 11, 2, 3, S.hi);
+      pb.rect(cx + 3, 11, 2, 3, S.mid);
+      if (isFur) pb.rect(cx - 5, 10, 10, 2, parseCol('#c7beb0'));
+    }
+
+    // Head
+    const hCol = isSkel ? BONE : isObs ? ramp('#8c2620') : isMarble ? sk : sk;
+    pb.ellipse(cx, 8.2, 3.2, 3.2, hCol.mid, hCol.hi, hCol.lo);
+    if (isSkel) {
+      pb.px(cx + 1, 8, EYE_DARK);
+      pb.px(cx + 2, 8, EYE_DARK);
+      if (G) pb.px(cx + 1, 8, parseCol(G));
+    } else if (isObs && G) {
+      pb.px(cx + 1, 8, parseCol(G));
+      pb.px(cx + 2, 8, parseCol('#ffe57a'));
+    } else {
+      pb.px(cx + 2, 8, EYE_DARK);
+    }
+
+    // Helms & Iconic Crowns / Crests / Halos
+    if (v.helm === 'crest' || v.helm === 'plume') {
+      // Iconic Hoplite Corinthian helmet + sweeping crimson/gold crest!
+      pb.rect(cx - 3, 5, 6, 3, BRONZE.hi);
+      pb.poly([[cx - 6, 4], [cx - 2, 1], [cx + 4, 2], [cx + 3, 5], [cx - 3, 5]], P.mid, P.hi, P.lo);
+      pb.px(cx, 1, S.hi);
+    } else if (v.helm === 'halo') {
+      pb.ellipse(cx, 4.2, 4.2, 1.4, GOLD.hi);
+      pb.ellipse(cx, 4.2, 2.2, 0.5, WHITE);
+    } else if (v.helm === 'sun_crown') {
+      pb.rect(cx - 3, 4, 6, 2, GOLD.mid);
+      pb.px(cx - 3, 2, GOLD.hi); pb.px(cx, 1, WHITE); pb.px(cx + 3, 2, GOLD.hi);
+    } else if (v.helm === 'hood') {
+      pb.poly([[cx - 4, 10], [cx - 3, 4], [cx + 3, 5], [cx + 4, 7], [cx - 1, 8]], P.mid, P.hi, P.lo);
+    } else if (v.helm === 'horned' || v.helm === 'horns_big') {
+      pb.rect(cx - 3, 5, 6, 2, STEEL.mid);
+      pb.line(cx - 2, 5, cx - 5, 2, BONE.hi);
+      pb.line(cx + 2, 5, cx + 5, 2, BONE.hi);
+    } else if (v.helm === 'horns_small') {
+      pb.px(cx - 2, 4, BONE.hi); pb.px(cx + 2, 4, BONE.hi);
+    } else if (v.helm === 'wolf') {
+      pb.rect(cx - 3, 4, 6, 3, parseCol('#787069'));
+      pb.px(cx - 2, 3, parseCol('#a69e96')); pb.px(cx + 2, 3, parseCol('#a69e96'));
+    } else if (v.helm === 'nemes') {
+      pb.poly([[cx - 5, 11], [cx - 3, 5], [cx + 3, 5], [cx + 5, 11]], GOLD.mid, GOLD.hi, GOLD.lo);
+      pb.rect(cx - 4, 7, 8, 1, P.mid);
+    } else if (v.helm === 'crown') {
+      pb.rect(cx - 3, 4, 6, 2, GOLD.mid);
+      pb.px(cx - 2, 2, parseCol(G || '#3bf0b4')); pb.px(cx, 2, GOLD.hi); pb.px(cx + 2, 2, parseCol(G || '#3bf0b4'));
+    } else if (v.helm === 'antler') {
+      pb.line(cx - 2, 5, cx - 6, 1, BONE.hi); pb.px(cx - 4, 1, BONE.hi);
+      pb.line(cx + 2, 5, cx + 6, 1, BONE.hi); pb.px(cx + 4, 1, BONE.hi);
+    } else if (v.helm === 'mitre') {
+      pb.poly([[cx - 3, 5], [cx, 1], [cx + 3, 5]], WHITE, WHITE, GOLD.mid);
+    } else if (v.helm === 'circlet') {
+      pb.rect(cx - 3, 5, 6, 1, S.hi); pb.px(cx + 1, 5, WHITE);
+    }
+
+    // Shield in front!
+    if (v.shield && v.shield !== 'none') {
+      drawShieldPx(pb, v.shield, cx + 4, 16, P, S);
+    }
+
+    pb.outline([18, 13, 16, 255]);
+    return { pb, anchorY: baseY };
+  }
+
+  /* ---- 2. Cavalry & Scythed Chariot (38×32 grid) ---- */
+  function paintCavalry(def, fCol, pose) {
+    const v = def.visual || {};
+    const pb = new PixelBuf(38, 32);
+    const P = ramp(fCol.primary);
+    const S = ramp(fCol.secondary);
+    const stride = pose ? 3 : 0;
+
+    if (v.body === 'chariot') {
+      // Undead Horse
+      const hc = BONE;
+      pb.line(22, 20, 20 - stride, 28, hc.lo);
+      pb.line(27, 20, 29 + stride, 28, hc.mid);
+      pb.ellipse(25, 19, 6, 3.2, hc.mid, hc.hi, hc.lo);
+      pb.poly([[28, 18], [32, 11], [35, 13], [31, 19]], hc.mid, hc.hi, hc.lo);
+      // Harness pole
+      pb.line(15, 20, 27, 19, GOLD.mid);
+      // Chariot Cab
+      pb.shadedBox(6, 15, 10, 9, GOLD);
+      pb.rect(7, 17, 8, 2, P.mid);
+      // Spiked bronze wheel
+      pb.disc(11, 24, 5.2, DARK_WOOD.mid, WOOD.hi);
+      pb.disc(11, 24, 2.2, GOLD.mid, GOLD.hi);
+      pb.line(11, 24, 18, 26, STEEL.hi);
+      // Charioteer torso & nemes
+      pb.rect(8, 9, 5, 7, BONE.mid);
+      pb.rect(8, 5, 5, 4, GOLD.hi);
+      pb.rect(8, 7, 5, 1, P.mid);
+      pb.line(11, 12, 22 + stride, 6, WOOD.hi);
+      pb.px(23 + stride, 5, parseCol('#3bf0b4'));
+    } else {
+      const mCol =
+        v.mount === 'wolf' ? ramp('#6e7f91') :
+        v.mount === 'stag' ? ramp('#9e7242') :
+        ramp('#7a5333');
+      // Four galloping legs
+      pb.line(11, 20, 8 - stride, 29, mCol.dk);
+      pb.line(15, 20, 14 + stride, 29, mCol.lo);
+      pb.line(23, 20, 21 - stride, 29, mCol.lo);
+      pb.line(26, 20, 30 + stride, 29, mCol.mid);
+      // Tail
+      pb.poly([[10, 17], [4, 20 - pose], [6, 22]], mCol.dk, mCol.lo, mCol.dk);
+      // Body & barding
+      pb.ellipse(19, 18, 9.5, 4.8, mCol.mid, mCol.hi, mCol.lo);
+      if (v.mount === 'horse_armored') {
+        pb.rect(12, 16, 14, 5, P.mid);
+        pb.rect(12, 20, 14, 1, S.hi);
+      }
+      // Neck & head
+      pb.poly([[24, 16], [28, 9], [33, 12], [29, 18]], mCol.mid, mCol.hi, mCol.lo);
+      if (v.mount === 'stag') {
+        pb.line(29, 9, 25, 2, BONE.hi);
+        pb.line(27, 6, 31, 2, BONE.hi);
+        pb.line(31, 4, 33, 2, BONE.hi);
+      } else if (v.mount === 'wolf') {
+        pb.px(31, 11, parseCol('#78e8ff'));
+        pb.px(33, 13, WHITE);
+      }
+      // Rider!
+      pb.poly([[15, 9], [10, 17], [15, 17]], P.lo, P.mid, P.dk);
+      pb.shadedBox(15, 8, 6, 7, v.mount === 'stag' ? ramp('#2d7d47') : v.mount === 'wolf' ? FUR : BRONZE);
+      pb.ellipse(18, 5, 2.8, 2.8, ramp('#e0c0a0').mid, ramp('#e0c0a0').hi);
+      if (v.helm === 'crest') pb.poly([[14, 3], [18, 0], [22, 2], [20, 4], [15, 4]], P.mid, P.hi);
+      if (v.helm === 'antler') { pb.line(17, 3, 15, 0, BONE.hi); pb.line(19, 3, 21, 0, BONE.hi); }
+      if (v.helm === 'horned') { pb.px(16, 2, BONE.hi); pb.px(20, 2, BONE.hi); }
+      // Lance / Spear!
+      pb.line(14, 13, 35, 9 + (pose ? 2 : 0), WOOD.hi);
+      pb.px(36, 9 + (pose ? 2 : 0), S.hi);
+      pb.px(37, 8 + (pose ? 2 : 0), WHITE);
+      drawShieldPx(pb, v.shield, 20, 13, P, S);
+    }
+
+    pb.outline([18, 13, 16, 255]);
+    return { pb, anchorY: 29 };
+  }
+
+  /* ---- 3. Wooden Siege Ballista (36×30 grid) ---- */
+  function paintBallista(fCol) {
+    const pb = new PixelBuf(36, 30);
+    const P = ramp(fCol.primary);
+    // Heavy frame rail
+    pb.shadedBox(8, 14, 21, 5, WOOD);
+    // Crossbow torsion arms
+    pb.line(25, 16, 20, 4, DARK_WOOD.mid, 2);
+    pb.line(25, 16, 20, 26, DARK_WOOD.mid, 2);
+    pb.rect(24, 12, 3, 8, BRONZE.mid);
+    // Taut bowstring
+    pb.line(21, 5, 10, 16, BONE.hi);
+    pb.line(21, 26, 10, 16, BONE.hi);
+    // Massive Iron-Tipped Siege Bolt!
+    pb.rect(10, 15, 20, 2, DARK_WOOD.hi);
+    pb.poly([[28, 13], [34, 16], [28, 19]], STEEL.hi, WHITE, STEEL.lo);
+    // Spoked Wheel
+    pb.disc(16, 22, 5.2, DARK_WOOD.mid, WOOD.hi);
+    pb.disc(16, 22, 3.0, BRONZE.mid, BRONZE.hi);
+    pb.disc(16, 22, 1.4, EYE_DARK);
+    // Bronze-crested Hoplite Engineer
+    pb.rect(3, 12, 6, 11, P.mid);
+    pb.rect(3, 12, 6, 2, BRONZE.hi);
+    pb.ellipse(6, 9, 2.8, 2.8, parseCol('#d9b28c'));
+    pb.poly([[2, 6], [6, 3], [9, 6], [4, 7]], P.mid, P.hi);
+
+    pb.outline([18, 13, 16, 255]);
+    return { pb, anchorY: 27 };
+  }
+
+  /* ---- 4. Elder Fire Dragon / Drake / Wyvern (56×48 / 42×36) ---- */
+  function paintDragon(def, pose) {
+    const v = def.visual || {};
+    const isElder = v.body === 'dragon';
+    const w = isElder ? 56 : 42;
+    const h = isElder ? 48 : 36;
+    const pb = new PixelBuf(w, h);
+    const sc = isElder ? 1.0 : 0.72;
+    const cx = w * 0.46, cy = h * 0.56;
+
+    const scaleHex = v.armorStyle === 'scales_dark' ? '#473236' : '#ab1e1a';
+    const wingMem = v.armorStyle === 'scales_dark' ? '#66281f' : '#7d1514';
+    const bellyHex = v.armorStyle === 'scales_dark' ? '#e07b2d' : '#ffa133';
+    const R = ramp(scaleHex);
+    const B = ramp(bellyHex);
+
+    // Massive Articulated Back Wing
+    drawBatWingPx(pb, cx - 2 * sc, cy - 4 * sc, wingMem, '#ff9224', pose === 1, sc * 1.48);
+
+    // Coiled Barbed Tail
+    pb.poly([
+      [cx - 8 * sc, cy + 4 * sc],
+      [cx - 22 * sc, cy + 12 * sc],
+      [cx - 25 * sc, cy + 3 * sc + pose * 2],
+      [cx - 19 * sc, cy + 6 * sc],
+      [cx - 8 * sc, cy - 2 * sc]
+    ], R.mid, R.hi, R.dk);
+    pb.px(Math.round(cx - 25 * sc), Math.round(cy + 2 * sc + pose * 2), GOLD.hi);
+
+    // Muscular Clawed Legs with dark curved talons (no bright white block!)
+    pb.rect(cx - 7 * sc, cy + 6 * sc, 5 * sc, 8 * sc, R.lo);
+    pb.rect(cx + 3 * sc, cy + 6 * sc, 5 * sc, 8 * sc, R.mid);
+    pb.px(Math.round(cx + 2 * sc), Math.round(cy + 14 * sc), R.dk);
+    pb.px(Math.round(cx + 4 * sc), Math.round(cy + 14 * sc), BRONZE.mid);
+    pb.px(Math.round(cx + 7 * sc), Math.round(cy + 14 * sc), BRONZE.hi);
+    pb.px(Math.round(cx - 7 * sc), Math.round(cy + 14 * sc), BRONZE.mid);
+    pb.px(Math.round(cx - 4 * sc), Math.round(cy + 14 * sc), BRONZE.hi);
+
+    // Barrel Chest + Glowing Molten Belly Plates + Subtle Scale Dither
+    pb.ellipse(cx, cy + 2 * sc, 11 * sc, 7.5 * sc, R.mid, R.hi, R.lo);
+    pb.ellipse(cx + 2 * sc, cy + 5 * sc, 8 * sc, 3.6 * sc, B.mid, B.hi, B.lo);
+    // ribbed belly plates
+    for (let k = -2; k <= 3; k++) {
+      pb.line(cx + (k * 2.2) * sc, cy + 3 * sc, cx + (k * 2.2 + 1) * sc, cy + 7.5 * sc, B.dk);
+    }
+    // dark scale texture specks along flank
+    pb.px(Math.round(cx - 5 * sc), Math.round(cy + 1 * sc), R.dk);
+    pb.px(Math.round(cx - 1 * sc), Math.round(cy + 0 * sc), R.dk);
+    pb.px(Math.round(cx + 4 * sc), Math.round(cy + 1 * sc), R.dk);
+    pb.px(Math.round(cx - 3 * sc), Math.round(cy + 3 * sc), R.hi);
+
+    // Dorsal Back Spikes
+    for (let i = -2; i <= 2; i++) {
+      const sx = cx + i * 4 * sc;
+      pb.poly([[sx - 1.5, cy - 4 * sc], [sx, cy - 9 * sc], [sx + 1.5, cy - 4 * sc]], GOLD.mid, GOLD.hi);
+    }
+
+    // Sweeping Neck & Fierce Horned Head
+    pb.poly([
+      [cx + 6 * sc, cy - 2 * sc],
+      [cx + 15 * sc, cy - 13 * sc + pose * 2],
+      [cx + 21 * sc, cy - 11 * sc + pose * 2],
+      [cx + 13 * sc, cy + 3 * sc]
+    ], R.mid, R.hi, R.lo);
+    const hx = cx + 19 * sc, hy = cy - 11 * sc + pose * 2;
+    pb.ellipse(hx, hy, 6.2 * sc, 4.0 * sc, R.mid, R.hi, R.lo);
+    // Open blazing jaw on attack frame!
+    if (pose) {
+      pb.poly([[hx + 2 * sc, hy + 1 * sc], [hx + 9 * sc, hy + 4 * sc], [hx + 2 * sc, hy + 4 * sc]], B.hi, WHITE);
+    } else {
+      pb.rect(hx + 3 * sc, hy, 5 * sc, 2 * sc, R.hi);
+    }
+    // Curved Golden Horns & Glowing Eye
+    pb.line(hx - 2 * sc, hy - 3 * sc, hx - 9 * sc, hy - 10 * sc, GOLD.hi, 2);
+    pb.px(Math.round(hx + 2 * sc), Math.round(hy - 1 * sc), WHITE);
+    pb.px(Math.round(hx + 1 * sc), Math.round(hy - 1 * sc), parseCol('#ffe566'));
+
+    // Secondary foreground wing tip for depth
+    drawBatWingPx(pb, cx + 1 * sc, cy - 2 * sc, '#b8251e', '#ffbf47', pose === 0, sc * 1.12);
+
+    pb.outline([22, 10, 12, 255]);
+    return { pb, anchorY: h - 5 };
+  }
+
+  /* ---- 5. Six-Winged Archangel Seraph (50×48 grid) ---- */
+  function paintSeraph(fCol, pose) {
+    const pb = new PixelBuf(50, 48);
+    const cx = 25, cy = 26;
+    const P = ramp(fCol.primary);
+    const G = GOLD;
+
+    // Three magnificent pairs of feathered pixel wings (with crisp sky-gold separation!)
+    const wingShd = parseCol('#9db1c9');
+    drawAngelWingPx(pb, cx - 2, cy - 1, pose === 1, true, 1.38);
+    pb.line(cx - 3, cy - 3, cx - 15, cy - 12 + (pose ? 5 : 0), wingShd);
+    drawAngelWingPx(pb, cx - 4, cy + 7, pose === 0, true, 1.15);
+    pb.line(cx - 5, cy + 5, cx - 15, cy - 2 + (pose ? 0 : 4), wingShd);
+    drawAngelWingPx(pb, cx - 1, cy - 8, pose === 1, false, 1.05);
+    // Right mirror wing accents
+    pb.poly([[cx + 3, cy - 6], [cx + 12, cy - 16 + pose * 2], [cx + 16, cy - 9 + pose * 2], [cx + 6, cy - 1]], parseCol('#e8eff7'), WHITE, wingShd);
+    pb.line(cx + 5, cy - 4, cx + 13, cy - 11 + pose * 2, GOLD.mid);
+
+    // Radiant white-gold flowing robes & sculpted armor with internal fold shading
+    pb.poly([[cx - 7, 16], [cx + 7, 16], [cx + 10, 40], [cx - 10, 40]], parseCol('#e3dfd5'), WHITE, parseCol('#a6b0bf'));
+    // inner pleated robe shadow lines + gilded armor chestplate
+    pb.line(cx - 5, 27, cx - 7, 39, parseCol('#9ea8b8'));
+    pb.line(cx + 5, 27, cx + 7, 39, parseCol('#9ea8b8'));
+    pb.shadedBox(cx - 5, 16, 10, 8, GOLD);
+    pb.rect(cx - 2, 16, 4, 24, G.mid);
+    pb.rect(cx - 1, 16, 2, 24, G.hi);
+    // Shoulder plates & ornate azure tabard belt
+    pb.disc(cx - 7, 18, 3.8, G.mid, G.hi);
+    pb.disc(cx + 7, 18, 3.8, G.mid, G.hi);
+    pb.rect(cx - 6, 24, 12, 3, parseCol('#1f5fa0'));
+    pb.rect(cx - 2, 24, 4, 3, G.hi);
+
+    // Flaming Golden Sun Greatsword!
+    pb.line(cx + 8, 22, cx + 21, 9 + pose * 3, parseCol('#ffcf4a'), 3);
+    pb.line(cx + 9, 21, cx + 21, 9 + pose * 3, WHITE, 1);
+    pb.rect(cx + 5, 21, 6, 2, G.hi);
+
+    // Head, Halo Ring & Sun Crown
+    pb.ellipse(cx, 12, 4.4, 4.4, parseCol('#fff0d6'), WHITE, parseCol('#d9be9c'));
+    pb.ellipse(cx, 6, 7.2, 2.2, G.hi);
+    pb.ellipse(cx, 6, 4.6, 1.0, WHITE);
+    pb.px(cx - 3, 7, G.hi); pb.px(cx, 4, WHITE); pb.px(cx + 3, 7, G.hi);
+
+    pb.outline([36, 24, 12, 255]);
+    return { pb, anchorY: 42 };
+  }
+
+  /* ---- 6. Giants: Rime Jotun, Ancient Treant, Bone Colossus (44×44) ---- */
+  function paintGiant(def, pose) {
+    const v = def.visual || {};
+    const pb = new PixelBuf(44, 44);
+    const cx = 22;
+
+    if (v.body === 'treant') {
+      const bk = BARK;
+      // Gnarled root legs
+      pb.rect(cx - 9, 30, 6, 11, bk.lo);
+      pb.rect(cx + 3, 30, 6, 11, bk.mid);
+      // Thick mossy bark trunk with vertical bark grain ridges
+      pb.poly([[cx - 10, 14], [cx + 10, 14], [cx + 12, 32], [cx - 12, 32]], bk.mid, bk.hi, bk.dk);
+      pb.line(cx - 6, 15, cx - 7, 30, bk.dk);
+      pb.line(cx + 1, 16, cx + 1, 31, bk.dk);
+      pb.line(cx + 6, 15, cx + 7, 30, bk.dk);
+      pb.rect(cx - 9, 27, 4, 2, parseCol('#5ca63e'));
+      pb.rect(cx + 5, 25, 3, 2, parseCol('#5ca63e'));
+      // Glowing spirit eyes & bark runes
+      pb.rect(cx - 4, 21, 2, 2, parseCol('#aaff7a'));
+      pb.rect(cx + 2, 21, 2, 2, parseCol('#aaff7a'));
+      // Lush 3-shade emerald leaf crown + hanging moss vines!
+      const lf = ramp('#2f7d36');
+      pb.disc(cx - 8, 13, 8.2, lf.mid, lf.hi);
+      pb.disc(cx + 8, 14, 7.6, lf.lo, lf.mid);
+      pb.disc(cx, 9, 9.6, lf.mid, parseCol('#8af569'));
+      pb.px(cx - 4, 5, parseCol('#d9ff9e')); pb.px(cx + 3, 7, parseCol('#aaff7a'));
+      pb.px(cx - 11, 14, parseCol('#8af569')); pb.px(cx + 6, 16, parseCol('#1c4d21'));
+      pb.line(cx - 12, 18, cx - 12, 22, lf.mid);
+      pb.line(cx + 11, 19, cx + 11, 23, lf.lo);
+      // Branch club arm
+      pb.line(cx + 9, 20, cx + 18, 28 - pose * 6, bk.mid, 3);
+      pb.disc(cx + 18, 28 - pose * 6, 3.2, lf.hi);
+    } else if (v.body === 'colossus') {
+      const ob = OBSIDIAN;
+      pb.rect(cx - 8, 30, 6, 11, ob.dk);
+      pb.rect(cx + 2, 30, 6, 11, ob.mid);
+      // gilded knee guards & lapis loincloth
+      pb.rect(cx - 8, 33, 6, 2, GOLD.mid);
+      pb.rect(cx + 2, 33, 6, 2, GOLD.hi);
+      pb.shadedBox(cx - 10, 14, 20, 17, ob);
+      pb.rect(cx - 3, 27, 6, 8, parseCol('#1f4d78'));
+      pb.rect(cx - 1, 27, 2, 8, GOLD.hi);
+      // Royal Gold Pectoral Collar & Jade Core Rune + shoulder plates
+      pb.disc(cx - 10, 16, 3.6, GOLD.mid, GOLD.hi);
+      pb.disc(cx + 10, 16, 3.6, GOLD.mid, GOLD.hi);
+      pb.rect(cx - 8, 15, 16, 5, GOLD.mid);
+      pb.rect(cx - 7, 17, 14, 1, parseCol('#1f4d78'));
+      pb.rect(cx - 7, 19, 14, 1, GOLD.hi);
+      pb.disc(cx, 23, 2.8, parseCol('#3bf0b4'), WHITE);
+      pb.line(cx - 5, 23, cx - 3, 23, parseCol('#3bf0b4'));
+      pb.line(cx + 3, 23, cx + 5, 23, parseCol('#3bf0b4'));
+      // Ushabti Head + Blue-Gold Nemes Headdress
+      pb.poly([[cx - 9, 14], [cx - 6, 4], [cx + 6, 4], [cx + 9, 14]], GOLD.mid, GOLD.hi, GOLD.lo);
+      pb.rect(cx - 7, 8, 14, 2, parseCol('#1f4d78'));
+      pb.ellipse(cx, 10, 4, 3.8, ob.mid);
+      pb.rect(cx - 2, 9, 2, 1, parseCol('#3bf0b4'));
+      pb.rect(cx + 1, 9, 2, 1, parseCol('#3bf0b4'));
+      // Giant Gilded Khopesh Blade!
+      pb.line(cx + 10, 22, cx + 19, 10 + pose * 8, GOLD.hi, 3);
+      pb.px(cx + 20, 9 + pose * 8, WHITE);
+    } else {
+      // Rime Jotun Frost Giant — sculpted musculature, fur mantle, leather straps & iron buckle!
+      const frost = ramp('#8dc6e6');
+      pb.rect(cx - 9, 29, 6, 12, frost.lo);
+      pb.rect(cx + 3, 29, 6, 12, frost.mid);
+      // knee wraps & fur boots
+      pb.rect(cx - 9, 34, 6, 2, FUR.lo);
+      pb.rect(cx + 3, 34, 6, 2, FUR.mid);
+      pb.rect(cx - 9, 39, 6, 2, DARK_WOOD.mid);
+      pb.rect(cx + 3, 39, 6, 2, DARK_WOOD.mid);
+      // Fur kilt + steel belt buckle
+      pb.rect(cx - 10, 26, 20, 6, FUR.mid);
+      pb.rect(cx - 10, 26, 20, 2, FUR.hi);
+      pb.rect(cx - 10, 31, 20, 1, FUR.dk);
+      pb.rect(cx - 3, 26, 6, 3, STEEL.hi);
+      pb.rect(cx - 1, 27, 2, 1, EYE_DARK);
+      // Broad muscular frost torso with pectoral/abdominal shading & cross-strap!
+      pb.shadedBox(cx - 11, 13, 22, 14, frost);
+      pb.rect(cx - 8, 16, 7, 4, frost.hi);
+      pb.rect(cx + 1, 16, 7, 4, frost.hi);
+      pb.line(cx - 8, 20, cx - 1, 20, frost.lo);
+      pb.line(cx + 1, 20, cx + 8, 20, frost.lo);
+      pb.line(cx, 16, cx, 25, frost.dk);
+      pb.line(cx - 4, 22, cx + 4, 22, frost.lo);
+      pb.line(cx - 4, 24, cx + 4, 24, frost.lo);
+      // diagonal leather battle-strap
+      pb.line(cx - 9, 13, cx + 8, 25, DARK_WOOD.mid, 2);
+      pb.px(cx - 1, 19, STEEL.hi);
+      // Heavy shaggy fur shoulder mantle + glacial ice spikes!
+      pb.rect(cx - 12, 12, 7, 5, FUR.hi);
+      pb.rect(cx + 5, 12, 7, 5, FUR.mid);
+      pb.poly([[cx - 12, 12], [cx - 10, 8], [cx - 7, 12]], parseCol('#b8f0ff'), WHITE);
+      pb.poly([[cx + 7, 12], [cx + 10, 8], [cx + 12, 12]], parseCol('#b8f0ff'), WHITE);
+      // Head, wild braided white beard & horned iron helm
+      pb.ellipse(cx, 9, 4.8, 4.8, frost.mid, frost.hi);
+      pb.poly([[cx - 4, 10], [cx + 4, 10], [cx + 3, 16], [cx, 18], [cx - 3, 16]], WHITE, WHITE, parseCol('#bdd3e6'));
+      pb.line(cx - 1, 12, cx - 1, 16, parseCol('#9bb4c9'));
+      pb.line(cx + 1, 12, cx + 1, 16, parseCol('#9bb4c9'));
+      pb.rect(cx - 5, 4, 10, 3, STEEL.mid);
+      pb.line(cx - 4, 5, cx - 9, 1, BONE.hi, 2);
+      pb.line(cx + 4, 5, cx + 9, 1, BONE.hi, 2);
+      pb.px(cx - 1, 8, parseCol('#5ce1ff')); pb.px(cx + 2, 8, parseCol('#5ce1ff'));
+      // Huge Jagged Glacial Ice Club!
+      pb.line(cx + 11, 22, cx + 19, 8 + pose * 8, parseCol('#78dcff'), 4);
+      pb.line(cx + 12, 21, cx + 19, 8 + pose * 8, WHITE, 1);
+    }
+
+    pb.outline([18, 13, 18, 255]);
+    return { pb, anchorY: 41 };
+  }
+
+  /* ---- Master Sprite Dispatcher ---- */
+  function buildPixelSprite(def, fCol, pose, facing) {
+    const v = def.visual || {};
+    let res;
+    if (v.body === 'ballista') res = paintBallista(fCol);
+    else if (v.body === 'seraph') res = paintSeraph(fCol, pose);
+    else if (v.body === 'dragon' || v.body === 'dragon_small' || v.body === 'dragon_wyvern') res = paintDragon(def, pose);
+    else if (v.body === 'treant' || v.body === 'colossus' || v.body === 'giant') res = paintGiant(def, pose);
+    else if (v.body === 'cavalry' || v.body === 'chariot') res = paintCavalry(def, fCol, pose);
+    else res = paintHumanoid(def, fCol, pose);
+
+    const canvas = res.pb.toCanvas(facing);
+    // Crisp integer pixel-art world scaling!
+    const pxScale =
+      def.role === 'titan' && v.body === 'dragon' ? 1.85 :
+      def.role === 'titan' ? 1.72 :
+      (v.body === 'dragon_small' || v.body === 'dragon_wyvern') ? 1.45 :
+      (v.body === 'ballista' || v.body === 'cavalry' || v.body === 'chariot') ? 1.32 :
+      def.scale > 1.15 ? 1.48 : 1.35;
+
+    return {
+      canvas,
+      size: Math.round(res.pb.w * pxScale),
+      sizeW: Math.round(res.pb.w * pxScale),
+      sizeH: Math.round(res.pb.h * pxScale),
+      anchorY: Math.round(res.anchorY * pxScale)
+    };
+  }
+
+  function getSprite(unitId, pose, facing) {
+    const f = facing < 0 ? -1 : 1;
+    const p = pose ? 1 : 0;
+    const key = unitId + '_' + p + '_' + f;
+    let entry = cache.get(key);
+    if (!entry) {
+      const def = M.data.UNITS[unitId];
+      const fCol = M.data.FACTIONS[def.faction].colors;
+      entry = buildPixelSprite(def, fCol, p, f);
+      cache.set(key, entry);
+    }
+    return entry;
+  }
+
+  function getShadowSprite() {
+    if (shadowCanvas) return shadowCanvas;
+    const pb = new PixelBuf(24, 10);
+    pb.ellipse(12, 5, 10.5, 4.0, [0, 0, 0, 120]);
+    pb.ellipse(12, 5, 7.0, 2.4, [0, 0, 0, 165]);
+    shadowCanvas = pb.toCanvas(1);
+    return shadowCanvas;
+  }
+
+  function getGlowSprite(color) {
+    if (glowCache.has(color)) return glowCache.get(color);
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+    g.addColorStop(0, rgba(color, 0.85));
+    g.addColorStop(0.35, rgba(color, 0.36));
+    g.addColorStop(1, rgba(color, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    glowCache.set(color, c);
+    return c;
+  }
+
+  function warmAllSprites() {
+    cache.clear();
+    const ids = Object.keys(M.data.UNITS);
+    for (let i = 0; i < ids.length; i++) {
+      getSprite(ids[i], 0, 1);
+      getSprite(ids[i], 0, -1);
+      getSprite(ids[i], 1, 1);
+      getSprite(ids[i], 1, -1);
+    }
+    getShadowSprite();
+  }
+
+  M.sprites = {
+    getSprite,
+    getShadowSprite,
+    getGlowSprite,
+    warmAllSprites
+  };
+})(window.Mythos = window.Mythos || {});

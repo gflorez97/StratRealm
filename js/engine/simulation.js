@@ -1,0 +1,1287 @@
+/* ============================================================
+   PANTHEON: Clash of Realms — Autonomous Battle Simulation
+   Spatial-hash accelerated combat engine supporting 2,000+ units,
+   formations, flanking, damage types, morale, flying & 22 spells.
+   ============================================================ */
+(function (M) {
+  'use strict';
+
+  const { clamp, distSq, angleDiff, createRNG, SpatialGrid } = M.utils;
+
+  class BattleSimulation {
+    constructor() {
+      const C = M.const;
+      this.grid = new SpatialGrid(C.WORLD_W, C.WORLD_H, C.GRID_CELL);
+      this.units = [];
+      this.squads = [];
+      this.projectiles = [];
+      this.particles = [];
+      this.beams = [];
+      this.chains = [];
+      this.meteors = [];
+      this.zones = [];
+      this.shockwaves = [];
+      this.slashes = [];
+      this.decalQueue = [];
+      this.events = []; // audio & camera impulse events
+
+      this.terrain = null;
+      this.biomeId = 'steppe';
+      this.leftFaction = 'hoplites';
+      this.rightFaction = 'dragons';
+      this.time = 0;
+      this.phase = 'setup'; // 'setup' | 'running' | 'ended'
+      this.winner = -1; // -1 none, 0 left, 1 right, 2 draw
+      this.hotspot = { x: C.WORLD_W * 0.5, y: C.WORLD_H * 0.5, intensity: 0 };
+      this.stats = this._emptyStats();
+      this.rng = createRNG(42);
+      this.nextUnitId = 1;
+      this.frameCounter = 0;
+      this._idMap = new Map();
+      this._sqMap = new Map();
+    }
+
+    _emptyStats() {
+      return {
+        sides: [
+          { startCount: 0, alive: 0, killed: 0, routed: 0, startPower: 0, alivePower: 0, dmgDealt: 0, spellsCast: 0 },
+          { startCount: 0, alive: 0, killed: 0, routed: 0, startPower: 0, alivePower: 0, dmgDealt: 0, spellsCast: 0 }
+        ],
+        totalKills: 0,
+        byTypeKills: {}
+      };
+    }
+
+    loadSetup(config) {
+      this.biomeId = config.biomeId || 'steppe';
+      this.leftFaction = config.leftFaction || 'hoplites';
+      this.rightFaction = config.rightFaction || 'dragons';
+      const seed = config.seed || Math.floor(Math.random() * 100000);
+      this.rng = createRNG(seed);
+      this.terrain = M.terrain.buildTerrain(this.biomeId, seed);
+
+      this.units = [];
+      this.squads = [];
+      this.projectiles = [];
+      this.particles = [];
+      this.beams = [];
+      this.chains = [];
+      this.meteors = [];
+      this.zones = [];
+      this.shockwaves = [];
+      this.slashes = [];
+      this.decalQueue = [];
+      this.events = [];
+      this.time = 0;
+      this.phase = 'setup';
+      this.winner = -1;
+      this.nextUnitId = 1;
+      this.stats = this._emptyStats();
+
+      const rawSquads = (config.squads || []);
+      for (let i = 0; i < rawSquads.length; i++) {
+        this._spawnSquad(rawSquads[i]);
+      }
+      this._recomputeStats();
+      this.grid.ensureCapacity(this.units.length + 256);
+    }
+
+    _spawnSquad(sqCfg) {
+      const def = M.data.UNITS[sqCfg.unitId];
+      if (!def) return;
+      const sq = {
+        uid: sqCfg.uid,
+        side: sqCfg.side,
+        factionId: sqCfg.factionId,
+        unitId: sqCfg.unitId,
+        targetCount: sqCfg.count,
+        anchorX: sqCfg.x,
+        anchorY: sqCfg.y,
+        formation: sqCfg.formation || 'line',
+        order: sqCfg.order || 'advance',
+        aliveCount: 0,
+        flankPhase: 0, // 0 = moving to flank point, 1 = turning inward
+        centerX: sqCfg.x,
+        centerY: sqCfg.y
+      };
+      this.squads.push(sq);
+
+      const slots = this.computeFormationOffsets(def, sqCfg.count, sq.formation, sqCfg.side);
+      for (let i = 0; i < slots.length; i++) {
+        const u = this._createUnit(def, sqCfg.side, sq.uid, sqCfg.x + slots[i].x, sqCfg.y + slots[i].y, i);
+        this.units.push(u);
+      }
+      sq.aliveCount = slots.length;
+    }
+
+    computeFormationOffsets(def, count, formation, side) {
+      const slots = [];
+      // Slight vertical stagger/spread so 2,000+ units look wide & sweeping
+      const spacing = count > 60 ? Math.max(15, def.radius * 2.1) : Math.max(18, def.radius * 2.45);
+      const facing = side === 0 ? 1 : -1;
+
+      if (count <= 1) {
+        return [{ x: 0, y: 0 }];
+      }
+
+      if (formation === 'wedge') {
+        let placed = 0;
+        let row = 0;
+        while (placed < count) {
+          const cols = Math.min(count - placed, row + 1);
+          for (let c = 0; c < cols; c++) {
+            const x = -row * spacing * 0.92 * facing;
+            const y = (c - (cols - 1) * 0.5) * spacing * 1.08;
+            slots.push({ x, y });
+            placed++;
+          }
+          row++;
+        }
+        return slots;
+      }
+
+      const looseMult = formation === 'loose' ? 1.48 : 1.0;
+      const sp = spacing * looseMult;
+      let rows;
+      if (formation === 'box') {
+        rows = Math.max(1, Math.round(Math.sqrt(count * 0.65)));
+      } else if (formation === 'loose') {
+        rows = Math.max(1, Math.round(Math.sqrt(count * 0.45)));
+      } else {
+        // line: wide along Y, thin along X
+        rows = Math.max(1, Math.min(count, Math.ceil(count / Math.max(4, Math.ceil(Math.sqrt(count * 2.4))))));
+      }
+      const cols = Math.ceil(count / rows);
+
+      for (let i = 0; i < count; i++) {
+        const r = Math.floor(i / cols);
+        const c = i % cols;
+        const rowLen = Math.min(cols, count - r * cols);
+        const x = (rows * 0.5 - r - 0.5) * sp * 0.85 * facing;
+        const y = (c - (rowLen - 1) * 0.5) * sp;
+        slots.push({ x, y });
+      }
+      return slots;
+    }
+
+    _createUnit(def, side, squadUid, x, y, slotIdx) {
+      const hasTrait = (t) => def.traits && def.traits.indexOf(t) !== -1;
+      return {
+        id: this.nextUnitId++,
+        def,
+        unitId: def.id,
+        side,
+        squadUid,
+        slotIdx,
+        x,
+        y,
+        vx: 0,
+        vy: 0,
+        facing: side === 0 ? 1 : -1,
+        angle: side === 0 ? 0 : Math.PI,
+        hp: def.hp,
+        maxHp: def.hp,
+        morale: def.morale || 80,
+        maxMorale: def.morale || 80,
+        mana: def.mana || 0,
+        maxMana: def.mana || 0,
+        alive: true,
+        routing: false,
+        flying: hasTrait('flying'),
+        fearless: hasTrait('fearless'),
+        kills: 0,
+        dmgDealt: 0,
+        attackTimer: this.rng() * 0.45,
+        spellTimer: 1.5 + this.rng() * 3.0,
+        casting: null, // { spell, timer, tx, ty, targetId }
+        animTime: this.rng() * 10,
+        attackPoseTimer: 0,
+        hitFlash: 0,
+        targetId: -1,
+        retargetTimer: 0.1 + this.rng() * 0.65,
+        // statuses
+        slowTimer: 0,
+        burnTimer: 0,
+        poisonTimer: 0,
+        rootTimer: 0,
+        blindTimer: 0,
+        shieldTimer: 0,
+        armorTimer: 0,
+        summoned: false
+      };
+    }
+
+    /** Move a squad during pre-battle setup */
+    moveSquadSetup(uid, nx, ny) {
+      if (this.phase !== 'setup') return;
+      const C = M.const;
+      const sq = this.squads.find(s => s.uid === uid);
+      if (!sq) return;
+      const minX = sq.side === 0 ? C.DEPLOY_MARGIN_X : C.WORLD_W - C.DEPLOY_MARGIN_X - C.DEPLOY_ZONE_W;
+      const maxX = sq.side === 0 ? C.DEPLOY_MARGIN_X + C.DEPLOY_ZONE_W : C.WORLD_W - C.DEPLOY_MARGIN_X;
+      sq.anchorX = clamp(nx, minX, maxX);
+      sq.anchorY = clamp(ny, C.DEPLOY_MARGIN_Y, C.WORLD_H - C.DEPLOY_MARGIN_Y);
+      const def = M.data.UNITS[sq.unitId];
+      const slots = this.computeFormationOffsets(def, sq.targetCount, sq.formation, sq.side);
+      let k = 0;
+      for (let i = 0; i < this.units.length; i++) {
+        const u = this.units[i];
+        if (u.squadUid === uid && u.alive && k < slots.length) {
+          u.x = sq.anchorX + slots[k].x;
+          u.y = sq.anchorY + slots[k].y;
+          k++;
+        }
+      }
+      sq.centerX = sq.anchorX;
+      sq.centerY = sq.anchorY;
+    }
+
+    startBattle() {
+      if (this.phase === 'running') return;
+      this.phase = 'running';
+      this.events.push({ type: 'horn' });
+      this._recomputeStats();
+    }
+
+    step(dt) {
+      this.frameCounter++;
+      // Always decay brief visual effects
+      this._updateVisuals(dt);
+
+      if (this.phase !== 'running') {
+        // Gentle idle breathing animation during setup / post-battle
+        for (let i = 0; i < this.units.length; i++) {
+          if (this.units[i].alive) this.units[i].animTime += dt;
+        }
+        return;
+      }
+
+      this.time += dt;
+      const C = M.const;
+      const units = this.units;
+      const n = units.length;
+
+      // 1. Rebuild spatial grid
+      this.grid.ensureCapacity(n);
+      this.grid.clear();
+      for (let i = 0; i < n; i++) {
+        if (units[i].alive) {
+          this.grid.insert(i, units[i].x, units[i].y);
+        }
+      }
+
+      // 2. Refresh squad centroids reusing pooled Map (zero GC churn!)
+      const sqMap = this._sqMap;
+      sqMap.clear();
+      for (let i = 0; i < this.squads.length; i++) {
+        const sq = this.squads[i];
+        sq.sumX = 0; sq.sumY = 0; sq.aliveCount = 0;
+        sqMap.set(sq.uid, sq);
+      }
+      for (let i = 0; i < n; i++) {
+        const u = units[i];
+        if (!u.alive || u.routing) continue;
+        const sq = sqMap.get(u.squadUid);
+        if (sq) {
+          sq.sumX += u.x; sq.sumY += u.y; sq.aliveCount++;
+        }
+      }
+      for (let i = 0; i < this.squads.length; i++) {
+        const sq = this.squads[i];
+        if (sq.aliveCount > 0) {
+          sq.centerX = sq.sumX / sq.aliveCount;
+          sq.centerY = sq.sumY / sq.aliveCount;
+        }
+      }
+
+      // 3. Map live units by id reusing pooled Map
+      const idMap = this._idMap;
+      idMap.clear();
+      for (let i = 0; i < n; i++) {
+        if (units[i].alive) idMap.set(units[i].id, units[i]);
+      }
+
+      // 4. Reset hotspot heat accumulator periodically
+      let hotX = 0, hotY = 0, hotWeight = 0;
+
+      // 5. Update every living unit
+      const terrain = this.terrain;
+      for (let i = 0; i < n; i++) {
+        const u = units[i];
+        if (!u.alive) continue;
+        const def = u.def;
+        u.animTime += dt;
+        if (u.attackPoseTimer > 0) u.attackPoseTimer -= dt;
+        if (u.hitFlash > 0) u.hitFlash -= dt;
+        if (u.slowTimer > 0) u.slowTimer -= dt;
+        if (u.rootTimer > 0) u.rootTimer -= dt;
+        if (u.blindTimer > 0) u.blindTimer -= dt;
+        if (u.shieldTimer > 0) u.shieldTimer -= dt;
+        if (u.armorTimer > 0) u.armorTimer -= dt;
+        if (u.attackTimer > 0) u.attackTimer -= dt;
+        if (u.spellTimer > 0) u.spellTimer -= dt;
+        if (u.retargetTimer > 0) u.retargetTimer -= dt;
+
+        // Mana regeneration
+        if (u.maxMana > 0) {
+          u.mana = Math.min(u.maxMana, u.mana + (def.manaRegen || 8) * dt);
+        }
+
+        // Regeneration trait (disabled while burning)
+        if (def.traits && def.traits.indexOf('regen') !== -1 && u.burnTimer <= 0 && u.hp < u.maxHp) {
+          u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.018 * dt);
+        }
+
+        // Burn & Poison DoT
+        if (u.burnTimer > 0) {
+          u.burnTimer -= dt;
+          if ((this.frameCounter + i) % 15 === 0) {
+            this._applyRawDamage(u, 4.5, 'fire', null);
+            if (!u.alive) continue;
+            this._spawnParticle(u.x + (this.rng() - 0.5) * 10, u.y - 6, (this.rng() - 0.5) * 14, -36, '#ff7722', 3.5, 0.4);
+          }
+        }
+        if (u.poisonTimer > 0) {
+          u.poisonTimer -= dt;
+          if ((this.frameCounter + i) % 18 === 0) {
+            this._applyRawDamage(u, 3.2, 'poison', null);
+            if (!u.alive) continue;
+          }
+        }
+
+        // Terrain effect (lava burns ground units, water slows ground units)
+        let terrainSpeed = 1.0;
+        if (!u.flying && terrain) {
+          const terr = terrain.getTerrainAt(u.x, u.y);
+          if (terr === C.TERRAIN.WATER) {
+            terrainSpeed = 0.62;
+          } else if (terr === C.TERRAIN.LAVA) {
+            terrainSpeed = 0.72;
+            if ((this.frameCounter + i) % 20 === 0) {
+              this._applyRawDamage(u, 9, 'fire', null);
+              if (!u.alive) continue;
+              this._spawnParticle(u.x, u.y, 0, -40, '#ff8e24', 4, 0.35);
+            }
+          }
+        }
+
+        // Routing check
+        if (!u.fearless && u.morale <= 0 && !u.routing) {
+          u.routing = true;
+          this.events.push({ type: 'rout', side: u.side });
+        }
+        // Slow morale recovery when far from threats
+        if (!u.routing && !u.fearless && u.morale < u.maxMorale) {
+          u.morale = Math.min(u.maxMorale, u.morale + 1.8 * dt);
+        }
+
+        // Ongoing spell chant
+        if (u.casting) {
+          u.casting.timer -= dt;
+          u.vx *= 0.8;
+          u.vy *= 0.8;
+          if (u.casting.timer <= 0) {
+            this._executeSpell(u, u.casting.spell, u.casting.tx, u.casting.ty, idMap);
+            u.casting = null;
+          }
+          continue;
+        }
+
+        // Routing flee behavior
+        if (u.routing) {
+          const fleeX = u.side === 0 ? -80 : C.WORLD_W + 80;
+          const dx = fleeX - u.x;
+          const fleeSpeed = def.speed * 1.18 * (u.slowTimer > 0 ? 0.55 : 1) * terrainSpeed;
+          u.vx = Math.sign(dx) * fleeSpeed;
+          u.vy = Math.sin(u.id * 1.7 + this.time) * 14;
+          u.x += u.vx * dt;
+          u.y = clamp(u.y + u.vy * dt, 30, C.WORLD_H - 30);
+          u.facing = dx >= 0 ? 1 : -1;
+          if (u.x < 10 || u.x > C.WORLD_W - 10) {
+            u.alive = false;
+            this.stats.sides[u.side].routed++;
+          }
+          continue;
+        }
+
+        // Sacred aura slight heal + morale boost to allies every ~40 frames
+        if (def.traits && def.traits.indexOf('sacredAura') !== -1 && (this.frameCounter + i) % 45 === 0) {
+          this.grid.queryRadius(u.x, u.y, 120, (idx) => {
+            const ally = units[idx];
+            if (ally.alive && ally.side === u.side && !ally.routing) {
+              ally.morale = Math.min(ally.maxMorale, ally.morale + 5);
+              if (ally.hp < ally.maxHp) ally.hp = Math.min(ally.maxHp, ally.hp + 2.5);
+            }
+          });
+        }
+
+        // Fear/Terror aura eroding nearby enemy morale (toned so lines resist longer!)
+        if (def.traits && (def.traits.indexOf('fear') !== -1 || def.traits.indexOf('terror') !== -1) && (this.frameCounter + i) % 45 === 0) {
+          const isTerror = def.traits.indexOf('terror') !== -1;
+          const auraR = isTerror ? 125 : 78;
+          const drain = isTerror ? 3.8 : 1.8;
+          this.grid.queryRadius(u.x, u.y, auraR, (idx) => {
+            const foe = units[idx];
+            if (foe.alive && foe.side !== u.side && !foe.fearless && !foe.routing) {
+              foe.morale -= drain;
+            }
+          });
+        }
+
+        // Acquire / refresh target
+        let target = idMap.get(u.targetId);
+        if (!target || !target.alive || target.routing || u.retargetTimer <= 0) {
+          target = this._findBestTarget(u, sqMap.get(u.squadUid));
+          u.targetId = target ? target.id : -1;
+          u.retargetTimer = 0.28 + this.rng() * 0.25;
+        }
+
+        // Try casting a signature spell!
+        if (def.spells && def.spells.length > 0 && u.spellTimer <= 0 && target) {
+          const cast = this._pickSpell(u, target);
+          if (cast) {
+            u.casting = cast;
+            u.mana -= cast.spell.cost;
+            u.spellTimer = cast.spell.cooldown * (0.9 + this.rng() * 0.25);
+            this.stats.sides[u.side].spellsCast++;
+            u.facing = cast.tx >= u.x ? 1 : -1;
+            continue;
+          }
+        }
+
+        // Steering & separation
+        let desiredX = 0;
+        let desiredY = 0;
+        const speedMult = (u.slowTimer > 0 ? 0.56 : 1.0) * terrainSpeed;
+        const maxSpd = def.speed * speedMult;
+        let inRange = false;
+
+        if (target) {
+          const dx = target.x - u.x;
+          const dy = target.y - u.y;
+          const d = Math.hypot(dx, dy) || 0.001;
+          const effectiveRange = def.range + target.def.radius + (def.range <= 60 ? def.radius * 0.45 : 0);
+          const isRanged = def.range > 80;
+          const sq = sqMap.get(u.squadUid);
+
+          if (d <= effectiveRange) {
+            inRange = true;
+            u.facing = dx >= 0 ? 1 : -1;
+            u.angle = Math.atan2(dy, dx);
+            hotX += u.x; hotY += u.y; hotWeight += (def.role === 'titan' ? 6 : def.role === 'monster' ? 3 : 1);
+
+            if (isRanged && d < 105 && def.role === 'ranged' && sq && sq.order === 'skirmish') {
+              // Gentle kiting step back
+              desiredX -= (dx / d) * maxSpd * 0.65;
+              desiredY -= (dy / d) * maxSpd * 0.65;
+            }
+          } else {
+            // Flanking waypoint logic
+            let goalX = target.x;
+            let goalY = target.y;
+            if (sq && (sq.order === 'flankN' || sq.order === 'flankS') && sq.flankPhase === 0) {
+              const fy = sq.order === 'flankN' ? 140 : C.WORLD_H - 140;
+              const fx = C.WORLD_W * 0.5;
+              if (Math.hypot(u.x - fx, u.y - fy) < 220 || Math.abs(u.x - target.x) < 260) {
+                sq.flankPhase = 1;
+              } else {
+                goalX = fx;
+                goalY = fy;
+              }
+            } else if (sq && sq.order === 'hold' && d > 210) {
+              // Hold near anchor until enemy closes in
+              goalX = sq.anchorX;
+              goalY = sq.anchorY;
+            } else if (sq && sq.order === 'cast' && d > 360) {
+              goalX = u.x + (target.x - u.x) * 0.3;
+              goalY = u.y;
+            }
+
+            const gdx = goalX - u.x;
+            const gdy = goalY - u.y;
+            const gd = Math.hypot(gdx, gdy) || 0.001;
+            if (gd > 8) {
+              desiredX = (gdx / gd) * maxSpd;
+              desiredY = (gdy / gd) * maxSpd;
+              u.facing = gdx >= 0 ? 1 : -1;
+              u.angle = Math.atan2(gdy, gdx);
+            }
+          }
+        }
+
+        // Fast local separation using spatial grid (skip for flying over ground!)
+        let sepX = 0;
+        let sepY = 0;
+        const myR = def.radius;
+        let neighbors = 0;
+        this.grid.queryRadius(u.x, u.y, myR * 2.5 + 10, (idx) => {
+          if (idx === i || neighbors > 7) return;
+          const o = units[idx];
+          if (!o.alive || o.flying !== u.flying) return;
+          const ox = u.x - o.x;
+          const oy = u.y - o.y;
+          const minD = myR + o.def.radius;
+          const ds = ox * ox + oy * oy;
+          if (ds > 0.01 && ds < minD * minD) {
+            const d = Math.sqrt(ds);
+            const push = ((minD - d) / minD) * (o.def.mass / (def.mass + o.def.mass)) * 2.2;
+            sepX += (ox / d) * push * 48;
+            sepY += (oy / d) * push * 48;
+            neighbors++;
+          }
+        });
+
+        // Apply motion unless rooted
+        if (u.rootTimer > 0) {
+          u.vx = 0;
+          u.vy = 0;
+        } else {
+          const blend = 0.24;
+          u.vx += ((desiredX + sepX) - u.vx) * blend;
+          u.vy += ((desiredY + sepY) - u.vy) * blend;
+          u.x = clamp(u.x + u.vx * dt, 24, C.WORLD_W - 24);
+          u.y = clamp(u.y + u.vy * dt, 28, C.WORLD_H - 28);
+        }
+
+        // Perform attack when in range & cooldown ready
+        if (inRange && target && u.attackTimer <= 0) {
+          u.attackTimer = def.cooldown * (u.slowTimer > 0 ? 1.38 : 1.0) * (0.9 + this.rng() * 0.2);
+          u.attackPoseTimer = 0.24;
+          if (def.range > 80) {
+            this._fireProjectile(u, target);
+          } else {
+            this._performMelee(u, target);
+          }
+        }
+      }
+
+      // Smooth hotspot camera tracking center
+      if (hotWeight > 0) {
+        const tx = hotX / hotWeight;
+        const ty = hotY / hotWeight;
+        this.hotspot.x += (tx - this.hotspot.x) * 0.06;
+        this.hotspot.y += (ty - this.hotspot.y) * 0.06;
+        this.hotspot.intensity = Math.min(1, hotWeight / 120);
+      }
+
+      // 6. Update projectiles, zones, meteors
+      this._updateProjectiles(dt);
+      this._updateMeteors(dt);
+      this._updateZones(dt);
+
+      // 7. Recompute army stats & check victory every 12 ticks
+      if (this.frameCounter % 12 === 0) {
+        this._recomputeStats();
+        const a0 = this.stats.sides[0].alive;
+        const a1 = this.stats.sides[1].alive;
+        if (a0 === 0 || a1 === 0) {
+          this.phase = 'ended';
+          this.winner = a0 > 0 ? 0 : a1 > 0 ? 1 : 2;
+          this.events.push({ type: 'victory', winner: this.winner });
+        }
+      }
+    }
+
+    _findBestTarget(u, sq) {
+      const units = this.units;
+      const isFlyer = u.flying;
+      const isCav = u.def.role === 'cavalry' || u.def.role === 'chariot';
+      const huntBackline = (isFlyer || isCav) && sq && (sq.order === 'charge' || sq.order === 'flankN' || sq.order === 'flankS');
+
+      // Fast spatial local search first for non-backline hunters
+      let best = null;
+      let bestScore = Infinity;
+
+      const checkRadius = u.def.range > 80 ? u.def.range + 160 : 190;
+      const isAntiAir = u.def.range > 100 && (u.def.traits && (u.def.traits.indexOf('antiLarge') !== -1 || u.def.traits.indexOf('armorPierce') !== -1));
+      if (!huntBackline) {
+        this.grid.queryRadius(u.x, u.y, checkRadius, (idx) => {
+          const foe = units[idx];
+          if (!foe.alive || foe.side === u.side || foe.routing) return;
+          // Flying ranged units hovering far out stay hard to catch for ground melee,
+          // BUT swooping dragons, wyverns, valkyries & seraphs engaging in melee CAN ALWAYS be stabbed back!
+          if (foe.flying && foe.def.range > 90 && u.def.range <= 60 && !u.flying) return;
+          let ds = distSq(u.x, u.y, foe.x, foe.y);
+          if (isAntiAir && (foe.def.role === 'titan' || foe.flying)) ds *= 0.35;
+          if (ds < bestScore) {
+            bestScore = ds;
+            best = foe;
+          }
+        });
+        if (best) return best;
+      }
+
+      // Global sample scan (adaptive stride keeps 2,000+ units blazingly fast)
+      const step = Math.max(1, (units.length / 220) | 0);
+      for (let i = (u.id % step); i < units.length; i += step) {
+        const foe = units[i];
+        if (!foe.alive || foe.side === u.side || foe.routing) continue;
+        if (foe.flying && foe.def.range > 90 && u.def.range <= 60 && !u.flying) continue;
+        let ds = distSq(u.x, u.y, foe.x, foe.y);
+        if (huntBackline && (foe.def.role === 'mage' || foe.def.role === 'ranged')) {
+          ds *= 0.28; // prioritize enemy artillery & mages
+        } else if (isAntiAir && (foe.def.role === 'titan' || foe.flying)) {
+          ds *= 0.35; // Ballistas & archers prioritize big sky threats!
+        }
+        if (ds < bestScore) {
+          bestScore = ds;
+          best = foe;
+        }
+      }
+      // Fallback: even chase routing enemies or flyers if nothing else remains
+      if (!best) {
+        for (let i = 0; i < units.length; i++) {
+          const foe = units[i];
+          if (!foe.alive || foe.side === u.side) continue;
+          const ds = distSq(u.x, u.y, foe.x, foe.y);
+          if (ds < bestScore) {
+            bestScore = ds;
+            best = foe;
+          }
+        }
+      }
+      return best;
+    }
+
+    _performMelee(attacker, target) {
+      const def = attacker.def;
+      const traits = def.traits || [];
+      const isCleave = traits.indexOf('cleave') !== -1;
+      const isCharge = traits.indexOf('charge') !== -1;
+      const speed = Math.hypot(attacker.vx, attacker.vy);
+
+      // Visual swing arc!
+      this.slashes.push({
+        x: attacker.x + Math.cos(attacker.angle) * (def.radius * 0.9),
+        y: attacker.y - 6 + Math.sin(attacker.angle) * (def.radius * 0.6),
+        angle: attacker.angle,
+        radius: isCleave ? def.range * 1.1 : Math.max(18, def.range * 0.85),
+        color: (def.visual && def.visual.glow) || (def.damageType === 'sacred' ? '#ffe57f' : '#e8eef5'),
+        life: 0.16,
+        maxLife: 0.16
+      });
+
+      // Titan ground stomp shockwave
+      if (traits.indexOf('stomp') !== -1) {
+        this.shockwaves.push({ x: target.x, y: target.y, r: 8, maxR: 62, color: (def.visual && def.visual.glow) || '#e6d3a5', life: 0.38, maxLife: 0.38 });
+        this.events.push({ type: 'stomp', intensity: 0.8 });
+      }
+
+      const chargeBonus = isCharge && speed > def.speed * 0.72 ? 1.85 : 1.0;
+
+      const strike = (foe) => {
+        let dmg = def.attack * chargeBonus;
+
+        // Blind miss chance
+        if (attacker.blindTimer > 0 && this.rng() < 0.42) return;
+
+        // Anti-large / braced pike bonus (also skewers swooping Dragons & Seraphs!)
+        if (traits.indexOf('antiLarge') !== -1 && (foe.def.role === 'cavalry' || foe.def.role === 'chariot' || foe.def.role === 'monster' || foe.def.role === 'titan' || foe.flying)) {
+          dmg *= 1.85;
+        }
+        // Directional shield block (only frontal 130° arc!)
+        const hitAngle = Math.atan2(attacker.y - foe.y, attacker.x - foe.x);
+        const isFront = Math.abs(angleDiff(hitAngle, foe.angle)) < 1.15;
+        let shieldChance = isFront ? foe.def.shield : 0;
+        if (foe.shieldTimer > 0) shieldChance += 0.32;
+        if (this.rng() < shieldChance) {
+          this._spawnParticle(foe.x, foe.y - 8, (this.rng() - 0.5) * 80, -40 - this.rng() * 30, '#ffe899', 2.6, 0.25);
+          if (this.rng() < 0.25) this.events.push({ type: 'clang' });
+          return;
+        }
+
+        // Flanking morale shock
+        if (!isFront && !foe.fearless) foe.morale -= 4.5;
+
+        this._applyAttackDamage(attacker, foe, dmg, def.damageType);
+
+        // Knockback on charge or giant cleave
+        if (foe.alive && (chargeBonus > 1.2 || def.mass >= 6)) {
+          const push = Math.min(26, (def.mass / Math.max(0.6, foe.def.mass)) * (chargeBonus > 1.2 ? 6.5 : 4.2));
+          foe.x = clamp(foe.x + Math.cos(attacker.angle) * push, 24, M.const.WORLD_W - 24);
+          foe.y = clamp(foe.y + Math.sin(attacker.angle) * push, 28, M.const.WORLD_H - 28);
+        }
+
+        if (foe.alive && traits.indexOf('chill') !== -1) foe.slowTimer = Math.max(foe.slowTimer, 2.2);
+        if (foe.alive && traits.indexOf('poisonHit') !== -1) foe.poisonTimer = Math.max(foe.poisonTimer, 3.6);
+      };
+
+      if (isCleave) {
+        let hitCount = 0;
+        const maxHits = def.role === 'titan' ? 9 : 5;
+        this.grid.queryRadius(target.x, target.y, def.range + 22, (idx) => {
+          if (hitCount >= maxHits) return;
+          const foe = this.units[idx];
+          if (!foe.alive || foe.side === attacker.side) return;
+          if (foe.flying && !attacker.flying && def.role !== 'titan') return;
+          strike(foe);
+          hitCount++;
+        });
+      } else {
+        strike(target);
+      }
+
+      if (this.rng() < 0.22) this.events.push({ type: 'clash' });
+    }
+
+    _fireProjectile(attacker, target) {
+      const def = attacker.def;
+      const dx = target.x - attacker.x;
+      const dy = target.y - attacker.y;
+      const d = Math.hypot(dx, dy) || 1;
+      // Predictive lead
+      const spd = def.projSpeed || 460;
+      const tFlight = d / spd;
+      let tx = target.x + target.vx * tFlight * 0.45;
+      let ty = target.y + target.vy * tFlight * 0.45;
+      // Slight volley scatter for epic arrow clouds!
+      const scatter = def.role === 'ranged' ? 22 : def.role === 'monster' ? 30 : 12;
+      tx += (this.rng() - 0.5) * scatter;
+      ty += (this.rng() - 0.5) * scatter;
+      if (attacker.blindTimer > 0) {
+        tx += (this.rng() - 0.5) * 90;
+        ty += (this.rng() - 0.5) * 90;
+      }
+
+      const arcH = def.projType === 'arc_bolt' || def.projType === 'bolt' ? 14 :
+                   def.projType === 'firebomb' || def.projType === 'boulder_lava' ? Math.min(130, d * 0.34) :
+                   Math.min(82, d * 0.20);
+
+      this.projectiles.push({
+        x: attacker.x,
+        y: attacker.y - 10,
+        sx: attacker.x,
+        sy: attacker.y - 10,
+        tx,
+        ty,
+        t: 0,
+        duration: Math.max(0.18, d / spd),
+        arcH,
+        type: def.projType || 'arrow_green',
+        side: attacker.side,
+        attackerId: attacker.id,
+        attackerDef: def,
+        attackerRef: attacker,
+        damage: def.attack,
+        damageType: def.damageType,
+        splash: def.splash || 0
+      });
+
+      if (this.rng() < 0.2) this.events.push({ type: def.projType === 'arc_bolt' ? 'zap' : 'bow' });
+    }
+
+    _pickSpell(u, target) {
+      const SPELLS = M.data.SPELLS;
+      const avail = u.def.spells.map(id => SPELLS[id]).filter(s => s && u.mana >= s.cost);
+      if (avail.length === 0) return null;
+
+      // Prioritize heal/buff if wounded allies nearby
+      for (const s of avail) {
+        if (s.type === 'heal') {
+          let wounded = 0;
+          this.grid.queryRadius(u.x, u.y, 400, (idx) => {
+            const a = this.units[idx];
+            if (a.alive && a.side === u.side && a.hp < a.maxHp * 0.72) wounded++;
+          });
+          if (wounded >= 3) return { spell: s, timer: s.castTime, tx: u.x, ty: u.y };
+        }
+      }
+
+      // Pick random offensive/utility spell within range
+      const offensive = avail.filter(s => s.type !== 'heal');
+      const pool = offensive.length > 0 ? offensive : avail;
+      const spell = pool[Math.floor(this.rng() * pool.length)];
+
+      const d = Math.hypot(target.x - u.x, target.y - u.y);
+      if (d > spell.range) return null;
+
+      let tx = target.x;
+      let ty = target.y;
+      if (spell.type === 'buff' || spell.type === 'heal') {
+        tx = u.x + (u.side === 0 ? 110 : -110);
+        ty = u.y;
+      } else if (spell.type === 'summon') {
+        tx = u.x + (target.x - u.x) * 0.45;
+        ty = u.y + (target.y - u.y) * 0.45;
+      }
+
+      return { spell, timer: spell.castTime, tx, ty, targetId: target.id };
+    }
+
+    _executeSpell(caster, spell, tx, ty, idMap) {
+      if (spell.sound) this.events.push({ type: 'spell', sound: spell.sound, shake: spell.shake || 0 });
+      const glow = spell.color || '#ffd966';
+
+      if (spell.type === 'aoe') {
+        this.shockwaves.push({ x: tx, y: ty, r: 10, maxR: spell.radius, color: glow, life: 0.55, maxLife: 0.55 });
+        if (spell.decal) this.decalQueue.push({ type: spell.decal, x: tx, y: ty, r: spell.radius * 0.78 });
+        for (let k = 0; k < 22; k++) {
+          const a = this.rng() * Math.PI * 2;
+          const spd = 40 + this.rng() * 140;
+          this._spawnParticle(tx, ty, Math.cos(a) * spd, Math.sin(a) * spd - 35, k % 2 ? glow : (spell.secondary || glow), 4 + this.rng() * 4, 0.5 + this.rng() * 0.4);
+        }
+        this.grid.queryRadius(tx, ty, spell.radius, (idx) => {
+          const foe = this.units[idx];
+          if (!foe.alive || foe.side === caster.side) return;
+          if (Math.hypot(foe.x - tx, foe.y - ty) <= spell.radius) {
+            this._applyAttackDamage(caster, foe, spell.damage, spell.damageType);
+            if (spell.slowDuration) foe.slowTimer = Math.max(foe.slowTimer, spell.slowDuration);
+            if (spell.burnDuration) foe.burnTimer = Math.max(foe.burnTimer, spell.burnDuration);
+            if (spell.rootDuration) foe.rootTimer = Math.max(foe.rootTimer, spell.rootDuration);
+            if (spell.blindDuration) foe.blindTimer = Math.max(foe.blindTimer, spell.blindDuration);
+          }
+        });
+      } else if (spell.type === 'meteor') {
+        this.meteors.push({
+          x: tx, y: ty,
+          startX: tx + (caster.side === 0 ? -240 : 240),
+          startY: ty - 480,
+          t: 0, delay: spell.delay || 1.0,
+          spell, caster
+        });
+      } else if (spell.type === 'beam') {
+        const angle = Math.atan2(ty - caster.y, tx - caster.x);
+        const ex = caster.x + Math.cos(angle) * spell.range;
+        const ey = caster.y + Math.sin(angle) * spell.range;
+        this.beams.push({ sx: caster.x, sy: caster.y - 14, ex, ey, width: spell.width, color: glow, secondary: spell.secondary || '#fff', life: 0.48, maxLife: 0.48 });
+
+        // Damage enemies along segment
+        const dx = ex - caster.x;
+        const dy = ey - caster.y;
+        const lenSq = dx * dx + dy * dy;
+        for (let i = 0; i < this.units.length; i++) {
+          const foe = this.units[i];
+          if (!foe.alive || foe.side === caster.side) continue;
+          const t = clamp(((foe.x - caster.x) * dx + (foe.y - caster.y) * dy) / lenSq, 0, 1);
+          const px = caster.x + t * dx;
+          const py = caster.y + t * dy;
+          if (Math.hypot(foe.x - px, foe.y - py) <= spell.width * 0.8 + foe.def.radius) {
+            this._applyAttackDamage(caster, foe, spell.damage, spell.damageType);
+          }
+        }
+        if (spell.healCaster) caster.hp = Math.min(caster.maxHp, caster.hp + spell.healCaster);
+      } else if (spell.type === 'chain') {
+        const visited = new Set();
+        const pts = [{ x: caster.x, y: caster.y - 14 }];
+        let curX = tx, curY = ty;
+        for (let b = 0; b < spell.bounces; b++) {
+          let next = null, bestD = spell.bounceRange * spell.bounceRange;
+          this.grid.queryRadius(curX, curY, spell.bounceRange, (idx) => {
+            const foe = this.units[idx];
+            if (!foe.alive || foe.side === caster.side || visited.has(foe.id)) return;
+            const ds = distSq(curX, curY, foe.x, foe.y);
+            if (ds < bestD) { bestD = ds; next = foe; }
+          });
+          if (!next) break;
+          visited.add(next.id);
+          pts.push({ x: next.x, y: next.y - 8 });
+          this._applyAttackDamage(caster, next, spell.damage * Math.pow(0.88, b), spell.damageType);
+          this._spawnParticle(next.x, next.y - 8, 0, -30, '#b5f3ff', 5, 0.25);
+          curX = next.x; curY = next.y;
+        }
+        if (pts.length > 1) {
+          this.chains.push({ pts, color: glow, secondary: spell.secondary || '#a87bff', life: 0.34, maxLife: 0.34 });
+        }
+      } else if (spell.type === 'cone') {
+        const baseA = Math.atan2(ty - caster.y, tx - caster.x);
+        this.decalQueue.push({ type: spell.decal || 'scorch', x: caster.x + Math.cos(baseA) * 110, y: caster.y + Math.sin(baseA) * 110, r: 62 });
+        for (let k = 0; k < 28; k++) {
+          const a = baseA + (this.rng() - 0.5) * spell.angle * 1.4;
+          const spd = 160 + this.rng() * 190;
+          this._spawnParticle(caster.x + Math.cos(baseA) * 20, caster.y - 12, Math.cos(a) * spd, Math.sin(a) * spd, k % 2 ? glow : (spell.secondary || glow), 6 + this.rng() * 7, 0.45 + this.rng() * 0.28);
+        }
+        this.grid.queryRadius(caster.x + Math.cos(baseA) * 100, caster.y + Math.sin(baseA) * 100, spell.length, (idx) => {
+          const foe = this.units[idx];
+          if (!foe.alive || foe.side === caster.side) return;
+          const d = Math.hypot(foe.x - caster.x, foe.y - caster.y);
+          if (d <= spell.length && Math.abs(angleDiff(Math.atan2(foe.y - caster.y, foe.x - caster.x), baseA)) <= spell.angle) {
+            this._applyAttackDamage(caster, foe, spell.damage, spell.damageType);
+            if (spell.slowDuration) foe.slowTimer = Math.max(foe.slowTimer, spell.slowDuration);
+            if (spell.burnDuration) foe.burnTimer = Math.max(foe.burnTimer, spell.burnDuration);
+          }
+        });
+      } else if (spell.type === 'storm' || spell.type === 'gravity') {
+        this.zones.push({
+          x: tx, y: ty, radius: spell.radius,
+          life: spell.duration, maxLife: spell.duration,
+          tickTimer: 0.2,
+          tickInterval: spell.duration / (spell.ticks || 4),
+          spell, caster
+        });
+        if (spell.decal) this.decalQueue.push({ type: spell.decal, x: tx, y: ty, r: spell.radius * 0.72 });
+      } else if (spell.type === 'heal') {
+        this.shockwaves.push({ x: tx, y: ty, r: 10, maxR: spell.radius, color: glow, life: 0.6, maxLife: 0.6 });
+        this.grid.queryRadius(tx, ty, spell.radius, (idx) => {
+          const ally = this.units[idx];
+          if (!ally.alive || ally.side !== caster.side) return;
+          ally.hp = Math.min(ally.maxHp, ally.hp + spell.heal);
+          ally.morale = Math.min(ally.maxMorale, ally.morale + 14);
+          this._spawnParticle(ally.x, ally.y - 6, 0, -28, glow, 3.2, 0.55);
+        });
+      } else if (spell.type === 'buff') {
+        this.shockwaves.push({ x: tx, y: ty, r: 10, maxR: spell.radius, color: glow, life: 0.55, maxLife: 0.55 });
+        this.grid.queryRadius(tx, ty, spell.radius, (idx) => {
+          const ally = this.units[idx];
+          if (!ally.alive || ally.side !== caster.side) return;
+          if (spell.buff === 'shield') ally.shieldTimer = Math.max(ally.shieldTimer, spell.duration);
+          if (spell.buff === 'armor') ally.armorTimer = Math.max(ally.armorTimer, spell.duration);
+          ally.morale = Math.min(ally.maxMorale, ally.morale + 10);
+        });
+      } else if (spell.type === 'summon') {
+        const sDef = M.data.UNITS[spell.summonUnitId];
+        if (!sDef || this.units.length >= M.const.MAX_UNITS - 20) return;
+        this.shockwaves.push({ x: tx, y: ty, r: 8, maxR: spell.radius, color: glow, life: 0.65, maxLife: 0.65 });
+        for (let k = 0; k < spell.count; k++) {
+          const a = (k / spell.count) * Math.PI * 2;
+          const r = 18 + this.rng() * (spell.radius * 0.65);
+          const sx = clamp(tx + Math.cos(a) * r, 40, M.const.WORLD_W - 40);
+          const sy = clamp(ty + Math.sin(a) * r, 40, M.const.WORLD_H - 40);
+          const skel = this._createUnit(sDef, caster.side, 'summon_' + caster.id, sx, sy, k);
+          skel.summoned = true;
+          this.units.push(skel);
+          for (let p = 0; p < 5; p++) this._spawnParticle(sx, sy, (this.rng() - 0.5) * 35, -35 - this.rng() * 25, glow, 3.8, 0.55);
+        }
+      }
+    }
+
+    _updateProjectiles(dt) {
+      const units = this.units;
+      for (let i = this.projectiles.length - 1; i >= 0; i--) {
+        const p = this.projectiles[i];
+        p.t += dt / p.duration;
+        if (p.t >= 1) {
+          // Impact!
+          if (p.splash > 0) {
+            this.shockwaves.push({ x: p.tx, y: p.ty, r: 6, maxR: p.splash, color: p.damageType === 'arcane' ? '#c27aff' : '#ff7b24', life: 0.4, maxLife: 0.4 });
+            this.decalQueue.push({ type: p.damageType === 'arcane' ? 'scorch_arcane' : 'scorch', x: p.tx, y: p.ty, r: p.splash * 0.72 });
+            for (let k = 0; k < 12; k++) {
+              const a = this.rng() * Math.PI * 2;
+              this._spawnParticle(p.tx, p.ty, Math.cos(a) * (40 + this.rng() * 90), Math.sin(a) * (40 + this.rng() * 90) - 30, p.damageType === 'arcane' ? '#b08aff' : '#ff8c2b', 4 + this.rng() * 3, 0.45);
+            }
+            this.events.push({ type: 'boom', shake: p.splash > 55 ? 5 : 2 });
+            this.grid.queryRadius(p.tx, p.ty, p.splash, (idx) => {
+              const foe = units[idx];
+              if (!foe.alive || foe.side === p.side) return;
+              if (Math.hypot(foe.x - p.tx, foe.y - p.ty) <= p.splash) {
+                this._applyAttackDamage(p.attackerRef || { id: p.attackerId, side: p.side, def: p.attackerDef, kills: 0 }, foe, p.damage, p.damageType, true);
+                if (p.damageType === 'fire') foe.burnTimer = Math.max(foe.burnTimer, 2.2);
+              }
+            });
+          } else {
+            let hit = false;
+            this.grid.queryRadius(p.tx, p.ty, 26, (idx) => {
+              if (hit) return;
+              const foe = units[idx];
+              if (!foe.alive || foe.side === p.side) return;
+              if (Math.hypot(foe.x - p.tx, foe.y - p.ty) <= foe.def.radius + 14) {
+                hit = true;
+                // Shield block chance against arrows/bolts
+                const shieldChance = foe.def.shield * 0.75 + (foe.shieldTimer > 0 ? 0.25 : 0);
+                if (this.rng() < shieldChance) {
+                  this._spawnParticle(foe.x, foe.y - 8, (this.rng() - 0.5) * 40, -25, '#e8e8e8', 2.0, 0.2);
+                  return;
+                }
+                this._applyAttackDamage(p.attackerRef || { id: p.attackerId, side: p.side, def: p.attackerDef, kills: 0 }, foe, p.damage, p.damageType, true);
+                if (p.attackerDef && p.attackerDef.traits) {
+                  if (p.attackerDef.traits.indexOf('chill') !== -1) foe.slowTimer = Math.max(foe.slowTimer, 2.0);
+                  if (p.attackerDef.traits.indexOf('poisonHit') !== -1) foe.poisonTimer = Math.max(foe.poisonTimer, 3.0);
+                }
+              }
+            });
+            if (!hit && p.type.indexOf('arrow') !== -1 && this.rng() < 0.32) {
+              this.decalQueue.push({ type: 'arrow', x: p.tx, y: p.ty, angle: Math.atan2(p.ty - p.sy, p.tx - p.sx) });
+            }
+          }
+          this.projectiles.splice(i, 1);
+          continue;
+        }
+        p.x = p.sx + (p.tx - p.sx) * p.t;
+        p.y = p.sy + (p.ty - p.sy) * p.t;
+        // Trail ember/arcane particle occasionally
+        if ((p.type === 'boulder_lava' || p.type === 'firebomb' || p.type === 'orb_arcane' || p.type === 'arc_bolt') && this.rng() < 0.45) {
+          const z = Math.sin(p.t * Math.PI) * p.arcH;
+          this._spawnParticle(p.x, p.y - z, (this.rng() - 0.5) * 14, (this.rng() - 0.5) * 14, p.type === 'orb_arcane' ? '#b08aff' : p.type === 'arc_bolt' ? '#7ce8ff' : '#ff8c2b', 2.8, 0.25);
+        }
+      }
+    }
+
+    _updateMeteors(dt) {
+      for (let i = this.meteors.length - 1; i >= 0; i--) {
+        const m = this.meteors[i];
+        m.t += dt / m.delay;
+        const cx = m.startX + (m.x - m.startX) * Math.min(1, m.t);
+        const cy = m.startY + (m.y - m.startY) * Math.min(1, m.t);
+        this._spawnParticle(cx, cy, (this.rng() - 0.5) * 35, -20 + (this.rng() - 0.5) * 20, m.spell.color, 6 + this.rng() * 5, 0.45);
+        if (m.t >= 1) {
+          const sp = m.spell;
+          this.shockwaves.push({ x: m.x, y: m.y, r: 12, maxR: sp.radius * 1.25, color: sp.secondary || sp.color, life: 0.72, maxLife: 0.72 });
+          this.shockwaves.push({ x: m.x, y: m.y, r: 6, maxR: sp.radius * 0.85, color: sp.color, life: 0.48, maxLife: 0.48 });
+          this.decalQueue.push({ type: sp.decal || 'crater', x: m.x, y: m.y, r: sp.radius * 0.85 });
+          for (let k = 0; k < 38; k++) {
+            const a = this.rng() * Math.PI * 2;
+            const s = 60 + this.rng() * 240;
+            this._spawnParticle(m.x, m.y, Math.cos(a) * s, Math.sin(a) * s - 65, k % 2 ? sp.color : (sp.secondary || '#fff'), 5 + this.rng() * 7, 0.65 + this.rng() * 0.45);
+          }
+          this.events.push({ type: 'meteor', shake: sp.shake || 14 });
+          this.grid.queryRadius(m.x, m.y, sp.radius, (idx) => {
+            const foe = this.units[idx];
+            if (!foe.alive || foe.side === m.caster.side) return;
+            const d = Math.hypot(foe.x - m.x, foe.y - m.y);
+            if (d <= sp.radius) {
+              const falloff = 1 - (d / sp.radius) * 0.4;
+              this._applyAttackDamage(m.caster, foe, sp.damage * falloff, sp.damageType);
+              if (sp.burnDuration) foe.burnTimer = Math.max(foe.burnTimer, sp.burnDuration);
+              if (!foe.fearless) foe.morale -= 18;
+            }
+          });
+          this.meteors.splice(i, 1);
+        }
+      }
+    }
+
+    _updateZones(dt) {
+      for (let i = this.zones.length - 1; i >= 0; i--) {
+        const z = this.zones[i];
+        z.life -= dt;
+        if (z.life <= 0) {
+          this.zones.splice(i, 1);
+          continue;
+        }
+        const sp = z.spell;
+        // Gravity pull every tick
+        if (sp.type === 'gravity') {
+          this.grid.queryRadius(z.x, z.y, z.radius * 1.15, (idx) => {
+            const foe = this.units[idx];
+            if (!foe.alive || foe.side === z.caster.side || foe.def.role === 'titan') return;
+            const dx = z.x - foe.x;
+            const dy = z.y - foe.y;
+            const d = Math.hypot(dx, dy) || 1;
+            const pull = (sp.pullForce || 80) * dt / Math.max(1, foe.def.mass * 0.65);
+            foe.x += (dx / d) * pull;
+            foe.y += (dy / d) * pull;
+          });
+        }
+        // Periodic damage tick
+        z.tickTimer -= dt;
+        if (z.tickTimer <= 0) {
+          z.tickTimer = z.tickInterval;
+          this.grid.queryRadius(z.x, z.y, z.radius, (idx) => {
+            const foe = this.units[idx];
+            if (!foe.alive || foe.side === z.caster.side) return;
+            if (Math.hypot(foe.x - z.x, foe.y - z.y) <= z.radius) {
+              this._applyAttackDamage(z.caster, foe, sp.damage, sp.damageType);
+              if (sp.slowDuration) foe.slowTimer = Math.max(foe.slowTimer, sp.slowDuration);
+            }
+          });
+        }
+        // Ambient swirl particle
+        if (this.rng() < 0.6) {
+          const a = this.rng() * Math.PI * 2;
+          const r = this.rng() * z.radius;
+          this._spawnParticle(z.x + Math.cos(a) * r, z.y + Math.sin(a) * r, -Math.sin(a) * 45, Math.cos(a) * 45 - 12, sp.color, 3.6, 0.55);
+        }
+      }
+    }
+
+    _applyAttackDamage(attacker, foe, rawDmg, dmgType, isProjectile) {
+      if (!foe.alive) return;
+      const resist = (foe.def.resists && foe.def.resists[dmgType] !== undefined) ? foe.def.resists[dmgType] : 1.0;
+      const armorVal = (foe.def.armor || 0) + (foe.armorTimer > 0 ? 10 : 0);
+      const isAP = attacker && attacker.def && attacker.def.traits && attacker.def.traits.indexOf('armorPierce') !== -1;
+      const effArmor = isAP ? armorVal * 0.42 : armorVal;
+      const armorMit = 1 - effArmor / (effArmor + 28);
+      const finalDmg = Math.max(1, rawDmg * resist * armorMit * 0.72);
+
+      foe.hp -= finalDmg;
+      foe.hitFlash = 0.14;
+      if (attacker && attacker.side !== undefined) {
+        this.stats.sides[attacker.side].dmgDealt += finalDmg;
+      }
+      if (!isProjectile && attacker && attacker.dmgDealt !== undefined) {
+        attacker.dmgDealt += finalDmg;
+      } else if (isProjectile && attacker && attacker.dmgDealt !== undefined) {
+        attacker.dmgDealt += finalDmg;
+      }
+
+      if (!foe.fearless) {
+        foe.morale -= (finalDmg / foe.maxHp) * 32;
+      }
+
+      if (foe.hp <= 0) {
+        this._killUnit(foe, attacker);
+      } else if (this.rng() < 0.28) {
+        const bloodCol =
+          foe.def.traits && foe.def.traits.indexOf('undead') !== -1 ? '#cfc6a8' :
+          foe.def.traits && foe.def.traits.indexOf('construct') !== -1 ? '#87e0ff' :
+          foe.def.traits && foe.def.traits.indexOf('demon') !== -1 ? '#ff6a24' :
+          '#a31d1d';
+        this._spawnParticle(foe.x, foe.y - 6, (this.rng() - 0.5) * 65, -28 - this.rng() * 35, bloodCol, 2.8, 0.35);
+      }
+    }
+
+    _applyRawDamage(foe, dmg, dmgType) {
+      if (!foe.alive) return;
+      const resist = (foe.def.resists && foe.def.resists[dmgType] !== undefined) ? foe.def.resists[dmgType] : 1.0;
+      foe.hp -= dmg * resist;
+      if (foe.hp <= 0) this._killUnit(foe, null);
+    }
+
+    _killUnit(foe, killer) {
+      if (!foe.alive) return;
+      foe.alive = false;
+      this.stats.totalKills++;
+      this.stats.sides[1 - foe.side].killed++;
+
+      if (killer && killer.kills !== undefined) {
+        // Track kills cleanly even for ranged/projectiles via id lookup on main unit list occasionally
+        if (killer.def && killer.id) {
+          this.stats.byTypeKills[killer.def.id] = (this.stats.byTypeKills[killer.def.id] || 0) + 1;
+          if (killer.hp !== undefined) killer.kills++;
+        }
+      }
+
+      // Drop persistent corpse decal onto ground canvas!
+      const traits = foe.def.traits || [];
+      const corpseKind =
+        traits.indexOf('undead') !== -1 ? 'bones' :
+        traits.indexOf('construct') !== -1 ? 'rubble' :
+        traits.indexOf('demon') !== -1 ? 'ash' :
+        'corpse';
+
+      this.decalQueue.push({
+        type: corpseKind,
+        x: foe.x,
+        y: foe.y,
+        r: foe.def.radius * 1.1,
+        color: M.data.FACTIONS[foe.def.faction].colors.primary,
+        angle: this.rng() * Math.PI * 2
+      });
+
+      // Fiery death explosion (Ash Imps!)
+      if (traits.indexOf('fireDeath') !== -1) {
+        this.shockwaves.push({ x: foe.x, y: foe.y, r: 4, maxR: 38, color: '#ff7024', life: 0.35, maxLife: 0.35 });
+        for (let k = 0; k < 8; k++) {
+          const a = this.rng() * Math.PI * 2;
+          this._spawnParticle(foe.x, foe.y, Math.cos(a) * 60, Math.sin(a) * 60 - 20, '#ff8e24', 3.5, 0.38);
+        }
+        this.grid.queryRadius(foe.x, foe.y, 40, (idx) => {
+          const o = this.units[idx];
+          if (o.alive && o.side !== foe.side) this._applyRawDamage(o, 15, 'fire');
+        });
+      }
+
+      // Nearby ally morale shock when comrades or titans die
+      if (foe.def.role === 'titan' || foe.def.role === 'monster') {
+        this.events.push({ type: 'titan_fall', shake: 12 });
+        this.shockwaves.push({ x: foe.x, y: foe.y, r: 10, maxR: 130, color: M.data.FACTIONS[foe.def.faction].colors.glow, life: 0.8, maxLife: 0.8 });
+      }
+      if (!foe.fearless && this.rng() < 0.45) {
+        const shock = foe.def.role === 'titan' ? 28 : 2.5;
+        this.grid.queryRadius(foe.x, foe.y, foe.def.role === 'titan' ? 260 : 65, (idx) => {
+          const a = this.units[idx];
+          if (a.alive && a.side === foe.side && !a.fearless) a.morale -= shock;
+        });
+      }
+    }
+
+    _spawnParticle(x, y, vx, vy, color, size, life) {
+      if (this.particles.length > 680) return;
+      this.particles.push({ x, y, vx, vy, color, size, life, maxLife: life });
+    }
+
+    _updateVisuals(dt) {
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const p = this.particles[i];
+        p.life -= dt;
+        if (p.life <= 0) { this.particles.splice(i, 1); continue; }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.94;
+        p.vy *= 0.94;
+      }
+      for (let i = this.beams.length - 1; i >= 0; i--) {
+        this.beams[i].life -= dt;
+        if (this.beams[i].life <= 0) this.beams.splice(i, 1);
+      }
+      for (let i = this.chains.length - 1; i >= 0; i--) {
+        this.chains[i].life -= dt;
+        if (this.chains[i].life <= 0) this.chains.splice(i, 1);
+      }
+      for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+        const s = this.shockwaves[i];
+        s.life -= dt;
+        if (s.life <= 0) { this.shockwaves.splice(i, 1); continue; }
+        const prog = 1 - s.life / s.maxLife;
+        s.r = s.maxR * (1 - (1 - prog) * (1 - prog));
+      }
+      for (let i = this.slashes.length - 1; i >= 0; i--) {
+        this.slashes[i].life -= dt;
+        if (this.slashes[i].life <= 0) this.slashes.splice(i, 1);
+      }
+    }
+
+    _recomputeStats() {
+      const s0 = this.stats.sides[0];
+      const s1 = this.stats.sides[1];
+      s0.alive = 0; s0.alivePower = 0;
+      s1.alive = 0; s1.alivePower = 0;
+      if (this.time < 0.05) {
+        s0.startCount = 0; s0.startPower = 0;
+        s1.startCount = 0; s1.startPower = 0;
+      }
+      for (let i = 0; i < this.units.length; i++) {
+        const u = this.units[i];
+        const s = this.stats.sides[u.side];
+        if (this.time < 0.05) {
+          s.startCount++;
+          s.startPower += u.def.cost;
+        }
+        if (u.alive) {
+          s.alive++;
+          s.alivePower += u.def.cost * (0.35 + 0.65 * (u.hp / u.maxHp));
+        }
+      }
+    }
+
+    getTopUnits(limit) {
+      return this.units
+        .filter(u => u.kills > 0 || u.dmgDealt > 100)
+        .sort((a, b) => (b.kills * 100 + b.dmgDealt * 0.25) - (a.kills * 100 + a.dmgDealt * 0.25))
+        .slice(0, limit || 6);
+    }
+
+    pickUnitAt(wx, wy, maxWorldRadius) {
+      let best = null;
+      const rLimit = maxWorldRadius || 32;
+      let bestD = rLimit * rLimit;
+      for (let i = 0; i < this.units.length; i++) {
+        const u = this.units[i];
+        if (!u.alive) continue;
+        const r = Math.max(rLimit * 0.72, u.def.radius + 14);
+        const cy = u.y - Math.max(8, u.def.radius * 0.95) - (u.flying ? 14 : 0);
+        const ds = distSq(wx, wy, u.x, cy);
+        if (ds <= r * r && ds < bestD) {
+          bestD = ds;
+          best = u;
+        }
+      }
+      return best;
+    }
+
+    pickSquadAt(wx, wy) {
+      let best = null;
+      let bestD = 88 * 88;
+      for (let i = 0; i < this.squads.length; i++) {
+        const sq = this.squads[i];
+        const ds = distSq(wx, wy, sq.anchorX, sq.anchorY);
+        if (ds < bestD) {
+          bestD = ds;
+          best = sq;
+        }
+      }
+      return best;
+    }
+  }
+
+  M.BattleSimulation = BattleSimulation;
+})(window.Mythos = window.Mythos || {});

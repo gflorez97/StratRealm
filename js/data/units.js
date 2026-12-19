@@ -1,0 +1,464 @@
+/* ============================================================
+   PANTHEON: Clash of Realms — 36 Iconic, Balanced Unit Types
+   6 distinct units per nation: Core, Ranged/Siege, Elite,
+   Mobile/Cavalry/Flyer, Signature Titan/Monster, Signature Mage.
+   Costs scale sharply with power (e.g. Elder Fire Dragon = 340g
+   vs Bronze Hoplite = 10g) for genuine few-vs-many balance!
+   ============================================================ */
+(function (M) {
+  'use strict';
+
+  const UNITS = {
+    // ========================================================
+    //  HELLENIC HOPLITES (Bronze Walls, Lancers & Ballistas)
+    // ========================================================
+    hop_hoplite: {
+      id: 'hop_hoplite', faction: 'hoplites', name: 'Bronze Hoplite',
+      role: 'pike', cost: 10, squadSize: 28,
+      hp: 108, armor: 14, shield: 0.44, speed: 58,
+      attack: 19, damageType: 'pierce', cooldown: 1.08, range: 31,
+      radius: 8, scale: 0.98, mass: 1.25, morale: 92,
+      resists: { pierce: 0.85, fire: 0.9 },
+      traits: ['antiLarge', 'disciplined', 'brace'],
+      desc: 'Cheap disciplined bronze shield-wall spearman. Stops charges and punishes dragons & giants.',
+      visual: { body: 'human', armorStyle: 'bronze_plate', weapon: 'spear', shield: 'round', helm: 'crest', cape: true }
+    },
+    hop_peltast: {
+      id: 'hop_peltast', faction: 'hoplites', name: 'Peltast Archer',
+      role: 'ranged', cost: 12, squadSize: 22,
+      hp: 56, armor: 5, shield: 0.14, speed: 70,
+      attack: 18, damageType: 'pierce', cooldown: 1.5, range: 295,
+      projType: 'javelin', projSpeed: 440,
+      radius: 7, scale: 0.94, mass: 0.85, morale: 74,
+      resists: {},
+      traits: ['armorPierce'],
+      desc: 'Nimble skirmisher hurling heavy bronze-tipped javelins through monster scales.',
+      visual: { body: 'human', armorStyle: 'light', weapon: 'javelin', shield: 'buckler', helm: 'crest', cape: false }
+    },
+    hop_myrmidon: {
+      id: 'hop_myrmidon', faction: 'hoplites', name: 'Myrmidon Elite',
+      role: 'infantry', cost: 22, squadSize: 18,
+      hp: 122, armor: 15, shield: 0.36, speed: 72,
+      attack: 27, damageType: 'slash', cooldown: 0.95, range: 22,
+      radius: 8.5, scale: 1.06, mass: 1.45, morale: 95,
+      resists: { fire: 0.9 },
+      traits: ['disciplined', 'charge'],
+      desc: 'Fierce bronze-clad veteran shock infantry slicing through weakened ranks.',
+      visual: { body: 'human', armorStyle: 'plate', weapon: 'gladius', shield: 'tower', helm: 'plume', cape: true, glow: '#f5be4f' }
+    },
+    hop_cataphract: {
+      id: 'hop_cataphract', faction: 'hoplites', name: 'Bronze Lancer',
+      role: 'cavalry', cost: 40, squadSize: 10,
+      hp: 175, armor: 16, shield: 0.24, speed: 132,
+      attack: 31, damageType: 'pierce', cooldown: 1.28, range: 30,
+      radius: 13, scale: 1.18, mass: 3.0, morale: 90,
+      resists: { fire: 0.95 },
+      traits: ['charge', 'mounted'],
+      desc: 'Heavy armored cavalry slamming into flanks with devastating lance momentum.',
+      visual: { body: 'cavalry', mount: 'horse_armored', armorStyle: 'bronze_plate', weapon: 'lance', shield: 'round', helm: 'crest', cape: true }
+    },
+    hop_ballista: {
+      id: 'hop_ballista', faction: 'hoplites', name: 'Siege Ballista',
+      role: 'ranged', cost: 85, squadSize: 3,
+      hp: 175, armor: 12, shield: 0.0, speed: 24,
+      attack: 195, damageType: 'pierce', cooldown: 2.3, range: 600,
+      projType: 'ballista_bolt', projSpeed: 640, splash: 22,
+      radius: 16, scale: 1.42, mass: 4.5, morale: 85,
+      resists: { pierce: 0.65, poison: 0.2, fire: 1.35 },
+      traits: ['armorPierce', 'antiLarge', 'construct'],
+      desc: 'Wooden torsion engine firing giant bolts that impale Dragons, Giants & Treants from afar!',
+      visual: { body: 'ballista' }
+    },
+    hop_oracle: {
+      id: 'hop_oracle', faction: 'hoplites', name: 'Oracle of Olympos',
+      role: 'mage', cost: 75, squadSize: 2,
+      hp: 94, armor: 5, shield: 0.12, speed: 56,
+      attack: 16, damageType: 'sacred', cooldown: 1.75, range: 325,
+      projType: 'orb_gold', projSpeed: 390,
+      mana: 115, manaRegen: 9,
+      spells: ['solar_beam', 'mass_heal', 'blazing_armor'],
+      radius: 9, scale: 1.12, mass: 1.0, morale: 92,
+      resists: { sacred: 0.4, fire: 0.8 },
+      traits: ['caster', 'sacredAura'],
+      desc: 'Golden priestess weaving Solar Beams, shields & prayers over the bronze wall.',
+      visual: { body: 'mage', armorStyle: 'robe', weapon: 'sun_staff', helm: 'mitre', cape: true, glow: '#ffd966' }
+    },
+
+    // ========================================================
+    //  WOOD ELVES (Longbows, Blade Dancers, Stags & Treants)
+    // ========================================================
+    elf_spear: {
+      id: 'elf_spear', faction: 'elves', name: 'Glade Spearman',
+      role: 'pike', cost: 12, squadSize: 24,
+      hp: 76, armor: 6, shield: 0.32, speed: 78,
+      attack: 17, damageType: 'pierce', cooldown: 1.0, range: 30,
+      radius: 7.5, scale: 0.98, mass: 0.95, morale: 82,
+      resists: { poison: 0.5, fire: 1.25 },
+      traits: ['antiLarge', 'agile'],
+      desc: 'Fleet-footed woodland spearman screening the longbow lines from riders.',
+      visual: { body: 'human', armorStyle: 'leaf', weapon: 'spear', shield: 'leaf', helm: 'hood', cape: true }
+    },
+    elf_longbow: {
+      id: 'elf_longbow', faction: 'elves', name: 'Elven Longbow',
+      role: 'ranged', cost: 18, squadSize: 22,
+      hp: 52, armor: 3, shield: 0.0, speed: 74,
+      attack: 20, damageType: 'pierce', cooldown: 1.48, range: 445,
+      projType: 'arrow_green', projSpeed: 540,
+      radius: 7, scale: 0.96, mass: 0.8, morale: 78,
+      resists: { poison: 0.6, fire: 1.25 },
+      traits: ['armorPierce', 'agile'],
+      desc: 'Deadliest marksmen in the realm — shreds dragons & unshielded foes from huge range.',
+      visual: { body: 'human', armorStyle: 'leaf', weapon: 'longbow', shield: 'none', helm: 'hood', cape: true }
+    },
+    elf_dancer: {
+      id: 'elf_dancer', faction: 'elves', name: 'Blade Dancer',
+      role: 'infantry', cost: 24, squadSize: 16,
+      hp: 82, armor: 4, shield: 0.20, speed: 106,
+      attack: 31, damageType: 'slash', cooldown: 0.78, range: 21,
+      radius: 7.5, scale: 1.0, mass: 0.88, morale: 88,
+      resists: { poison: 0.35, fire: 1.25 },
+      traits: ['agile', 'charge', 'poisonHit'],
+      desc: 'Blistering twin-blade duelist darting past shields with venom-edged strikes.',
+      visual: { body: 'human', armorStyle: 'leaf', weapon: 'dual_blade', shield: 'none', helm: 'circlet', cape: true, glow: '#86e065' }
+    },
+    elf_stagrider: {
+      id: 'elf_stagrider', faction: 'elves', name: 'Great Stag Rider',
+      role: 'cavalry', cost: 42, squadSize: 10,
+      hp: 158, armor: 9, shield: 0.18, speed: 156,
+      attack: 30, damageType: 'pierce', cooldown: 1.12, range: 29,
+      radius: 12.5, scale: 1.2, mass: 2.4, morale: 88,
+      resists: { poison: 0.5, fire: 1.25 },
+      traits: ['charge', 'mounted', 'agile'],
+      desc: 'Fastest cavalry in the realm, leaping around lines to strike mages & siege engines.',
+      visual: { body: 'cavalry', mount: 'stag', armorStyle: 'leaf', weapon: 'lance', shield: 'leaf', helm: 'antler', cape: true }
+    },
+    elf_treant: {
+      id: 'elf_treant', faction: 'elves', name: 'Ancient Treant',
+      role: 'titan', cost: 155, squadSize: 1,
+      hp: 1240, armor: 14, shield: 0.0, speed: 44,
+      attack: 66, damageType: 'blunt', cooldown: 1.85, range: 46,
+      radius: 23, scale: 2.22, mass: 12.5, morale: 100,
+      resists: { pierce: 0.35, poison: 0.1, blunt: 0.8, fire: 1.75 },
+      traits: ['cleave', 'regen', 'fear', 'fearless', 'large', 'stomp'],
+      desc: 'Towering walking oak regenerating steadily in battle — but vulnerable to fire!',
+      visual: { body: 'treant', armorStyle: 'bark', weapon: 'branch', glow: '#86f56b' }
+    },
+    elf_archdruid: {
+      id: 'elf_archdruid', faction: 'elves', name: 'Archdruid',
+      role: 'mage', cost: 78, squadSize: 2,
+      hp: 96, armor: 4, shield: 0.08, speed: 62,
+      attack: 16, damageType: 'poison', cooldown: 1.72, range: 340,
+      projType: 'orb_green', projSpeed: 420,
+      mana: 120, manaRegen: 9.5,
+      spells: ['entangling_roots', 'healing_grove', 'thorn_volley'],
+      radius: 9, scale: 1.14, mass: 0.95, morale: 90,
+      resists: { poison: 0.2, fire: 1.4 },
+      traits: ['caster', 'regen'],
+      desc: 'Nature sage pinning advances in roots & healing Ancient Treants mid-fight.',
+      visual: { body: 'mage', armorStyle: 'leaf', weapon: 'druid_staff', helm: 'antler', cape: true, glow: '#88ff7a' }
+    },
+
+    // ========================================================
+    //  SERAPHIM HOST — ANGELS (Wings, Sacred Light, Seraphs)
+    // ========================================================
+    ang_sentinel: {
+      id: 'ang_sentinel', faction: 'angels', name: 'Temple Sentinel',
+      role: 'pike', cost: 16, squadSize: 22,
+      hp: 94, armor: 12, shield: 0.36, speed: 58,
+      attack: 17, damageType: 'sacred', cooldown: 1.18, range: 30,
+      radius: 8, scale: 1.04, mass: 1.3, morale: 96,
+      resists: { sacred: 0.25, poison: 0.5, fire: 0.75 },
+      traits: ['antiLarge', 'disciplined', 'brace'],
+      desc: 'Ivory-and-gold guardian holding sacred ground against beasts & undead.',
+      visual: { body: 'human', armorStyle: 'marble', weapon: 'sun_halberd', shield: 'tower', helm: 'halo', cape: true, glow: '#ffe074' }
+    },
+    ang_cherub: {
+      id: 'ang_cherub', faction: 'angels', name: 'Skybow Angel',
+      role: 'flying', cost: 28, squadSize: 12,
+      hp: 62, armor: 5, shield: 0.08, speed: 104,
+      attack: 19, damageType: 'sacred', cooldown: 1.65, range: 345,
+      projType: 'orb_gold', projSpeed: 490,
+      radius: 9, scale: 1.05, mass: 1.1, morale: 94,
+      resists: { sacred: 0.2, fire: 0.65, poison: 0.5 },
+      traits: ['flying', 'armorPierce'],
+      desc: 'Winged heavenly archer hovering over obstacles to rain sacred bolts.',
+      visual: { body: 'human', armorStyle: 'marble', weapon: 'longbow', shield: 'none', helm: 'halo', wings: 'angel', cape: false, glow: '#ffe88a' }
+    },
+    ang_valkyrie: {
+      id: 'ang_valkyrie', faction: 'angels', name: 'Radiant Valkyrie',
+      role: 'flying', cost: 52, squadSize: 6,
+      hp: 148, armor: 10, shield: 0.24, speed: 140,
+      attack: 28, damageType: 'sacred', cooldown: 1.22, range: 26,
+      radius: 12, scale: 1.24, mass: 1.9, morale: 100,
+      resists: { sacred: 0.15, fire: 0.5, poison: 0.45 },
+      traits: ['flying', 'fearless', 'sacredAura', 'charge'],
+      desc: 'Armored winged sword-maiden plunging directly into enemy mages & archers.',
+      visual: { body: 'human', armorStyle: 'plate', weapon: 'flame_sword', shield: 'round', helm: 'halo', wings: 'angel', cape: true, glow: '#ffe170' }
+    },
+    ang_lancer: {
+      id: 'ang_lancer', faction: 'angels', name: 'Dawn Lancer',
+      role: 'flying', cost: 66, squadSize: 5,
+      hp: 175, armor: 11, shield: 0.22, speed: 148,
+      attack: 34, damageType: 'sacred', cooldown: 1.32, range: 34,
+      radius: 13.5, scale: 1.32, mass: 2.8, morale: 100,
+      resists: { sacred: 0.15, fire: 0.5, pierce: 0.8 },
+      traits: ['flying', 'charge', 'antiLarge', 'fearless'],
+      desc: 'Heavy winged lancer built to dive and duel wyverns, drakes & dragons in mid-air!',
+      visual: { body: 'human', armorStyle: 'plate', weapon: 'lance', shield: 'kite', helm: 'sun_crown', wings: 'angel', cape: true, glow: '#ffd966' }
+    },
+    ang_seraph: {
+      id: 'ang_seraph', faction: 'angels', name: 'Archangel Seraph',
+      role: 'titan', cost: 220, squadSize: 1,
+      hp: 1040, armor: 11, shield: 0.16, speed: 88,
+      attack: 60, damageType: 'sacred', cooldown: 1.78, range: 46,
+      mana: 110, manaRegen: 12,
+      spells: ['sunburst'],
+      radius: 24, scale: 2.52, mass: 12.5, morale: 100,
+      resists: { sacred: 0.05, fire: 0.3, poison: 0.1, pierce: 0.8 },
+      traits: ['flying', 'cleave', 'sacredAura', 'fear', 'terror', 'fearless', 'large'],
+      desc: 'Blazing six-winged Archangel radiating healing light and blinding Sunbursts.',
+      visual: { body: 'seraph', wings: 'seraph', weapon: 'sun_sword', helm: 'sun_crown', glow: '#ffe57a' }
+    },
+    ang_hierophant: {
+      id: 'ang_hierophant', faction: 'angels', name: 'Choir Hierophant',
+      role: 'mage', cost: 82, squadSize: 2,
+      hp: 104, armor: 6, shield: 0.18, speed: 58,
+      attack: 18, damageType: 'sacred', cooldown: 1.7, range: 335,
+      projType: 'orb_gold', projSpeed: 400,
+      mana: 125, manaRegen: 10,
+      spells: ['sunburst', 'solar_beam', 'mass_heal', 'blazing_armor'],
+      radius: 9, scale: 1.14, mass: 1.0, morale: 98,
+      resists: { sacred: 0.15, fire: 0.55 },
+      traits: ['caster', 'sacredAura', 'fearless'],
+      desc: 'Radiant choir-priest smiting dark hordes with Solar Beams and Radiant Prayers.',
+      visual: { body: 'mage', armorStyle: 'robe', weapon: 'sun_staff', helm: 'halo', wings: 'angel', cape: true, glow: '#ffe380' }
+    },
+
+    // ========================================================
+    //  DRAGONFLIGHT (Expensive Iconic Drakes & Elder Dragons!)
+    // ========================================================
+    drg_thrall: {
+      id: 'drg_thrall', faction: 'dragons', name: 'Scaleborn Spear',
+      role: 'pike', cost: 11, squadSize: 22,
+      hp: 82, armor: 9, shield: 0.25, speed: 66,
+      attack: 16, damageType: 'pierce', cooldown: 1.08, range: 26,
+      radius: 8, scale: 0.96, mass: 1.15, morale: 80,
+      resists: { fire: 0.2, frost: 1.4 },
+      traits: ['antiLarge'],
+      desc: 'Loyal dragonkin retainer screening the brood and shrugging off friendly dragonfire.',
+      visual: { body: 'human', armorStyle: 'obsidian', weapon: 'spear', shield: 'kite', helm: 'horns_small', cape: false, glow: '#ff6e24' }
+    },
+    drg_guard: {
+      id: 'drg_guard', faction: 'dragons', name: 'Ironscale Guard',
+      role: 'infantry', cost: 38, squadSize: 12,
+      hp: 168, armor: 15, shield: 0.16, speed: 66,
+      attack: 29, damageType: 'slash', cooldown: 1.2, range: 26,
+      radius: 10.5, scale: 1.24, mass: 2.2, morale: 95,
+      resists: { fire: 0.05, frost: 1.35, pierce: 0.75 },
+      traits: ['cleave', 'fearless', 'fear'],
+      desc: 'Heavy armored dragonborn warrior immune to flame, worth nearly 4 Bronze Hoplites.',
+      visual: { body: 'human', armorStyle: 'obsidian', weapon: 'hell_blade', shield: 'tower', helm: 'horns_big', cape: true, glow: '#ff8a24' }
+    },
+    drg_drake: {
+      id: 'drg_drake', faction: 'dragons', name: 'Firebreath Drake',
+      role: 'flying', cost: 98, squadSize: 4,
+      hp: 155, armor: 7, shield: 0.0, speed: 118,
+      attack: 27, damageType: 'fire', cooldown: 2.55, range: 215,
+      projType: 'firebomb', projSpeed: 370, splash: 48,
+      radius: 14, scale: 1.48, mass: 3.4, morale: 94,
+      resists: { fire: 0.05, frost: 1.5, pierce: 1.05 },
+      traits: ['flying', 'aoeShot', 'fear'],
+      desc: 'Young winged crimson drake spitting explosive fireballs onto clustered infantry.',
+      visual: { body: 'dragon_small', wings: 'dragon', armorStyle: 'scales_red', glow: '#ff8224' }
+    },
+    drg_wyvern: {
+      id: 'drg_wyvern', faction: 'dragons', name: 'Ashwing Wyvern',
+      role: 'flying', cost: 120, squadSize: 3,
+      hp: 220, armor: 9, shield: 0.0, speed: 138,
+      attack: 34, damageType: 'slash', cooldown: 1.45, range: 32,
+      radius: 16, scale: 1.65, mass: 4.8, morale: 96,
+      resists: { fire: 0.1, frost: 1.45, poison: 0.35 },
+      traits: ['flying', 'cleave', 'charge', 'fear', 'large'],
+      desc: 'Savage diving hunter that tears apart archers, mages & Siege Ballistas.',
+      visual: { body: 'dragon_wyvern', wings: 'dragon', armorStyle: 'scales_dark', glow: '#ff5d1f' }
+    },
+    drg_elder: {
+      id: 'drg_elder', faction: 'dragons', name: 'Elder Fire Dragon',
+      role: 'titan', cost: 420, squadSize: 1,
+      hp: 1320, armor: 10, shield: 0.0, speed: 92,
+      attack: 68, damageType: 'fire', cooldown: 1.82, range: 50,
+      mana: 140, manaRegen: 12,
+      spells: ['flame_wave'],
+      radius: 28, scale: 2.75, mass: 17.5, morale: 100,
+      resists: { fire: 0.0, poison: 0.2, frost: 1.6, pierce: 1.35 },
+      traits: ['flying', 'cleave', 'fear', 'terror', 'fearless', 'large', 'stomp'],
+      desc: 'Colossal sovereign wyrm! Costs 42 Hoplites, incinerating ranks with fiery breath.',
+      visual: { body: 'dragon', wings: 'dragon', armorStyle: 'scales_red', glow: '#ff9624' }
+    },
+    drg_pyromancer: {
+      id: 'drg_pyromancer', faction: 'dragons', name: 'Wyrm-Speaker',
+      role: 'mage', cost: 95, squadSize: 2,
+      hp: 106, armor: 6, shield: 0.08, speed: 60,
+      attack: 20, damageType: 'fire', cooldown: 1.65, range: 325,
+      projType: 'orb_fire', projSpeed: 400,
+      mana: 120, manaRegen: 9.5,
+      spells: ['meteor_strike', 'hellfire_ring'],
+      radius: 9.5, scale: 1.15, mass: 1.0, morale: 90,
+      resists: { fire: 0.05, frost: 1.5 },
+      traits: ['caster', 'fear'],
+      desc: 'Ancient dragon priest calling apocalyptic Meteor Strikes from a burning sky.',
+      visual: { body: 'mage', armorStyle: 'obsidian', weapon: 'fire_staff', helm: 'horns_big', cape: true, glow: '#ff7024' }
+    },
+
+    // ========================================================
+    //  FROST GIANTS (Jotunheim — Huge Cleave, Wolves, Blizzards)
+    // ========================================================
+    gia_axeman: {
+      id: 'gia_axeman', faction: 'giants', name: 'Fjord Axeman',
+      role: 'infantry', cost: 12, squadSize: 24,
+      hp: 96, armor: 10, shield: 0.30, speed: 62,
+      attack: 19, damageType: 'slash', cooldown: 1.1, range: 21,
+      radius: 8.5, scale: 1.02, mass: 1.25, morale: 86,
+      resists: { frost: 0.15, fire: 1.25 },
+      traits: ['disciplined'],
+      desc: 'Tough northern shieldman holding against cavalry while Jotuns advance.',
+      visual: { body: 'human', armorStyle: 'mail', weapon: 'axe', shield: 'round', helm: 'horned', cape: true }
+    },
+    gia_hunter: {
+      id: 'gia_hunter', faction: 'giants', name: 'Frost-Bow Hunter',
+      role: 'ranged', cost: 17, squadSize: 18,
+      hp: 70, armor: 5, shield: 0.05, speed: 68,
+      attack: 22, damageType: 'frost', cooldown: 1.6, range: 335,
+      projType: 'frost_arrow', projSpeed: 480,
+      radius: 7.5, scale: 0.98, mass: 0.95, morale: 80,
+      resists: { frost: 0.15, fire: 1.25 },
+      traits: ['chill'],
+      desc: 'Fires rime-tipped arrows that slow enemy Dragons, riders & armies.',
+      visual: { body: 'human', armorStyle: 'fur', weapon: 'bow', shield: 'none', helm: 'hood', cape: true, glow: '#75e4ff' }
+    },
+    gia_berserker: {
+      id: 'gia_berserker', faction: 'giants', name: 'Berserker',
+      role: 'infantry', cost: 24, squadSize: 16,
+      hp: 158, armor: 6, shield: 0.08, speed: 100,
+      attack: 36, damageType: 'slash', cooldown: 0.82, range: 22,
+      radius: 9, scale: 1.1, mass: 1.4, morale: 100,
+      resists: { frost: 0.15, fire: 1.2 },
+      traits: ['fearless', 'frenzy'],
+      desc: 'Fear-immune wolf-pelt fanatic hacking furiously with twin frost axes.',
+      visual: { body: 'human', armorStyle: 'fur', weapon: 'dual_axe', shield: 'none', helm: 'wolf', cape: false }
+    },
+    gia_wolfrider: {
+      id: 'gia_wolfrider', faction: 'giants', name: 'Frost Wolf Rider',
+      role: 'cavalry', cost: 36, squadSize: 10,
+      hp: 155, armor: 9, shield: 0.14, speed: 146,
+      attack: 28, damageType: 'slash', cooldown: 1.05, range: 25,
+      radius: 12.5, scale: 1.16, mass: 2.35, morale: 86,
+      resists: { frost: 0.15, fire: 1.3 },
+      traits: ['charge', 'mounted', 'chill'],
+      desc: 'Swift giant-wolf rider circling flanks to devour archers and Ballistas.',
+      visual: { body: 'cavalry', mount: 'wolf', armorStyle: 'fur', weapon: 'spear', shield: 'round', helm: 'horned', cape: false }
+    },
+    gia_jotun: {
+      id: 'gia_jotun', faction: 'giants', name: 'Rime Jotun Giant',
+      role: 'titan', cost: 165, squadSize: 1,
+      hp: 1420, armor: 14, shield: 0.0, speed: 62,
+      attack: 82, damageType: 'blunt', cooldown: 1.62, range: 44,
+      radius: 22, scale: 2.26, mass: 12.0, morale: 98,
+      resists: { frost: 0.05, pierce: 0.72, fire: 1.55 },
+      traits: ['cleave', 'fear', 'chill', 'large', 'stomp'],
+      desc: 'Massive frost giant smashing entire squares of infantry with one club swing.',
+      visual: { body: 'giant', armorStyle: 'fur', weapon: 'ice_club', helm: 'horned', glow: '#75e4ff' }
+    },
+    gia_frostweaver: {
+      id: 'gia_frostweaver', faction: 'giants', name: 'Frostweaver',
+      role: 'mage', cost: 76, squadSize: 2,
+      hp: 96, armor: 5, shield: 0.1, speed: 56,
+      attack: 17, damageType: 'frost', cooldown: 1.72, range: 325,
+      projType: 'orb_ice', projSpeed: 400,
+      mana: 120, manaRegen: 9.5,
+      spells: ['blizzard', 'glacial_spike', 'frost_shield'],
+      radius: 9, scale: 1.14, mass: 1.0, morale: 88,
+      resists: { frost: 0.1, fire: 1.35 },
+      traits: ['caster'],
+      desc: 'Northern storm-witch calling howling Blizzards that freeze Dragon wings!',
+      visual: { body: 'mage', armorStyle: 'fur', weapon: 'ice_staff', helm: 'antler', cape: true, glow: '#73ecff' }
+    },
+
+    // ========================================================
+    //  SUNKEN UNDEAD (Cheap Bone Swarms, Chariots & Liches)
+    // ========================================================
+    und_skeleton: {
+      id: 'und_skeleton', faction: 'undead', name: 'Bone Spearman',
+      role: 'pike', cost: 6, squadSize: 38,
+      hp: 62, armor: 4, shield: 0.25, speed: 66,
+      attack: 13, damageType: 'pierce', cooldown: 1.04, range: 25,
+      radius: 7, scale: 0.92, mass: 0.72, morale: 100,
+      resists: { pierce: 0.55, poison: 0.0, frost: 0.7, sacred: 1.28, fire: 1.25, blunt: 1.3 },
+      traits: ['undead', 'fearless', 'antiLarge'],
+      desc: 'Dirt-cheap fearless skeleton swarming elite titans in endless waves.',
+      visual: { body: 'skeleton', armorStyle: 'none', weapon: 'spear', shield: 'kite', helm: 'skull' }
+    },
+    und_archer: {
+      id: 'und_archer', faction: 'undead', name: 'Dust Archer',
+      role: 'ranged', cost: 9, squadSize: 26,
+      hp: 44, armor: 2, shield: 0.0, speed: 60,
+      attack: 13, damageType: 'poison', cooldown: 1.5, range: 320,
+      projType: 'poison_arrow', projSpeed: 440,
+      radius: 7, scale: 0.92, mass: 0.7, morale: 100,
+      resists: { pierce: 0.55, poison: 0.0, sacred: 1.65, fire: 1.3 },
+      traits: ['undead', 'fearless', 'poisonHit'],
+      desc: 'Volleys relentless clouds of cursed venom arrows without ever routing.',
+      visual: { body: 'skeleton', armorStyle: 'cloth', weapon: 'bow', shield: 'none', helm: 'nemes' }
+    },
+    und_tombguard: {
+      id: 'und_tombguard', faction: 'undead', name: 'Tomb Guard',
+      role: 'infantry', cost: 16, squadSize: 20,
+      hp: 114, armor: 14, shield: 0.36, speed: 62,
+      attack: 22, damageType: 'slash', cooldown: 1.04, range: 23,
+      radius: 8.5, scale: 1.04, mass: 1.25, morale: 100,
+      resists: { pierce: 0.52, poison: 0.0, frost: 0.65, sacred: 1.24, fire: 1.2, blunt: 1.2 },
+      traits: ['undead', 'fearless', 'disciplined'],
+      desc: 'Armored bronze-and-bone elite wielding a gilded khopesh blade.',
+      visual: { body: 'skeleton', armorStyle: 'bronze', weapon: 'khopesh', shield: 'tower', helm: 'nemes', glow: '#3bf0b4' }
+    },
+    und_chariot: {
+      id: 'und_chariot', faction: 'undead', name: 'Scarab Chariot',
+      role: 'chariot', cost: 44, squadSize: 8,
+      hp: 185, armor: 13, shield: 0.15, speed: 150,
+      attack: 34, damageType: 'slash', cooldown: 1.12, range: 33,
+      radius: 14, scale: 1.3, mass: 3.6, morale: 100,
+      resists: { pierce: 0.62, poison: 0.0, sacred: 1.5, fire: 1.25 },
+      traits: ['charge', 'cleave', 'undead', 'fearless', 'mounted'],
+      desc: 'Scythed bronze war chariot carving bloody lanes through mortal ranks.',
+      visual: { body: 'chariot', armorStyle: 'bronze', weapon: 'spear', helm: 'nemes', glow: '#3bf0b4' }
+    },
+    und_colossus: {
+      id: 'und_colossus', faction: 'undead', name: 'Bone Colossus',
+      role: 'titan', cost: 210, squadSize: 1,
+      hp: 1860, armor: 19, shield: 0.0, speed: 48,
+      attack: 94, damageType: 'blunt', cooldown: 1.75, range: 46,
+      radius: 24, scale: 2.38, mass: 14.5, morale: 100,
+      resists: { pierce: 0.42, poison: 0.0, fire: 0.75, frost: 0.65, sacred: 1.18 },
+      traits: ['cleave', 'fear', 'terror', 'fearless', 'construct', 'large', 'stomp'],
+      desc: 'Living obsidian Ushabti statue crushing legions underfoot.',
+      visual: { body: 'colossus', armorStyle: 'obsidian_gold', weapon: 'khopesh_giant', helm: 'anubis_crown', glow: '#3bf0b4' }
+    },
+    und_lich: {
+      id: 'und_lich', faction: 'undead', name: 'Lich Hierarch',
+      role: 'mage', cost: 84, squadSize: 2,
+      hp: 96, armor: 4, shield: 0.12, speed: 52,
+      attack: 17, damageType: 'arcane', cooldown: 1.75, range: 330,
+      projType: 'orb_jade', projSpeed: 390,
+      mana: 125, manaRegen: 10.5,
+      spells: ['raise_dead', 'plague_swarm', 'soul_drain'],
+      radius: 9, scale: 1.15, mass: 0.9, morale: 100,
+      resists: { poison: 0.0, pierce: 0.65, sacred: 1.65, fire: 1.4 },
+      traits: ['caster', 'undead', 'fearless', 'fear'],
+      desc: 'Death-sorcerer raising fresh skeletal warriors from the mud mid-battle.',
+      visual: { body: 'skeleton', armorStyle: 'robe', weapon: 'ankh_staff', helm: 'crown', cape: true, glow: '#3bf0b4' }
+    }
+  };
+
+  M.data = M.data || {};
+  M.data.UNITS = UNITS;
+})(window.Mythos = window.Mythos || {});

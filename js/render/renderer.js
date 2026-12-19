@@ -1,0 +1,759 @@
+/* ============================================================
+   PANTHEON: Clash of Realms — High-FPS Layered Canvas Renderer
+   Terrain, persistent decals (corpses/craters/frost/arrows),
+   shadow pass, Y-sorted miniature sprites, spells & weather.
+   ============================================================ */
+(function (M) {
+  'use strict';
+
+  const { rgba, clamp } = M.utils;
+
+  class BattleRenderer {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d', { alpha: false });
+      this.viewW = 1280;
+      this.viewH = 720;
+      this.dpr = 1;
+
+      // Persistent ground decal canvas (corpses, blood, craters, frost, arrows)
+      this.decalCanvas = document.createElement('canvas');
+      this.decalCanvas.width = M.const.WORLD_W;
+      this.decalCanvas.height = M.const.WORLD_H;
+      this.decalCtx = this.decalCanvas.getContext('2d');
+
+      // Reusable sorted array to avoid GC churn each frame
+      this._sortedUnits = [];
+
+      // Ambient weather motes in screen-space
+      this.weatherMotes = [];
+      for (let i = 0; i < 90; i++) {
+        this.weatherMotes.push({
+          x: Math.random(),
+          y: Math.random(),
+          s: 1.5 + Math.random() * 2.8,
+          v: 0.4 + Math.random() * 0.9,
+          p: Math.random() * Math.PI * 2
+        });
+      }
+
+      this.resize();
+    }
+
+    resize() {
+      this.dpr = Math.min(2, window.devicePixelRatio || 1);
+      this.viewW = window.innerWidth;
+      this.viewH = window.innerHeight;
+      this.canvas.width = Math.floor(this.viewW * this.dpr);
+      this.canvas.height = Math.floor(this.viewH * this.dpr);
+      this.canvas.style.width = this.viewW + 'px';
+      this.canvas.style.height = this.viewH + 'px';
+    }
+
+    clearDecals() {
+      this.decalCtx.clearRect(0, 0, this.decalCanvas.width, this.decalCanvas.height);
+    }
+
+    flushDecals(sim) {
+      const q = sim.decalQueue;
+      if (q.length === 0) return;
+      const ctx = this.decalCtx;
+      for (let i = 0; i < q.length; i++) {
+        const d = q[i];
+        ctx.save();
+        ctx.translate(d.x, d.y);
+        if (d.type === 'corpse') {
+          ctx.rotate(d.angle || 0);
+          ctx.fillStyle = 'rgba(110, 18, 18, 0.44)';
+          ctx.beginPath(); ctx.ellipse(0, 0, d.r * 1.15, d.r * 0.65, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = rgba(d.color || '#662222', 0.68);
+          ctx.beginPath(); ctx.ellipse(0, 0, d.r * 0.72, d.r * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(30,24,20,0.45)';
+          ctx.fillRect(-d.r * 0.9, -1.2, d.r * 1.8, 2.2);
+        } else if (d.type === 'bones') {
+          ctx.rotate(d.angle || 0);
+          ctx.fillStyle = 'rgba(220, 212, 188, 0.58)';
+          ctx.fillRect(-d.r * 0.6, -1.8, d.r * 1.2, 3.2);
+          ctx.rotate(1.1);
+          ctx.fillRect(-d.r * 0.45, -1.4, d.r * 0.9, 2.6);
+          ctx.beginPath(); ctx.arc(d.r * 0.35, 0, 2.8, 0, Math.PI * 2); ctx.fill();
+        } else if (d.type === 'ash') {
+          const g = ctx.createRadialGradient(0, 0, 1, 0, 0, d.r * 1.2);
+          g.addColorStop(0, 'rgba(35,16,12,0.72)');
+          g.addColorStop(0.5, 'rgba(220,85,20,0.22)');
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(0, 0, d.r * 1.2, 0, Math.PI * 2); ctx.fill();
+        } else if (d.type === 'rubble') {
+          ctx.fillStyle = 'rgba(130, 140, 165, 0.6)';
+          ctx.fillRect(-d.r * 0.4, -d.r * 0.3, d.r * 0.8, d.r * 0.55);
+          ctx.fillStyle = 'rgba(110, 220, 255, 0.25)';
+          ctx.beginPath(); ctx.arc(0, 0, d.r * 0.55, 0, Math.PI * 2); ctx.fill();
+        } else if (d.type === 'crater') {
+          const g = ctx.createRadialGradient(0, 0, d.r * 0.1, 0, 0, d.r);
+          g.addColorStop(0, 'rgba(18, 12, 10, 0.85)');
+          g.addColorStop(0.45, 'rgba(42, 22, 14, 0.62)');
+          g.addColorStop(0.75, 'rgba(255, 110, 25, 0.22)');
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(0, 0, d.r, 0, Math.PI * 2); ctx.fill();
+        } else if (d.type === 'scorch' || d.type === 'scorch_gold' || d.type === 'scorch_arcane') {
+          const tint = d.type === 'scorch_gold' ? 'rgba(255, 200, 60, 0.24)' :
+                       d.type === 'scorch_arcane' ? 'rgba(170, 95, 255, 0.24)' :
+                       'rgba(22, 14, 12, 0.42)';
+          const g = ctx.createRadialGradient(0, 0, 2, 0, 0, d.r);
+          g.addColorStop(0, tint);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(0, 0, d.r, 0, Math.PI * 2); ctx.fill();
+        } else if (d.type === 'frost') {
+          const g = ctx.createRadialGradient(0, 0, 4, 0, 0, d.r);
+          g.addColorStop(0, 'rgba(220, 248, 255, 0.48)');
+          g.addColorStop(0.6, 'rgba(130, 215, 250, 0.22)');
+          g.addColorStop(1, 'rgba(200, 240, 255, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(0, 0, d.r, 0, Math.PI * 2); ctx.fill();
+        } else if (d.type === 'poison') {
+          const g = ctx.createRadialGradient(0, 0, 3, 0, 0, d.r);
+          g.addColorStop(0, 'rgba(95, 195, 65, 0.36)');
+          g.addColorStop(1, 'rgba(60, 140, 40, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(0, 0, d.r, 0, Math.PI * 2); ctx.fill();
+        } else if (d.type === 'arrow') {
+          ctx.rotate(d.angle || 0);
+          ctx.strokeStyle = 'rgba(72, 54, 34, 0.55)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(5, 0); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      q.length = 0;
+    }
+
+    render(sim, cam, state) {
+      const ctx = this.ctx;
+      const vw = this.viewW;
+      const vh = this.viewH;
+      const dpr = this.dpr;
+
+      this.flushDecals(sim);
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // Deep border backdrop outside world
+      const biome = sim.terrain ? sim.terrain.biome : M.data.BIOMES.steppe;
+      ctx.fillStyle = biome.groundDark || '#15181c';
+      ctx.fillRect(0, 0, vw, vh);
+
+      // Camera world transform
+      ctx.save();
+      ctx.translate(vw * 0.5 + cam.shakeX, vh * 0.5 + cam.shakeY);
+      ctx.scale(cam.zoom, cam.zoom);
+      ctx.translate(-cam.x, -cam.y);
+
+      // 1. Terrain base
+      if (sim.terrain) ctx.drawImage(sim.terrain.canvas, 0, 0);
+
+      // 2. Persistent corpses, scorch craters, frost & stuck arrows
+      ctx.drawImage(this.decalCanvas, 0, 0);
+
+      // 3. Deployment zones & draggable squad boxes in setup mode
+      if (sim.phase === 'setup' && state.showSetupOverlay) {
+        this._drawDeploymentOverlay(ctx, sim, state.selectedSquadUid);
+      }
+
+      // 4. Ongoing ground magic zones (blizzards, plagues, gravity wells)
+      this._drawZones(ctx, sim);
+
+      // 5. Incoming meteor ground target rings
+      this._drawMeteorShadows(ctx, sim);
+
+      // 6. Gather living units & sort by Y for rich 2.5D overlap
+      const sorted = this._sortedUnits;
+      sorted.length = 0;
+      const halfW = (vw * 0.5) / cam.zoom + 120;
+      const halfH = (vh * 0.5) / cam.zoom + 120;
+      const minX = cam.x - halfW, maxX = cam.x + halfW;
+      const minY = cam.y - halfH, maxY = cam.y + halfH;
+      const units = sim.units;
+      for (let i = 0; i < units.length; i++) {
+        const u = units[i];
+        if (!u.alive) continue;
+        if (u.x < minX || u.x > maxX || u.y < minY || u.y > maxY) continue;
+        sorted.push(u);
+      }
+      sorted.sort((a, b) => (a.flying === b.flying ? a.y - b.y : a.flying ? 1 : -1));
+
+      // 7. Batched pixel oval shadow pass
+      ctx.imageSmoothingEnabled = false;
+      const shadowImg = M.sprites.getShadowSprite();
+      for (let i = 0; i < sorted.length; i++) {
+        const u = sorted[i];
+        const r = u.def.radius * 2.4;
+        const flyOff = u.flying ? 18 : 0;
+        ctx.drawImage(shadowImg, u.x - r * 0.5, u.y - r * 0.22 + flyOff * 0.65, r, r * 0.48);
+      }
+
+      // 8. Chanting mage rune circles
+      const tNow = performance.now() * 0.001;
+      for (let i = 0; i < sorted.length; i++) {
+        const u = sorted[i];
+        if (!u.casting) continue;
+        const sp = u.casting.spell;
+        ctx.save();
+        ctx.translate(u.x, u.y + 2);
+        ctx.rotate(tNow * 2.5);
+        ctx.strokeStyle = rgba(sp.color || '#ffd966', 0.85);
+        ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
+      // 9. Unit miniature sprites!
+      const selectedId = state.selectedUnitId;
+      for (let i = 0; i < sorted.length; i++) {
+        const u = sorted[i];
+        const pose = u.attackPoseTimer > 0 ? 1 : ((Math.floor(u.animTime * 4.5) % 2) === 0 ? 0 : 1);
+        const speed = Math.hypot(u.vx, u.vy);
+        const isMoving = speed > 6;
+        const bob = u.flying
+          ? Math.sin(u.animTime * 5.2) * 5.5 - 16
+          : isMoving
+            ? Math.abs(Math.sin(u.animTime * 8.5)) * -3.5
+            : Math.sin(u.animTime * 2.1) * -0.9;
+
+        const sp = M.sprites.getSprite(u.unitId, pose, u.facing);
+
+        // Selected unit halo ring
+        if (u.id === selectedId) {
+          ctx.strokeStyle = '#ffe57f';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.ellipse(u.x, u.y + 2, u.def.radius + 9, (u.def.radius + 9) * 0.55, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Buff / status ring beneath unit
+        if (u.shieldTimer > 0 || u.armorTimer > 0) {
+          ctx.strokeStyle = u.shieldTimer > 0 ? 'rgba(255, 224, 110, 0.7)' : 'rgba(115, 226, 255, 0.7)';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(u.x, u.y - 6 + bob, u.def.radius + 5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Soft glowing aura behind titans, mages, valkyries & demons
+        if (u.def.visual && u.def.visual.glow && (u.def.role === 'titan' || u.def.role === 'mage' || u.def.role === 'flying' || u.def.role === 'monster')) {
+          const glowImg = M.sprites.getGlowSprite(u.def.visual.glow);
+          const gs = u.def.radius * 3.1;
+          ctx.globalAlpha = u.def.role === 'titan' ? 0.42 : 0.28;
+          ctx.drawImage(glowImg, u.x - gs * 0.5, u.y - gs * 0.5 - 8 + bob, gs, gs);
+          ctx.globalAlpha = 1;
+        }
+
+        // Draw crisp pixel-art miniature (exact aspect ratio, nearest-neighbor!)
+        ctx.imageSmoothingEnabled = false;
+        const sw = sp.sizeW || sp.size;
+        const sh = sp.sizeH || sp.size;
+        ctx.drawImage(sp.canvas, Math.round(u.x - sw * 0.5), Math.round(u.y - sp.anchorY + bob), sw, sh);
+
+        // Quick hit flash overlay
+        if (u.hitFlash > 0) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+          ctx.beginPath();
+          ctx.arc(u.x, u.y - u.def.radius * 0.7 + bob, u.def.radius * 0.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Root vines overlay
+        if (u.rootTimer > 0) {
+          ctx.strokeStyle = '#58c94e';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(u.x, u.y + 1, u.def.radius * 0.95, 0.2, Math.PI * 1.9);
+          ctx.stroke();
+        }
+
+        // Routing white pennant indicator
+        if (u.routing) {
+          ctx.fillStyle = '#f5f5f5';
+          ctx.strokeStyle = '#222';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(u.x, u.y - 26 + bob);
+          ctx.lineTo(u.x + 9, u.y - 22 + bob);
+          ctx.lineTo(u.x, u.y - 18 + bob);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Clean mini HP bars for Titans, Monsters, or Selected Unit (and damaged heroes)
+        if (u.id === selectedId || u.def.role === 'titan' || (u.def.role === 'monster' && u.hp < u.maxHp)) {
+          const bw = u.def.role === 'titan' ? 54 : 34;
+          const by = u.y - sp.anchorY - 6 + bob;
+          const pct = clamp(u.hp / u.maxHp, 0, 1);
+          ctx.fillStyle = 'rgba(0,0,0,0.68)';
+          ctx.fillRect(u.x - bw * 0.5, by, bw, 5);
+          ctx.fillStyle = u.side === 0 ? '#ffd05c' : '#ff5e47';
+          ctx.fillRect(u.x - bw * 0.5 + 1, by + 1, (bw - 2) * pct, 3);
+        }
+      }
+
+      // 10. Crisp squad standard flags when zoomed out
+      if (cam.zoom < 0.95 && sim.phase === 'running') {
+        this._drawSquadStandards(ctx, sim);
+      }
+
+      // 11. Melee crescent weapon swing arcs
+      ctx.imageSmoothingEnabled = true;
+      this._drawSlashes(ctx, sim);
+
+      // 12. Arched projectiles & volleys
+      this._drawProjectiles(ctx, sim);
+
+      // 13. Additive spell spectacle layer (beams, lightning, meteors, shockwaves, particles)
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      this._drawBeams(ctx, sim);
+      this._drawChains(ctx, sim);
+      this._drawShockwaves(ctx, sim);
+      this._drawParticles(ctx, sim);
+      ctx.restore();
+
+      // Solid falling meteor rock heads
+      this._drawMeteors(ctx, sim);
+
+      // 14. Rolling cloud shadows for cinematic depth
+      this._drawCloudShadows(ctx, biome, tNow);
+
+      ctx.restore(); // end camera transform
+
+      // 15. Screen-space ambient weather particles (snow, embers, sand, fireflies, stars)
+      this._drawWeather(ctx, biome, vw, vh, tNow);
+
+      // 16. Subtle ambient biome tint & edge vignette
+      if (biome.ambientTint) {
+        ctx.fillStyle = biome.ambientTint;
+        ctx.fillRect(0, 0, vw, vh);
+      }
+      const vg = ctx.createRadialGradient(vw * 0.5, vh * 0.5, Math.min(vw, vh) * 0.34, vw * 0.5, vh * 0.5, Math.max(vw, vh) * 0.72);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, biome.vignette || 'rgba(0,0,0,0.45)');
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, vw, vh);
+
+      // 17. Crisp tactical minimap (hidden during title attract screen if desired)
+      if (state.showMinimap) {
+        this._drawMinimap(ctx, sim, cam, vw, vh);
+      }
+
+      ctx.restore();
+    }
+
+    _drawDeploymentOverlay(ctx, sim, selectedSquadUid) {
+      const C = M.const;
+      // Left & right translucent deployment borders
+      ctx.save();
+      ctx.fillStyle = 'rgba(232, 185, 73, 0.06)';
+      ctx.strokeStyle = 'rgba(232, 185, 73, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([12, 8]);
+      ctx.fillRect(C.DEPLOY_MARGIN_X - 24, C.DEPLOY_MARGIN_Y - 24, C.DEPLOY_ZONE_W + 48, C.WORLD_H - (C.DEPLOY_MARGIN_Y - 24) * 2);
+      ctx.strokeRect(C.DEPLOY_MARGIN_X - 24, C.DEPLOY_MARGIN_Y - 24, C.DEPLOY_ZONE_W + 48, C.WORLD_H - (C.DEPLOY_MARGIN_Y - 24) * 2);
+
+      const rx = C.WORLD_W - C.DEPLOY_MARGIN_X - C.DEPLOY_ZONE_W - 24;
+      ctx.fillStyle = 'rgba(255, 95, 65, 0.06)';
+      ctx.strokeStyle = 'rgba(255, 95, 65, 0.35)';
+      ctx.fillRect(rx, C.DEPLOY_MARGIN_Y - 24, C.DEPLOY_ZONE_W + 48, C.WORLD_H - (C.DEPLOY_MARGIN_Y - 24) * 2);
+      ctx.strokeRect(rx, C.DEPLOY_MARGIN_Y - 24, C.DEPLOY_ZONE_W + 48, C.WORLD_H - (C.DEPLOY_MARGIN_Y - 24) * 2);
+      ctx.setLineDash([]);
+
+      // Squad tags & order indicators
+      for (const sq of sim.squads) {
+        const def = M.data.UNITS[sq.unitId];
+        const fac = M.data.FACTIONS[sq.factionId];
+        const isSel = sq.uid === selectedSquadUid;
+        ctx.save();
+        ctx.translate(sq.anchorX, sq.anchorY);
+        ctx.strokeStyle = isSel ? '#fff1a6' : rgba(fac.colors.secondary, 0.65);
+        ctx.lineWidth = isSel ? 3.5 : 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, isSel ? 34 : 26, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Compact arrow hinting order direction
+        const dir = sq.side === 0 ? 1 : -1;
+        let ax = dir * 48, ay = 0;
+        if (sq.order === 'flankN') { ax = dir * 38; ay = -34; }
+        else if (sq.order === 'flankS') { ax = dir * 38; ay = 34; }
+        else if (sq.order === 'hold' || sq.order === 'cast') { ax = 0; ay = 0; }
+        if (ax !== 0 || ay !== 0) {
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(ax, ay); ctx.stroke();
+        }
+
+        // Compact label pill (only full label on selected squad so formations shine cleanly!)
+        const label = isSel ? (def.name + ' ×' + sq.targetCount) : ('×' + sq.targetCount);
+        ctx.font = isSel ? 'bold 13px system-ui, sans-serif' : 'bold 11px system-ui, sans-serif';
+        const tw = ctx.measureText(label).width + (isSel ? 14 : 10);
+        ctx.fillStyle = isSel ? 'rgba(30,24,14,0.94)' : 'rgba(14,16,22,0.72)';
+        ctx.beginPath(); ctx.roundRect(-tw * 0.5, isSel ? -48 : -39, tw, isSel ? 20 : 16, 5); ctx.fill();
+        ctx.fillStyle = isSel ? '#ffe282' : '#f1ede3';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, 0, isSel ? -38 : -31);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    _drawSquadStandards(ctx, sim) {
+      for (const sq of sim.squads) {
+        if (sq.aliveCount <= 0) continue;
+        const fac = M.data.FACTIONS[sq.factionId];
+        ctx.save();
+        ctx.translate(sq.centerX, sq.centerY - 30);
+        // flagpole + pennant
+        ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(0, -10); ctx.stroke();
+        ctx.fillStyle = fac.colors.primary;
+        ctx.strokeStyle = fac.colors.secondary;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(-9, -12, 18, 13, 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = fac.colors.trim || '#fff';
+        ctx.font = 'bold 9px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(sq.aliveCount, 0, -5);
+        ctx.restore();
+      }
+    }
+
+    _drawZones(ctx, sim) {
+      const t = performance.now() * 0.002;
+      for (const z of sim.zones) {
+        const sp = z.spell;
+        const fade = clamp(z.life / Math.min(1, z.maxLife), 0, 1);
+        ctx.save();
+        ctx.translate(z.x, z.y);
+        const g = ctx.createRadialGradient(0, 0, 8, 0, 0, z.radius);
+        if (sp.type === 'gravity') {
+          g.addColorStop(0, rgba('#1b0d38', 0.72 * fade));
+          g.addColorStop(0.55, rgba(sp.color, 0.34 * fade));
+          g.addColorStop(1, rgba(sp.color, 0));
+        } else {
+          g.addColorStop(0, rgba(sp.color, 0.32 * fade));
+          g.addColorStop(1, rgba(sp.color, 0));
+        }
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(0, 0, z.radius, 0, Math.PI * 2); ctx.fill();
+
+        ctx.rotate(t * (sp.type === 'gravity' ? -2.2 : 1.4));
+        ctx.strokeStyle = rgba(sp.secondary || sp.color, 0.5 * fade);
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([18, 14]);
+        ctx.beginPath(); ctx.arc(0, 0, z.radius * 0.85, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    _drawMeteorShadows(ctx, sim) {
+      for (const m of sim.meteors) {
+        const sp = m.spell;
+        const prog = clamp(m.t, 0, 1);
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.fillStyle = rgba(sp.color, 0.14 + prog * 0.22);
+        ctx.beginPath(); ctx.arc(0, 0, sp.radius * prog, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = rgba(sp.secondary || sp.color, 0.85);
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(0, 0, sp.radius, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    _drawMeteors(ctx, sim) {
+      for (const m of sim.meteors) {
+        const p = clamp(m.t, 0, 1);
+        const cx = m.startX + (m.x - m.startX) * p;
+        const cy = m.startY + (m.y - m.startY) * p;
+        const sp = m.spell;
+
+        // Fiery tail
+        const g = ctx.createLinearGradient(cx, cy, cx - (m.x - m.startX) * 0.35, cy - (m.y - m.startY) * 0.35);
+        g.addColorStop(0, sp.secondary || '#fff');
+        g.addColorStop(0.4, sp.color);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.strokeStyle = g;
+        ctx.lineWidth = 22;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx - (m.x - m.startX) * 0.32, cy - (m.y - m.startY) * 0.32);
+        ctx.stroke();
+
+        // Core molten boulder / star
+        ctx.fillStyle = sp.secondary || '#fff5c0';
+        ctx.strokeStyle = sp.color;
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+
+    _drawSlashes(ctx, sim) {
+      for (const s of sim.slashes) {
+        const alpha = s.life / s.maxLife;
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.angle);
+        ctx.strokeStyle = rgba(s.color, alpha * 0.85);
+        ctx.lineWidth = 4.5 * alpha + 1.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, 0, s.radius * 0.65, -0.95, 0.95);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    _drawProjectiles(ctx, sim) {
+      for (const p of sim.projectiles) {
+        const z = Math.sin(p.t * Math.PI) * p.arcH;
+        const px = p.x;
+        const py = p.y - z;
+        const dx = p.tx - p.sx;
+        const dy = p.ty - p.sy;
+        const dz = Math.cos(p.t * Math.PI) * Math.PI * p.arcH / p.duration * 0.08;
+        const ang = Math.atan2(dy - dz * 14, dx);
+
+        // tiny ground shadow for high lobbed shots
+        if (p.type === 'boulder_lava' || p.type === 'firebomb') {
+          ctx.fillStyle = 'rgba(0,0,0,0.32)';
+          ctx.beginPath(); ctx.ellipse(p.x, p.y, 10, 5, 0, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(ang);
+
+        if (p.type === 'boulder_lava') {
+          ctx.fillStyle = '#ff6e1f';
+          ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffe57f';
+          ctx.beginPath(); ctx.arc(2, -2, 4.5, 0, Math.PI * 2); ctx.fill();
+        } else if (p.type === 'ballista_bolt') {
+          ctx.strokeStyle = '#5c3c22';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(12, 0); ctx.stroke();
+          ctx.fillStyle = '#e5e9f0';
+          ctx.beginPath(); ctx.moveTo(10, -3.5); ctx.lineTo(19, 0); ctx.lineTo(10, 3.5); ctx.closePath(); ctx.fill();
+        } else if (p.type === 'firebomb') {
+          ctx.fillStyle = '#ff7b24';
+          ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+        } else if (p.type === 'arc_bolt') {
+          ctx.strokeStyle = '#9bf0ff';
+          ctx.lineWidth = 3.0;
+          ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(10, 0); ctx.stroke();
+        } else if (p.type && p.type.indexOf('orb_') === 0) {
+          const col = p.type === 'orb_gold' ? '#ffd966' :
+                      p.type === 'orb_ice' ? '#7ce6ff' :
+                      p.type === 'orb_jade' ? '#3bf0b4' :
+                      p.type === 'orb_green' ? '#88ff7a' :
+                      p.type === 'orb_fire' ? '#ff6e24' : '#c085ff';
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(0, 0, 5.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+        } else {
+          // Crisp arrow / bolt / javelin with subtle colored fletching
+          const fletch = p.type === 'frost_arrow' ? '#75e4ff' :
+                         p.type === 'poison_arrow' ? '#7be05c' :
+                         p.type === 'arrow_green' ? '#b0ff8c' : '#e8dec5';
+          const len = p.type === 'javelin' ? 14 : 10;
+          ctx.strokeStyle = '#2e2218';
+          ctx.lineWidth = p.type === 'javelin' ? 2.1 : 1.6;
+          ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(len * 0.6, 0); ctx.stroke();
+          ctx.strokeStyle = fletch;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(-len + 4, 0); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    _drawBeams(ctx, sim) {
+      for (const b of sim.beams) {
+        const a = b.life / b.maxLife;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = rgba(b.color, a * 0.85);
+        ctx.lineWidth = b.width * a;
+        ctx.beginPath(); ctx.moveTo(b.sx, b.sy); ctx.lineTo(b.ex, b.ey); ctx.stroke();
+        ctx.strokeStyle = rgba('#ffffff', a * 0.95);
+        ctx.lineWidth = b.width * 0.35 * a;
+        ctx.beginPath(); ctx.moveTo(b.sx, b.sy); ctx.lineTo(b.ex, b.ey); ctx.stroke();
+      }
+    }
+
+    _drawChains(ctx, sim) {
+      for (const ch of sim.chains) {
+        const a = ch.life / ch.maxLife;
+        for (let pass = 0; pass < 2; pass++) {
+          ctx.strokeStyle = pass === 0 ? rgba(ch.secondary, a * 0.85) : rgba('#ffffff', a);
+          ctx.lineWidth = pass === 0 ? 7 * a : 2.4 * a;
+          ctx.beginPath();
+          for (let i = 0; i < ch.pts.length - 1; i++) {
+            const p0 = ch.pts[i], p1 = ch.pts[i + 1];
+            ctx.moveTo(p0.x, p0.y);
+            const segs = 4;
+            for (let s = 1; s < segs; s++) {
+              const t = s / segs;
+              const jx = (Math.random() - 0.5) * 22;
+              const jy = (Math.random() - 0.5) * 22;
+              ctx.lineTo(p0.x + (p1.x - p0.x) * t + jx, p0.y + (p1.y - p0.y) * t + jy);
+            }
+            ctx.lineTo(p1.x, p1.y);
+          }
+          ctx.stroke();
+        }
+      }
+    }
+
+    _drawShockwaves(ctx, sim) {
+      for (const s of sim.shockwaves) {
+        const a = s.life / s.maxLife;
+        ctx.strokeStyle = rgba(s.color, a * 0.85);
+        ctx.lineWidth = 4.5 * a + 1;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    _drawParticles(ctx, sim) {
+      for (let i = 0; i < sim.particles.length; i++) {
+        const p = sim.particles[i];
+        const a = p.life / p.maxLife;
+        ctx.fillStyle = rgba(p.color, a * 0.85);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (0.4 + 0.6 * a), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    _drawCloudShadows(ctx, biome, t) {
+      const C = M.const;
+      ctx.save();
+      ctx.fillStyle = biome.cloudTint || 'rgba(0,0,0,0.12)';
+      for (let i = 0; i < 4; i++) {
+        const cx = ((t * (18 + i * 5) + i * 680) % (C.WORLD_W + 700)) - 350;
+        const cy = 220 + i * 280;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 340, 125, 0.12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    _drawWeather(ctx, biome, vw, vh, t) {
+      const wType = biome.weather;
+      if (!wType) return;
+      ctx.save();
+      for (const m of this.weatherMotes) {
+        let sx, sy, col;
+        if (wType === 'snow') {
+          sx = ((m.x + t * 0.055 * m.v) % 1) * vw;
+          sy = ((m.y + t * 0.11 * m.v) % 1) * vh;
+          col = 'rgba(240, 250, 255, 0.55)';
+        } else if (wType === 'embers') {
+          sx = ((m.x + Math.sin(t + m.p) * 0.02 + t * 0.02) % 1) * vw;
+          sy = ((1 - ((m.y + t * 0.08 * m.v) % 1))) * vh;
+          col = 'rgba(255, 130, 40, 0.65)';
+        } else if (wType === 'sand') {
+          sx = ((m.x + t * 0.19 * m.v) % 1) * vw;
+          sy = ((m.y + Math.sin(t * 2 + m.p) * 0.01) % 1) * vh;
+          col = 'rgba(232, 200, 135, 0.35)';
+        } else if (wType === 'fireflies') {
+          sx = ((m.x + Math.sin(t * 0.5 + m.p) * 0.04 + 1) % 1) * vw;
+          sy = ((m.y + Math.cos(t * 0.4 + m.p) * 0.04 + 1) % 1) * vh;
+          col = 'rgba(175, 255, 120, ' + (0.25 + 0.45 * Math.abs(Math.sin(t * 2 + m.p))) + ')';
+        } else if (wType === 'stars') {
+          sx = m.x * vw;
+          sy = m.y * vh;
+          col = 'rgba(195, 215, 255, ' + (0.2 + 0.5 * Math.abs(Math.sin(t * 1.5 + m.p))) + ')';
+        } else {
+          // pollen
+          sx = ((m.x + t * 0.025 * m.v) % 1) * vw;
+          sy = ((m.y + Math.sin(t + m.p) * 0.02 + 1) % 1) * vh;
+          col = 'rgba(255, 244, 184, 0.42)';
+        }
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(sx, sy, m.s * (wType === 'sand' ? 0.8 : 1), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    getMinimapRect(vw, vh) {
+      const mw = 216;
+      const mh = Math.round(mw * (M.const.WORLD_H / M.const.WORLD_W));
+      return { x: vw - mw - 18, y: vh - mh - 18, w: mw, h: mh };
+    }
+
+    _drawMinimap(ctx, sim, cam, vw, vh) {
+      const r = this.getMinimapRect(vw, vh);
+      const sx = r.w / M.const.WORLD_W;
+      const sy = r.h / M.const.WORLD_H;
+
+      ctx.save();
+      ctx.translate(r.x, r.y);
+      // Frame
+      ctx.fillStyle = 'rgba(12, 13, 18, 0.86)';
+      ctx.strokeStyle = 'rgba(218, 178, 92, 0.65)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(-2, -2, r.w + 4, r.h + 4, 6); ctx.fill(); ctx.stroke();
+
+      // Clip contents strictly inside minimap frame so camera rect never overflows!
+      ctx.beginPath();
+      ctx.rect(0, 0, r.w, r.h);
+      ctx.clip();
+
+      if (sim.terrain) {
+        ctx.globalAlpha = 0.72;
+        ctx.drawImage(sim.terrain.canvas, 0, 0, r.w, r.h);
+        ctx.globalAlpha = 1;
+      }
+
+      // Plot all living units as crisp team pips!
+      const c0 = M.data.FACTIONS[sim.leftFaction].colors.glow;
+      const c1 = M.data.FACTIONS[sim.rightFaction].colors.glow;
+      for (let i = 0; i < sim.units.length; i++) {
+        const u = sim.units[i];
+        if (!u.alive) continue;
+        ctx.fillStyle = u.side === 0 ? c0 : c1;
+        const ps = u.def.role === 'titan' ? 4 : 2;
+        ctx.fillRect(u.x * sx - ps * 0.5, u.y * sy - ps * 0.5, ps, ps);
+      }
+
+      // Current viewport camera frame
+      const cw = (vw / cam.zoom) * sx;
+      const ch = (vh / cam.zoom) * sy;
+      const cx = cam.x * sx - cw * 0.5;
+      const cy = cam.y * sy - ch * 0.5;
+      ctx.strokeStyle = 'rgba(255, 245, 210, 0.85)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(cx, cy, cw, ch);
+
+      ctx.restore();
+    }
+  }
+
+  M.BattleRenderer = BattleRenderer;
+})(window.Mythos = window.Mythos || {});

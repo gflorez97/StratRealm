@@ -1,0 +1,433 @@
+/* ============================================================
+   PANTHEON: Clash of Realms — Application Loop & Input Wiring
+   ============================================================ */
+(function (M) {
+  'use strict';
+
+  class GameApp {
+    constructor() {
+      this.canvas = document.getElementById('battle-canvas');
+      this.renderer = new M.BattleRenderer(this.canvas);
+      this.sim = new M.BattleSimulation();
+      this.cam = new M.Camera();
+      this.sound = new M.SoundEngine();
+
+      this.mode = 'title'; // 'title' | 'setup' | 'battle' | 'victory'
+      this.paused = false;
+      this.speed = 1;
+      this.selectedUnitId = -1;
+      this.selectedSquadUid = null;
+      this.draggingSquadUid = null;
+      this.panning = false;
+      this.minimapDragging = false;
+      this.lastPointer = { x: 0, y: 0 };
+      this.dragDist = 0;
+      this.keys = {};
+
+      this.config = {
+        biomeId: 'caldera',
+        scale: 'standard',
+        leftFaction: 'hoplites',
+        rightFaction: 'dragons',
+        squads: [],
+        seed: 2026
+      };
+
+      // Pre-bake all 48 unit miniatures for zero stutter when titans clash
+      M.sprites.warmAllSprites();
+
+      this.ui = new M.UIController(this);
+      this._bindInput();
+      this._loadAttractBattle();
+
+      this._lastTime = performance.now();
+      this._accumulator = 0;
+      this._fpsSmooth = 60;
+      this._hudTimer = 0;
+      requestAnimationFrame((t) => this._loop(t));
+    }
+
+    _loadAttractBattle() {
+      this.mode = 'title';
+      this.paused = false;
+      this.speed = 1;
+      this.config.leftFaction = 'hoplites';
+      this.config.rightFaction = 'dragons';
+      this.config.biomeId = 'caldera';
+      this.config.scale = 'standard';
+      this.config.seed = Math.floor(Math.random() * 99999);
+      this.config.squads = [
+        ...M.data.buildDefaultArmy('hoplites', 0, 'standard'),
+        ...M.data.buildDefaultArmy('dragons', 1, 'standard')
+      ];
+      this.sim.loadSetup(this.config);
+      this.renderer.clearDecals();
+      this.sim.startBattle();
+      this.cam.fitWorld(this.renderer.viewW, this.renderer.viewH);
+      this.cam.cinematic = true;
+      this.ui.setMode('title');
+    }
+
+    openTitle() {
+      this._loadAttractBattle();
+    }
+
+    openSetup() {
+      this.mode = 'setup';
+      this.paused = false;
+      this.selectedUnitId = -1;
+      this.cam.followUnitId = -1;
+      this.cam.cinematic = false;
+      this.rebuildSetupPreview();
+      this.cam.fitWorld(this.renderer.viewW, this.renderer.viewH);
+      this.ui.setMode('setup');
+    }
+
+    launchPreset(presetId, startNow) {
+      const p = M.data.PRESETS.find(x => x.id === presetId);
+      if (!p) return;
+      this.config.leftFaction = p.leftFaction;
+      this.config.rightFaction = p.rightFaction;
+      this.config.biomeId = p.biome;
+      this.config.scale = p.scale;
+      this.config.seed = Math.floor(Math.random() * 99999);
+      this.config.squads = [
+        ...M.data.buildDefaultArmy(p.leftFaction, 0, p.scale),
+        ...M.data.buildDefaultArmy(p.rightFaction, 1, p.scale)
+      ];
+      document.getElementById('sel-preset').value = presetId;
+      if (startNow) this.startConfiguredBattle();
+      else {
+        this.mode = 'setup';
+        this.rebuildSetupPreview();
+        this.ui.setMode('setup');
+      }
+    }
+
+    randomizeSetup() {
+      const fList = M.data.FACTION_ORDER;
+      const f0 = fList[Math.floor(Math.random() * fList.length)];
+      let f1 = fList[Math.floor(Math.random() * fList.length)];
+      if (f1 === f0) f1 = fList[(fList.indexOf(f0) + 1) % fList.length];
+      const bList = M.data.BIOME_ORDER;
+      this.config.leftFaction = f0;
+      this.config.rightFaction = f1;
+      this.config.biomeId = bList[Math.floor(Math.random() * bList.length)];
+      this.config.seed = Math.floor(Math.random() * 99999);
+      document.getElementById('sel-preset').value = '';
+      this.rebuildDefaultArmies();
+      this.ui.setMode('setup');
+    }
+
+    launchRandomBattle() {
+      this.config.scale = Math.random() < 0.4 ? 'epic' : 'standard';
+      this.randomizeSetup();
+      this.startConfiguredBattle();
+    }
+
+    rebuildDefaultArmies() {
+      this.config.squads = [
+        ...M.data.buildDefaultArmy(this.config.leftFaction, 0, this.config.scale),
+        ...M.data.buildDefaultArmy(this.config.rightFaction, 1, this.config.scale)
+      ];
+      this.rebuildSetupPreview();
+      if (this.mode === 'setup') {
+        this.ui.renderArmyDrawer(0);
+        this.ui.renderArmyDrawer(1);
+      }
+    }
+
+    rebuildSideArmy(side) {
+      const fid = side === 0 ? this.config.leftFaction : this.config.rightFaction;
+      const kept = this.config.squads.filter(s => s.side !== side);
+      this.config.squads = [...kept, ...M.data.buildDefaultArmy(fid, side, this.config.scale)];
+      this.rebuildSetupPreview();
+      this.ui.renderArmyDrawer(side);
+    }
+
+    rebuildSetupPreview() {
+      this.sim.loadSetup(this.config);
+      this.renderer.clearDecals();
+    }
+
+    addSquad(side, unitId) {
+      const C = M.const;
+      const def = M.data.UNITS[unitId];
+      const scale = C.BATTLE_SCALES[this.config.scale] || C.BATTLE_SCALES.standard;
+      const alloc = (scale.budget || 5000) * 0.10;
+      const count = Math.max(1, Math.round(alloc / def.cost));
+      const x = side === 0 ? C.DEPLOY_MARGIN_X + C.DEPLOY_ZONE_W * (0.4 + Math.random() * 0.45)
+                           : C.WORLD_W - C.DEPLOY_MARGIN_X - C.DEPLOY_ZONE_W * (0.4 + Math.random() * 0.45);
+      const y = C.DEPLOY_MARGIN_Y + 90 + Math.random() * (C.WORLD_H - C.DEPLOY_MARGIN_Y * 2 - 180);
+      const fid = side === 0 ? this.config.leftFaction : this.config.rightFaction;
+      const sq = {
+        uid: side + '_c_' + Math.floor(Math.random() * 999999),
+        side, factionId: fid, unitId, count, x, y,
+        formation: def.role === 'cavalry' || def.role === 'flying' ? 'wedge' : def.role === 'ranged' ? 'loose' : 'line',
+        order: def.role === 'mage' ? 'cast' : def.role === 'ranged' ? 'skirmish' : 'advance'
+      };
+      this.config.squads.push(sq);
+      this.selectedSquadUid = sq.uid;
+      this.rebuildSetupPreview();
+      this.ui.renderArmyDrawer(side);
+    }
+
+    removeSquad(uid) {
+      this.config.squads = this.config.squads.filter(s => s.uid !== uid);
+      if (this.selectedSquadUid === uid) this.selectedSquadUid = null;
+      this.rebuildSetupPreview();
+      this.ui.renderArmyDrawer(0);
+      this.ui.renderArmyDrawer(1);
+    }
+
+    adjustSquadCount(uid, dir) {
+      const sq = this.config.squads.find(s => s.uid === uid);
+      if (!sq) return;
+      const def = M.data.UNITS[sq.unitId];
+      const step = def.role === 'titan' || def.role === 'monster' || def.role === 'mage' ? 1 : 4;
+      sq.count = Math.max(1, Math.min(240, sq.count + dir * step));
+      this.rebuildSetupPreview();
+      this.ui.renderArmyDrawer(sq.side);
+    }
+
+    updateSquadProp(uid, prop, val) {
+      const sq = this.config.squads.find(s => s.uid === uid);
+      if (!sq) return;
+      sq[prop] = val;
+      this.rebuildSetupPreview();
+      this.ui.renderArmyDrawer(sq.side);
+    }
+
+    startConfiguredBattle() {
+      this.mode = 'battle';
+      this.paused = false;
+      this.speed = 1;
+      this.selectedUnitId = -1;
+      this.selectedSquadUid = null;
+      this.config.seed = this.config.seed || Math.floor(Math.random() * 99999);
+      this.sim.loadSetup(this.config);
+      this.renderer.clearDecals();
+      this.sim.startBattle();
+      this.cam.fitWorld(this.renderer.viewW, this.renderer.viewH);
+      this.cam.cinematic = false;
+      this.ui.setMode('battle');
+    }
+
+    rematch() {
+      this.config.seed = Math.floor(Math.random() * 99999);
+      this.startConfiguredBattle();
+    }
+
+    togglePause() {
+      if (this.mode !== 'battle') return;
+      this.paused = !this.paused;
+      this.ui.syncControls();
+    }
+
+    setSpeed(s) {
+      this.speed = s;
+      if (this.paused && s > 0) this.paused = false;
+      this.ui.syncControls();
+    }
+
+    _bindInput() {
+      window.addEventListener('resize', () => this.renderer.resize());
+
+      const c = this.canvas;
+      c.addEventListener('mousedown', (e) => {
+        this.sound.unlock();
+        const rect = c.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        this.lastPointer = { x: sx, y: sy };
+        this.dragDist = 0;
+
+        // Check minimap click/drag first
+        if (this.mode === 'battle' || this.mode === 'setup') {
+          const mr = this.renderer.getMinimapRect(this.renderer.viewW, this.renderer.viewH);
+          if (sx >= mr.x && sx <= mr.x + mr.w && sy >= mr.y && sy <= mr.y + mr.h) {
+            this.minimapDragging = true;
+            this._jumpCameraMinimap(sx, sy, mr);
+            return;
+          }
+        }
+
+        // Setup mode: allow dragging squads directly on the battlefield!
+        if (this.mode === 'setup' && e.button === 0) {
+          const w = this.cam.screenToWorld(sx, sy, this.renderer.viewW, this.renderer.viewH);
+          const hitSq = this.sim.pickSquadAt(w.x, w.y);
+          if (hitSq) {
+            this.draggingSquadUid = hitSq.uid;
+            this.selectedSquadUid = hitSq.uid;
+            this.ui.renderArmyDrawer(0);
+            this.ui.renderArmyDrawer(1);
+            return;
+          }
+        }
+        this.panning = true;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        const rect = c.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const dx = sx - this.lastPointer.x;
+        const dy = sy - this.lastPointer.y;
+        this.dragDist += Math.hypot(dx, dy);
+        this.lastPointer = { x: sx, y: sy };
+
+        if (this.minimapDragging) {
+          const mr = this.renderer.getMinimapRect(this.renderer.viewW, this.renderer.viewH);
+          this._jumpCameraMinimap(sx, sy, mr);
+        } else if (this.draggingSquadUid) {
+          const w = this.cam.screenToWorld(sx, sy, this.renderer.viewW, this.renderer.viewH);
+          this.sim.moveSquadSetup(this.draggingSquadUid, w.x, w.y);
+          const cfgSq = this.config.squads.find(s => s.uid === this.draggingSquadUid);
+          const simSq = this.sim.squads.find(s => s.uid === this.draggingSquadUid);
+          if (cfgSq && simSq) { cfgSq.x = simSq.anchorX; cfgSq.y = simSq.anchorY; }
+        } else if (this.panning) {
+          this.cam.panBy(dx, dy);
+          this.ui.syncControls();
+        }
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (this.panning && this.dragDist < 6 && this.mode === 'battle') {
+          const rect = c.getBoundingClientRect();
+          const w = this.cam.screenToWorld(e.clientX - rect.left, e.clientY - rect.top, this.renderer.viewW, this.renderer.viewH);
+          const pickR = Math.max(22, 22 / this.cam.zoom);
+          const u = this.sim.pickUnitAt(w.x, w.y, pickR);
+          this.selectedUnitId = u ? u.id : -1;
+          if (!u) this.cam.followUnitId = -1;
+          this.ui.renderInspector();
+        }
+        this.panning = false;
+        this.minimapDragging = false;
+        this.draggingSquadUid = null;
+      });
+
+      c.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const rect = c.getBoundingClientRect();
+        const factor = e.deltaY < 0 ? 1.14 : 0.87;
+        this.cam.zoomAt(factor, e.clientX - rect.left, e.clientY - rect.top, this.renderer.viewW, this.renderer.viewH);
+      }, { passive: false });
+
+      window.addEventListener('keydown', (e) => {
+        this.keys[e.code] = true;
+        if (e.code === 'Space' && this.mode === 'battle') {
+          e.preventDefault();
+          this.togglePause();
+        } else if (e.code === 'KeyC' && this.mode === 'battle') {
+          this.cam.cinematic = !this.cam.cinematic;
+          this.cam.followUnitId = -1;
+          this.ui.syncControls();
+        } else if (e.code === 'KeyF') {
+          this.cam.cinematic = false;
+          this.cam.followUnitId = -1;
+          this.cam.fitWorld(this.renderer.viewW, this.renderer.viewH);
+          this.ui.syncControls();
+        } else if (e.code === 'KeyM') {
+          this.sound.toggleMute();
+          this.ui.syncControls();
+        } else if (e.code === 'Digit1' && this.mode === 'battle') {
+          this.setSpeed(0.25);
+        } else if (e.code === 'Digit2' && this.mode === 'battle') {
+          this.setSpeed(1);
+        } else if (e.code === 'Digit3' && this.mode === 'battle') {
+          this.setSpeed(2);
+        } else if (e.code === 'Digit4' && this.mode === 'battle') {
+          this.setSpeed(4);
+        }
+      });
+      window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
+    }
+
+    _jumpCameraMinimap(sx, sy, mr) {
+      this.cam.cinematic = false;
+      this.cam.followUnitId = -1;
+      const fx = M.utils.clamp((sx - mr.x) / mr.w, 0, 1);
+      const fy = M.utils.clamp((sy - mr.y) / mr.h, 0, 1);
+      this.cam.targetX = fx * M.const.WORLD_W;
+      this.cam.targetY = fy * M.const.WORLD_H;
+      this.ui.syncControls();
+    }
+
+    _handleKeyboardPan(dt) {
+      if (this.mode !== 'battle' && this.mode !== 'setup') return;
+      const panSpeed = 580 * dt;
+      let dx = 0, dy = 0;
+      if (this.keys.KeyW || this.keys.ArrowUp) dy += panSpeed;
+      if (this.keys.KeyS || this.keys.ArrowDown) dy -= panSpeed;
+      if (this.keys.KeyA || this.keys.ArrowLeft) dx += panSpeed;
+      if (this.keys.KeyD || this.keys.ArrowRight) dx -= panSpeed;
+      if (dx !== 0 || dy !== 0) {
+        this.cam.panBy(dx, dy);
+      }
+    }
+
+    _processSimEvents() {
+      const evs = this.sim.events;
+      for (let i = 0; i < evs.length; i++) {
+        const ev = evs[i];
+        if (ev.shake) this.cam.addShake(ev.shake);
+        if (this.mode !== 'title') this.sound.playEvent(ev);
+      }
+      evs.length = 0;
+    }
+
+    _loop(now) {
+      const realDt = Math.min(0.05, (now - this._lastTime) * 0.001);
+      this._lastTime = now;
+      if (realDt > 0) this._fpsSmooth += ((1 / realDt) - this._fpsSmooth) * 0.08;
+
+      this._handleKeyboardPan(realDt);
+
+      // Fixed-timestep simulation scaled by battle speed
+      const simDt = M.const.SIM_DT;
+      if (!this.paused) {
+        const mult = this.mode === 'title' ? 1.0 : this.speed;
+        this._accumulator += realDt * mult;
+        let subSteps = 0;
+        const maxSteps = mult >= 4 ? 10 : 6;
+        while (this._accumulator >= simDt && subSteps < maxSteps) {
+          this.sim.step(simDt);
+          this._accumulator -= simDt;
+          subSteps++;
+        }
+        if (subSteps >= maxSteps) this._accumulator = 0;
+      }
+
+      this._processSimEvents();
+
+      // Auto-restart attract battle on title screen if one army wins
+      if (this.mode === 'title' && this.sim.phase === 'ended') {
+        this._loadAttractBattle();
+      } else if (this.mode === 'battle' && this.sim.phase === 'ended') {
+        this.mode = 'victory';
+        this.ui.setMode('victory');
+      }
+
+      this.cam.update(realDt, this.sim, this.renderer.viewW, this.renderer.viewH);
+
+      this.renderer.render(this.sim, this.cam, {
+        showSetupOverlay: this.mode === 'setup',
+        showMinimap: this.mode === 'battle',
+        selectedSquadUid: this.selectedSquadUid,
+        selectedUnitId: this.selectedUnitId
+      });
+
+      this._hudTimer += realDt;
+      if (this.mode === 'battle' && this._hudTimer >= 0.14) {
+        this._hudTimer = 0;
+        this.ui.updateBattleHUD(this._fpsSmooth);
+      }
+
+      requestAnimationFrame((t) => this._loop(t));
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    window.mythosApp = new GameApp();
+  });
+})(window.Mythos = window.Mythos || {});

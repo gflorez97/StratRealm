@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PANTHEON — Clash of Realms</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Full-viewport live battlefield canvas -->
+  <canvas id="battle-canvas"></canvas>
+
+  <!-- TITLE OVERLAY (floats over live attract-mode battle!) -->
+  <div id="title-overlay" class="overlay-screen">
+    <div class="title-card">
+      <div class="title-crest">⚔</div>
+      <h1 class="title-logo">PANTHEON</h1>
+      <div class="title-sub">Clash of Realms</div>
+      <p class="title-tagline">
+        Six iconic fantasy civilizations — Hoplites, Wood Elves, Angels, Dragons, Frost Giants &amp; Undead — balanced by gold budget so hundreds of mortals clash fairly against mighty dragons &amp; titans.
+      </p>
+      <div class="title-actions">
+        <button id="btn-title-setup" class="btn btn-gold btn-lg">⚔ Battle Setup</button>
+        <button id="btn-title-quick" class="btn btn-dark btn-lg">⚡ Random Spectacle</button>
+      </div>
+      <div class="preset-strip" id="title-presets"></div>
+      <div class="title-hint">Tip: Drag to pan · Scroll to zoom · Click any unit to inspect · Space to pause</div>
+    </div>
+  </div>
+
+  <!-- SETUP TOP BAR -->
+  <div id="setup-topbar" class="hud-panel setup-bar hidden">
+    <div class="setup-group">
+      <button id="btn-setup-home" class="btn btn-ghost" title="Title Screen">⌂</button>
+      <label class="field-inline">
+        <span>Battlefield</span>
+        <select id="sel-biome"></select>
+      </label>
+      <label class="field-inline">
+        <span>Scale</span>
+        <select id="sel-scale"></select>
+      </label>
+      <label class="field-inline">
+        <span>Preset</span>
+        <select id="sel-preset"></select>
+      </label>
+      <button id="btn-setup-random" class="btn btn-dark" title="Randomize Matchup & Biome">🎲 Random</button>
+      <span id="setup-balance-badge" class="balance-badge">⚖ Balanced</span>
+    </div>
+    <div class="setup-group">
+      <button id="btn-toggle-drawers" class="btn btn-dark">⇄ Hide Panels</button>
+      <button id="btn-launch-battle" class="btn btn-gold btn-lg">🎺 SOUND THE HORN</button>
+    </div>
+  </div>
+
+  <!-- SETUP LEFT & RIGHT ARMY DRAWERS -->
+  <aside id="army-drawer-0" class="hud-panel army-drawer left hidden"></aside>
+  <aside id="army-drawer-1" class="hud-panel army-drawer right hidden"></aside>
+
+  <!-- LIVE BATTLE TOP BALANCE BAR -->
+  <div id="battle-topbar" class="hud-panel battle-bar hidden">
+    <div class="side-block left">
+      <span class="side-emblem" id="hud-emblem-0"></span>
+      <div class="side-info">
+        <div class="side-name" id="hud-name-0">Hoplites</div>
+        <div class="side-counts"><strong id="hud-alive-0">0</strong> <span class="muted">/ <span id="hud-start-0">0</span> alive</span></div>
+      </div>
+    </div>
+
+    <div class="power-center">
+      <div class="power-bar-track">
+        <div id="power-fill-0" class="power-fill left" style="width:50%"></div>
+        <div id="power-fill-1" class="power-fill right" style="width:50%"></div>
+      </div>
+      <div class="battle-meta">
+        <span id="hud-biome">Ashen Caldera</span>
+        <span>·</span>
+        <span id="hud-timer">00:00</span>
+        <span>·</span>
+        <span id="hud-kills">0 slain</span>
+        <span>·</span>
+        <span id="hud-fps">60 fps</span>
+      </div>
+    </div>
+
+    <div class="side-block right">
+      <div class="side-info align-right">
+        <div class="side-name" id="hud-name-1">Dragons</div>
+        <div class="side-counts"><strong id="hud-alive-1">0</strong> <span class="muted">/ <span id="hud-start-1">0</span> alive</span></div>
+      </div>
+      <span class="side-emblem" id="hud-emblem-1"></span>
+    </div>
+  </div>
+
+  <!-- LIVE BATTLE BOTTOM CONTROLS -->
+  <div id="battle-controls" class="hud-panel control-dock hidden">
+    <button id="btn-pause" class="btn btn-dark" title="Pause / Resume (Space)">⏸</button>
+    <div class="speed-group" id="speed-buttons">
+      <button data-speed="0.25" class="btn btn-xs btn-dark" title="Slow Motion">0.25×</button>
+      <button data-speed="0.5" class="btn btn-xs btn-dark">0.5×</button>
+      <button data-speed="1" class="btn btn-xs btn-dark active">1×</button>
+      <button data-speed="2" class="btn btn-xs btn-dark">2×</button>
+      <button data-speed="4" class="btn btn-xs btn-dark">4×</button>
+    </div>
+    <span class="divider"></span>
+    <button id="btn-cam-cinematic" class="btn btn-dark" title="Auto-track battle hotspots (C)">🎬 Director</button>
+    <button id="btn-cam-fit" class="btn btn-dark" title="Fit Entire Battlefield (F)">⊞ Fit</button>
+    <button id="btn-audio" class="btn btn-dark" title="Toggle Sound (M)">🔊</button>
+    <span class="divider"></span>
+    <button id="btn-battle-rematch" class="btn btn-dark" title="Restart This Battle">↻</button>
+    <button id="btn-battle-setup" class="btn btn-gold" title="Return to Setup">⚙ Setup</button>
+  </div>
+
+  <!-- UNIT INSPECTOR CARD -->
+  <div id="unit-inspector" class="hud-panel inspector-card hidden"></div>
+
+  <!-- POST-BATTLE SUMMARY MODAL -->
+  <div id="victory-overlay" class="overlay-screen hidden">
+    <div class="victory-card hud-panel">
+      <div class="victory-label" id="vic-subtitle">VICTORY</div>
+      <h2 class="victory-title" id="vic-title">Hellenic Hoplites Prevails!</h2>
+      <div class="vic-grid" id="vic-stats"></div>
+      <div class="vic-mvp-title">Champions of the Field</div>
+      <div class="vic-mvp-list" id="vic-mvps"></div>
+      <div class="vic-actions">
+        <button id="btn-vic-rematch" class="btn btn-dark btn-lg">↻ Rematch</button>
+        <button id="btn-vic-random" class="btn btn-dark btn-lg">🎲 Random Clash</button>
+        <button id="btn-vic-setup" class="btn btn-gold btn-lg">⚔ Army Setup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ordered scripts (works over both http:// and direct file:// double-click!) -->
+  <script src="js/core/utils.js"></script>
+  <script src="js/core/constants.js"></script>
+  <script src="js/data/factions.js"></script>
+  <script src="js/data/spells.js"></script>
+  <script src="js/data/units.js"></script>
+  <script src="js/data/biomes.js"></script>
+  <script src="js/data/presets.js"></script>
+  <script src="js/audio/sound.js"></script>
+  <script src="js/render/sprites.js"></script>
+  <script src="js/render/terrain.js"></script>
+  <script src="js/render/renderer.js"></script>
+  <script src="js/engine/simulation.js"></script>
+  <script src="js/engine/director.js"></script>
+  <script src="js/ui/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

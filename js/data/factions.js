@@ -1,0 +1,232 @@
+/* ============================================================
+   PANTHEON: Clash of Realms — 6 Iconic Fantasy Civilizations
+   Each nation has a crisp silhouette, 6 distinct units (36 total),
+   clear strengths/weaknesses, and equal-budget point balance.
+   ============================================================ */
+(function (M) {
+  'use strict';
+
+  const FACTIONS = {
+    hoplites: {
+      id: 'hoplites',
+      name: 'Hellenic Hoplites',
+      shortName: 'Hoplites',
+      title: 'Bronze Phalanxes of Olympos',
+      emblem: 'shield',
+      colors: {
+        primary: '#a82222',
+        secondary: '#dca63d',
+        trim: '#f4ecd8',
+        skin: '#d9b28c',
+        steel: '#c9a66b',
+        glow: '#f5be4f',
+        banner: '#8a1a1a'
+      },
+      strengths: [
+        'Affordable bronze shield-walls that outnumber elites',
+        'Anti-large spears & siege Ballistas shred dragons & giants',
+        'Iron discipline & balanced combined-arms doctrine'
+      ],
+      weaknesses: [
+        'Slow phalanx march vulnerable to flanking & fire cones',
+        'No flying units of their own to contest air supremacy',
+        'Tight shield formations suffer against AoE magic & breath'
+      ],
+      doctrine: 'Hold the line cheaply with hundreds of bronze shields while Ballistas and Lancers fell mighty beasts.',
+      unitIds: [
+        'hop_hoplite',
+        'hop_peltast',
+        'hop_myrmidon',
+        'hop_cataphract',
+        'hop_ballista',
+        'hop_oracle'
+      ]
+    },
+
+    elves: {
+      id: 'elves',
+      name: 'Wood Elves',
+      shortName: 'Wood Elves',
+      title: 'Arrow-Lords of the Eternal Canopy',
+      emblem: 'leaf',
+      colors: {
+        primary: '#1f693c',
+        secondary: '#86e065',
+        trim: '#eef2e2',
+        skin: '#e6ccb5',
+        steel: '#9bb3a0',
+        glow: '#88ff7a',
+        banner: '#184d2d'
+      },
+      strengths: [
+        'Finest extreme-range longbows & swift forest skirmishers',
+        'Blistering Great Stag cavalry hunting mages & siege crews',
+        'Regenerating Ancient Treants & entangling nature magic'
+      ],
+      weaknesses: [
+        'Light armor melts in prolonged heavy melee brawls',
+        'Treants & forest troops burn fiercely against Dragon fire',
+        'Low front-line mass against charging giants or chariots'
+      ],
+      doctrine: 'Pin the enemy in roots, blot the sky with emerald arrows, and let immortal Treants anchor the glade.',
+      unitIds: [
+        'elf_spear',
+        'elf_longbow',
+        'elf_dancer',
+        'elf_stagrider',
+        'elf_treant',
+        'elf_archdruid'
+      ]
+    },
+
+    angels: {
+      id: 'angels',
+      name: 'Seraphim Host',
+      shortName: 'Angels',
+      title: 'Winged Choirs of the Dawn',
+      emblem: 'wings',
+      colors: {
+        primary: '#d8cfb8',
+        secondary: '#f0b83a',
+        trim: '#ffffff',
+        skin: '#ebd3bc',
+        steel: '#ece8dc',
+        glow: '#ffe074',
+        banner: '#2a5f94'
+      },
+      strengths: [
+        'Supreme aerial mobility — winged archers, Valkyries & Seraphs',
+        'Sacred light burns undead hordes & inspires unbreakable morale',
+        'Radiant healing prayers sustain elite smaller armies'
+      ],
+      weaknesses: [
+        'High unit cost leaves Angels outnumbered against mortals',
+        'Concentrated anti-air arrows & Ballistas punish winged squads',
+        'Loses attrition if fragile healers fall early'
+      ],
+      doctrine: 'Soar cleanly past shield walls, smite dark legions with sacred radiance, and rally around blazing Seraphs.',
+      unitIds: [
+        'ang_sentinel',
+        'ang_cherub',
+        'ang_valkyrie',
+        'ang_lancer',
+        'ang_seraph',
+        'ang_hierophant'
+      ]
+    },
+
+    dragons: {
+      id: 'dragons',
+      name: 'Dragonflight',
+      shortName: 'Dragons',
+      title: 'Sovereigns of Flame & Scale',
+      emblem: 'dragon',
+      colors: {
+        primary: '#8f1b18',
+        secondary: '#ff8d24',
+        trim: '#ffd97d',
+        skin: '#a62a20',
+        steel: '#473735',
+        glow: '#ff6e24',
+        banner: '#5e110f'
+      },
+      strengths: [
+        'Colossal Elder Fire Dragons torch whole ranks in one breath',
+        'Unmatched aerial shock power & complete fire immunity',
+        'Terror auras shatter mortal courage on contact'
+      ],
+      weaknesses: [
+        'Extreme cost — a single Elder Dragon equals ~42 Hoplites!',
+        'Heavily outnumbered; piercing bolts & frost punish scales',
+        'Weak if Ballistas or Longbows focus down young drakes'
+      ],
+      doctrine: 'Few against many: screen the brood with Scaleborn spears while towering dragons reduce armies to ash.',
+      unitIds: [
+        'drg_thrall',
+        'drg_guard',
+        'drg_drake',
+        'drg_wyvern',
+        'drg_elder',
+        'drg_pyromancer'
+      ]
+    },
+
+    giants: {
+      id: 'giants',
+      name: 'Frost Giants',
+      shortName: 'Giants',
+      title: 'Rime-Born Titans of Jotunheim',
+      emblem: 'snowflake',
+      colors: {
+        primary: '#295b85',
+        secondary: '#82e2ff',
+        trim: '#e4f3fa',
+        skin: '#b2d4e8',
+        steel: '#889fb0',
+        glow: '#61dcff',
+        banner: '#1c3e5c'
+      },
+      strengths: [
+        'Towering Rime Jotuns cleave and scatter dense infantry blocks',
+        'Fear-immune berserkers & chilling arrows slow fast cavalry',
+        'Near-immune to glacial frost & blizzard storms'
+      ],
+      weaknesses: [
+        'Very vulnerable to Dragonfire, meteors & sacred bursts',
+        'Slow giants get surrounded by cheap pike walls or arrows',
+        'No flying units to chase winged archers or drakes'
+      ],
+      doctrine: 'Freeze enemy lines with blizzards, smash open shields with titanic clubs, and butcher survivors in frenzy.',
+      unitIds: [
+        'gia_axeman',
+        'gia_hunter',
+        'gia_berserker',
+        'gia_wolfrider',
+        'gia_jotun',
+        'gia_frostweaver'
+      ]
+    },
+
+    undead: {
+      id: 'undead',
+      name: 'Sunken Undead',
+      shortName: 'Undead',
+      title: 'Endless Bone Legions of Khem-Ra',
+      emblem: 'skull',
+      colors: {
+        primary: '#1f4d78',
+        secondary: '#d9a441',
+        trim: '#e8dfc8',
+        skin: '#dcd3bd',
+        steel: '#b39559',
+        glow: '#3bf0b4',
+        banner: '#163554'
+      },
+      strengths: [
+        'Lowest unit costs in the realm — massive fearless bone swarms',
+        'Skeletons shrug off piercing arrows & poison completely',
+        'Liches resurrect fallen legions mid-battle & chariots flank'
+      ],
+      weaknesses: [
+        'Brittle individual warriors crumble under blunt clubs & fire',
+        'Devastated by Sacred Angel light & Seraph blades',
+        'Outpaced by fast aerial hunters if Liches are exposed'
+      ],
+      doctrine: 'Drown elite dragons and angels under rivers of fearless bone while Liches raise the slain again.',
+      unitIds: [
+        'und_skeleton',
+        'und_archer',
+        'und_tombguard',
+        'und_chariot',
+        'und_colossus',
+        'und_lich'
+      ]
+    }
+  };
+
+  const FACTION_ORDER = ['hoplites', 'elves', 'angels', 'dragons', 'giants', 'undead'];
+
+  M.data = M.data || {};
+  M.data.FACTIONS = FACTIONS;
+  M.data.FACTION_ORDER = FACTION_ORDER;
+})(window.Mythos = window.Mythos || {});
