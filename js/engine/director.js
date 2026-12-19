@@ -23,15 +23,22 @@
       this.cinematic = false;
       this.followUnitId = -1;
       this.cinematicTimer = 0;
+      this.minZoom = 0.28;
+    }
+
+    _computeMinZoom(viewW, viewH) {
+      const C = M.const;
+      return clamp(Math.min(viewW / (C.WORLD_W + 40), viewH / (C.WORLD_H + 40)), 0.13, 0.34);
     }
 
     fitWorld(viewW, viewH) {
       const C = M.const;
+      this.minZoom = this._computeMinZoom(viewW, viewH);
       const zx = viewW / (C.WORLD_W + 40);
       const zy = viewH / (C.WORLD_H + 40);
       this.targetX = C.WORLD_W * 0.5;
       this.targetY = C.WORLD_H * 0.5;
-      this.targetZoom = clamp(Math.min(zx, zy), 0.35, 1.15);
+      this.targetZoom = clamp(Math.min(zx, zy), this.minZoom, 1.15);
       this.x = this.targetX;
       this.y = this.targetY;
       this.zoom = this.targetZoom;
@@ -50,8 +57,9 @@
     }
 
     zoomAt(factor, screenX, screenY, viewW, viewH) {
+      this.minZoom = this._computeMinZoom(viewW, viewH);
       const prevZoom = this.targetZoom;
-      const nextZoom = clamp(prevZoom * factor, 0.34, 2.35);
+      const nextZoom = clamp(prevZoom * factor, this.minZoom, 2.35);
       // Anchor zoom toward cursor position
       const wx = this.targetX + (screenX - viewW * 0.5) / prevZoom;
       const wy = this.targetY + (screenY - viewH * 0.5) / prevZoom;
@@ -91,8 +99,8 @@
         const wave = Math.sin(this.cinematicTimer * 0.22);
         this.targetX = sim.hotspot.x + Math.sin(this.cinematicTimer * 0.31) * 140;
         this.targetY = sim.hotspot.y + Math.cos(this.cinematicTimer * 0.27) * 70;
-        const baseZ = Math.min(viewW / M.const.WORLD_W, viewH / M.const.WORLD_H);
-        this.targetZoom = clamp(baseZ * (1.28 + wave * 0.36 + sim.hotspot.intensity * 0.22), 0.52, 1.25);
+        const baseZ = this._computeMinZoom(viewW, viewH);
+        this.targetZoom = clamp(baseZ * (1.28 + wave * 0.36 + sim.hotspot.intensity * 0.22), Math.max(0.18, baseZ * 1.1), 1.25);
         this._clampTargets();
       }
 

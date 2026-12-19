@@ -1,7 +1,7 @@
 /* ============================================================
    StratRealm — Autonomous Battle Simulation
    Spatial-hash accelerated combat engine supporting 2,000+ units,
-   formations, flanking, damage types, morale, flying & 22 spells.
+   formations, flanking, damage types, morale, flying & 26 active spells.
    ============================================================ */
 (function (M) {
   'use strict';
@@ -44,8 +44,8 @@
     _emptyStats() {
       return {
         sides: [
-          { startCount: 0, alive: 0, killed: 0, routed: 0, startPower: 0, alivePower: 0, dmgDealt: 0, spellsCast: 0 },
-          { startCount: 0, alive: 0, killed: 0, routed: 0, startPower: 0, alivePower: 0, dmgDealt: 0, spellsCast: 0 }
+          { startCount: 0, alive: 0, killed: 0, lost: 0, routed: 0, summoned: 0, startPower: 0, alivePower: 0, dmgDealt: 0, spellsCast: 0 },
+          { startCount: 0, alive: 0, killed: 0, lost: 0, routed: 0, summoned: 0, startPower: 0, alivePower: 0, dmgDealt: 0, spellsCast: 0 }
         ],
         totalKills: 0,
         byTypeKills: {}
@@ -477,7 +477,7 @@
             inRange = true;
             u.facing = dx >= 0 ? 1 : -1;
             u.angle = Math.atan2(dy, dx);
-            hotX += u.x; hotY += u.y; hotWeight += (def.role === 'titan' ? 6 : def.role === 'monster' ? 3 : 1);
+            hotX += u.x; hotY += u.y; hotWeight += (def.role === 'titan' ? 6 : 1);
 
             if (isRanged && d < 105 && def.role === 'ranged' && sq && sq.order === 'skirmish') {
               // Gentle kiting step back
@@ -501,6 +501,23 @@
               // Hold near anchor until enemy closes in
               goalX = sq.anchorX;
               goalY = sq.anchorY;
+            } else if (sq && sq.order === 'guard' && d > 190) {
+              // Protect closest friendly mage or ranged unit from flankers
+              let vip = null, bestVipD = Infinity;
+              for (let j = 0; j < n; j += Math.max(1, (n / 120) | 0)) {
+                const ally = units[j];
+                if (!ally.alive || ally.side !== u.side || ally.id === u.id) continue;
+                if (ally.def.role !== 'mage' && ally.def.role !== 'ranged') continue;
+                const ds = distSq(u.x, u.y, ally.x, ally.y);
+                if (ds < bestVipD) { bestVipD = ds; vip = ally; }
+              }
+              if (vip) {
+                goalX = vip.x + (u.side === 0 ? 48 : -48);
+                goalY = vip.y;
+              } else {
+                goalX = sq.anchorX;
+                goalY = sq.anchorY;
+              }
             } else if (sq && sq.order === 'cast' && d > 360) {
               goalX = u.x + (target.x - u.x) * 0.3;
               goalY = u.y;
@@ -554,7 +571,8 @@
 
         // Perform attack when in range & cooldown ready
         if (inRange && target && u.attackTimer <= 0) {
-          u.attackTimer = def.cooldown * (u.slowTimer > 0 ? 1.38 : 1.0) * (0.9 + this.rng() * 0.2);
+          const frenzyMult = (def.traits && def.traits.indexOf('frenzy') !== -1 && u.hp < u.maxHp * 0.65) ? 0.78 : 1.0;
+          u.attackTimer = def.cooldown * frenzyMult * (u.slowTimer > 0 ? 1.38 : 1.0) * (0.9 + this.rng() * 0.2);
           u.attackPoseTimer = 0.24;
           if (def.range > 80) {
             this._fireProjectile(u, target);
@@ -679,13 +697,19 @@
       const chargeBonus = isCharge && speed > def.speed * 0.72 ? 1.85 : 1.0;
 
       const strike = (foe) => {
-        let dmg = def.attack * chargeBonus;
-
+        const foeTraits = foe.def.traits || [];
         // Blind miss chance
         if (attacker.blindTimer > 0 && this.rng() < 0.42) return;
+        // Agile evasion against non-splash strikes
+        if (!isCleave && foeTraits.indexOf('agile') !== -1 && this.rng() < 0.10) return;
+
+        // Brace negates incoming charge bonus when standing ground
+        const foeBraced = foeTraits.indexOf('brace') !== -1 && Math.hypot(foe.vx, foe.vy) < foe.def.speed * 0.45;
+        const effCharge = foeBraced ? 1.0 : chargeBonus;
+        let dmg = def.attack * effCharge;
 
         // Anti-large / braced pike bonus (also skewers swooping Dragons & Seraphs!)
-        if (traits.indexOf('antiLarge') !== -1 && (foe.def.role === 'cavalry' || foe.def.role === 'chariot' || foe.def.role === 'monster' || foe.def.role === 'titan' || foe.flying)) {
+        if (traits.indexOf('antiLarge') !== -1 && (foe.def.role === 'cavalry' || foe.def.role === 'chariot' || foe.def.role === 'titan' || foe.flying || foeTraits.indexOf('large') !== -1)) {
           dmg *= 1.85;
         }
         // Directional shield block (only frontal 130° arc!)
@@ -699,14 +723,17 @@
           return;
         }
 
-        // Flanking morale shock
-        if (!isFront && !foe.fearless) foe.morale -= 4.5;
+        // Flanking morale shock (disciplined troops hold steadier)
+        if (!isFront && !foe.fearless) {
+          foe.morale -= foeTraits.indexOf('disciplined') !== -1 ? 2.9 : 4.5;
+        }
 
         this._applyAttackDamage(attacker, foe, dmg, def.damageType);
 
-        // Knockback on charge or giant cleave
-        if (foe.alive && (chargeBonus > 1.2 || def.mass >= 6)) {
-          const push = Math.min(26, (def.mass / Math.max(0.6, foe.def.mass)) * (chargeBonus > 1.2 ? 6.5 : 4.2));
+        // Knockback on charge or giant cleave (reduced against braced lines)
+        if (foe.alive && (effCharge > 1.2 || def.mass >= 6)) {
+          const braceScale = foeBraced ? 0.35 : 1.0;
+          const push = Math.min(26, (def.mass / Math.max(0.6, foe.def.mass)) * (effCharge > 1.2 ? 6.5 : 4.2) * braceScale);
           foe.x = clamp(foe.x + Math.cos(attacker.angle) * push, 24, M.const.WORLD_W - 24);
           foe.y = clamp(foe.y + Math.sin(attacker.angle) * push, 28, M.const.WORLD_H - 28);
         }
@@ -744,7 +771,7 @@
       let tx = target.x + target.vx * tFlight * 0.45;
       let ty = target.y + target.vy * tFlight * 0.45;
       // Slight volley scatter for epic arrow clouds!
-      const scatter = def.role === 'ranged' ? 22 : def.role === 'monster' ? 30 : 12;
+      const scatter = def.role === 'ranged' ? 22 : 12;
       tx += (this.rng() - 0.5) * scatter;
       ty += (this.rng() - 0.5) * scatter;
       if (attacker.blindTimer > 0) {
@@ -807,8 +834,8 @@
       let tx = target.x;
       let ty = target.y;
       if (spell.type === 'buff' || spell.type === 'heal') {
-        tx = u.x + (u.side === 0 ? 110 : -110);
-        ty = u.y;
+        tx = clamp(u.x + (u.side === 0 ? 110 : -110), 60, M.const.WORLD_W - 60);
+        ty = clamp(u.y, 60, M.const.WORLD_H - 60);
       } else if (spell.type === 'summon') {
         tx = u.x + (target.x - u.x) * 0.45;
         ty = u.y + (target.y - u.y) * 0.45;
@@ -954,6 +981,7 @@
           const skel = this._createUnit(sDef, caster.side, 'summon_' + caster.id, sx, sy, k);
           skel.summoned = true;
           this.units.push(skel);
+          this.stats.sides[caster.side].summoned++;
           for (let p = 0; p < 5; p++) this._spawnParticle(sx, sy, (this.rng() - 0.5) * 35, -35 - this.rng() * 25, glow, 3.8, 0.55);
         }
       }
@@ -990,6 +1018,8 @@
               if (!foe.alive || foe.side === p.side) return;
               if (Math.hypot(foe.x - p.tx, foe.y - p.ty) <= foe.def.radius + 14) {
                 hit = true;
+                // Agile dodge vs non-splash projectiles
+                if (foe.def.traits && foe.def.traits.indexOf('agile') !== -1 && this.rng() < 0.10) return;
                 // Shield block chance against arrows/bolts
                 const shieldChance = foe.def.shield * 0.75 + (foe.shieldTimer > 0 ? 0.25 : 0);
                 if (this.rng() < shieldChance) {
@@ -1076,8 +1106,8 @@
             const dy = z.y - foe.y;
             const d = Math.hypot(dx, dy) || 1;
             const pull = (sp.pullForce || 80) * dt / Math.max(1, foe.def.mass * 0.65);
-            foe.x += (dx / d) * pull;
-            foe.y += (dy / d) * pull;
+            foe.x = clamp(foe.x + (dx / d) * pull, 24, M.const.WORLD_W - 24);
+            foe.y = clamp(foe.y + (dy / d) * pull, 28, M.const.WORLD_H - 28);
           });
         }
         // Periodic damage tick
@@ -1120,14 +1150,13 @@
         foe.energyShield -= absorbed;
         foe.shieldDelay = 4.0;
         foe.shieldHitFlash = 0.22;
+        if (attacker && attacker.side !== undefined) this.stats.sides[attacker.side].dmgDealt += absorbed;
+        if (attacker && attacker.dmgDealt !== undefined) attacker.dmgDealt += absorbed;
         if (foe.energyShield <= 0) {
           this._spawnParticle(foe.x, foe.y - 8, 0, -25, '#5ce6ff', 7, 0.3);
         }
         finalDmg = Math.max(0, finalDmg - absorbed / shieldMult);
-        if (finalDmg <= 0.5) {
-          if (attacker && attacker.side !== undefined) this.stats.sides[attacker.side].dmgDealt += absorbed;
-          return;
-        }
+        if (finalDmg <= 0.5) return;
       }
 
       foe.hp -= finalDmg;
@@ -1135,14 +1164,13 @@
       if (attacker && attacker.side !== undefined) {
         this.stats.sides[attacker.side].dmgDealt += finalDmg;
       }
-      if (!isProjectile && attacker && attacker.dmgDealt !== undefined) {
-        attacker.dmgDealt += finalDmg;
-      } else if (isProjectile && attacker && attacker.dmgDealt !== undefined) {
+      if (attacker && attacker.dmgDealt !== undefined) {
         attacker.dmgDealt += finalDmg;
       }
 
       if (!foe.fearless) {
-        foe.morale -= (finalDmg / foe.maxHp) * 32;
+        const discMult = (foe.def.traits && foe.def.traits.indexOf('disciplined') !== -1) ? 0.65 : 1.0;
+        foe.morale -= (finalDmg / foe.maxHp) * 32 * discMult;
       }
 
       if (foe.hp <= 0) {
@@ -1151,7 +1179,7 @@
         const bloodCol =
           foe.def.traits && foe.def.traits.indexOf('undead') !== -1 ? '#cfc6a8' :
           foe.def.traits && foe.def.traits.indexOf('construct') !== -1 ? '#87e0ff' :
-          foe.def.traits && foe.def.traits.indexOf('demon') !== -1 ? '#ff6a24' :
+          foe.def.faction === 'xenos' ? '#8aff47' :
           '#a31d1d';
         this._spawnParticle(foe.x, foe.y - 6, (this.rng() - 0.5) * 65, -28 - this.rng() * 35, bloodCol, 2.8, 0.35);
       }
@@ -1168,6 +1196,7 @@
       if (!foe.alive) return;
       foe.alive = false;
       this.stats.totalKills++;
+      this.stats.sides[foe.side].lost++;
       this.stats.sides[1 - foe.side].killed++;
 
       if (killer && killer.kills !== undefined) {
@@ -1209,7 +1238,7 @@
       }
 
       // Nearby ally morale shock when comrades or titans die
-      if (foe.def.role === 'titan' || foe.def.role === 'monster') {
+      if (foe.def.role === 'titan') {
         this.events.push({ type: 'titan_fall', shake: 12 });
         this.shockwaves.push({ x: foe.x, y: foe.y, r: 10, maxR: 130, color: M.data.FACTIONS[foe.def.faction].colors.glow, life: 0.8, maxLife: 0.8 });
       }
@@ -1217,7 +1246,10 @@
         const shock = foe.def.role === 'titan' ? 28 : 2.5;
         this.grid.queryRadius(foe.x, foe.y, foe.def.role === 'titan' ? 260 : 65, (idx) => {
           const a = this.units[idx];
-          if (a.alive && a.side === foe.side && !a.fearless) a.morale -= shock;
+          if (a.alive && a.side === foe.side && !a.fearless) {
+            const discMult = (a.def.traits && a.def.traits.indexOf('disciplined') !== -1) ? 0.65 : 1.0;
+            a.morale -= shock * discMult;
+          }
         });
       }
     }

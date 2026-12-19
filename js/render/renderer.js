@@ -237,7 +237,7 @@
         }
 
         // Buff / Energy Shield shimmer ring around unit
-        if (u.shieldHitFlash > 0 || (u.energyShield > 0 && (u.def.role === 'titan' || u.def.role === 'monster'))) {
+        if (u.shieldHitFlash > 0 || (u.energyShield > 0 && u.def.role === 'titan')) {
           const alpha = u.shieldHitFlash > 0 ? Math.min(0.95, 0.45 + u.shieldHitFlash * 2.2) : 0.22;
           ctx.strokeStyle = 'rgba(84, 232, 255, ' + alpha + ')';
           ctx.lineWidth = u.shieldHitFlash > 0 ? 2.6 : 1.4;
@@ -254,7 +254,7 @@
         }
 
         // Soft glowing aura behind titans, mages, valkyries & demons
-        if (u.def.visual && u.def.visual.glow && (u.def.role === 'titan' || u.def.role === 'mage' || u.def.role === 'flying' || u.def.role === 'monster')) {
+        if (u.def.visual && u.def.visual.glow && (u.def.role === 'titan' || u.def.role === 'mage' || u.def.role === 'flying')) {
           const glowImg = M.sprites.getGlowSprite(u.def.visual.glow);
           const gs = u.def.radius * 3.1;
           ctx.globalAlpha = u.def.role === 'titan' ? 0.42 : 0.28;
@@ -299,8 +299,8 @@
           ctx.stroke();
         }
 
-        // Clean mini HP bars for Titans, Monsters, or Selected Unit (and damaged heroes)
-        if (u.id === selectedId || u.def.role === 'titan' || (u.def.role === 'monster' && u.hp < u.maxHp)) {
+        // Clean mini HP bars for Titans or Selected Unit
+        if (u.id === selectedId || u.def.role === 'titan') {
           const bw = u.def.role === 'titan' ? 54 : 34;
           const by = u.y - sp.anchorY - 6 + bob;
           const pct = clamp(u.hp / u.maxHp, 0, 1);
@@ -748,6 +748,11 @@
     }
 
     getMinimapRect(vw, vh) {
+      if (vw <= 768) {
+        const mw = Math.min(126, Math.round(vw * 0.32));
+        const mh = Math.round(mw * (M.const.WORLD_H / M.const.WORLD_W));
+        return { x: vw - mw - 10, y: 88, w: mw, h: mh };
+      }
       const mw = 216;
       const mh = Math.round(mw * (M.const.WORLD_H / M.const.WORLD_W));
       return { x: vw - mw - 18, y: vh - mh - 18, w: mw, h: mh };
@@ -760,11 +765,15 @@
 
       ctx.save();
       ctx.translate(r.x, r.y);
-      // Frame
-      ctx.fillStyle = 'rgba(12, 13, 18, 0.86)';
-      ctx.strokeStyle = 'rgba(218, 178, 92, 0.65)';
+      // Crisp pixel frame
+      ctx.fillStyle = 'rgba(10, 11, 17, 0.90)';
+      ctx.fillRect(-3, -3, r.w + 6, r.h + 6);
+      ctx.strokeStyle = '#07080c';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-3, -3, r.w + 6, r.h + 6);
+      ctx.strokeStyle = 'rgba(218, 178, 92, 0.72)';
       ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.roundRect(-2, -2, r.w + 4, r.h + 4, 6); ctx.fill(); ctx.stroke();
+      ctx.strokeRect(-1, -1, r.w + 2, r.h + 2);
 
       // Clip contents strictly inside minimap frame so camera rect never overflows!
       ctx.beginPath();

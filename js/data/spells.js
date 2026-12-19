@@ -1,5 +1,5 @@
 /* ============================================================
-   StratRealm — Signature Mythical Spells (22)
+   StratRealm — Signature Spells (26 active / 31 defined)
    ============================================================ */
 (function (M) {
   'use strict';

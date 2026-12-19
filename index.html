@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>StratRealm</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -20,7 +20,7 @@
       <h1 class="title-logo">STRATREALM</h1>
       <div class="title-sub">Autonomous Battle Simulator</div>
       <p class="title-tagline">
-        11 Fantasy, Sci-Fi &amp; Cosmic Mythos realms — Hoplites, Wood Elves, Angels, Dragons, Giants, Undead, Space Marines, Mecha Corps, <strong>Xenomorphs</strong>, <strong>Steampunk Dwarves</strong> &amp; <strong>Cosmic Horrors</strong> — balanced across 8 pixel-art battlefields!
+        11 Fantasy, Sci-Fi &amp; Cosmic Horror realms — Hoplites, Wood Elves, Angels, Dragons, Giants, Undead, Space Marines, Mecha Corps, <strong>Xenomorphs</strong>, <strong>Steampunk Dwarves</strong> &amp; <strong>Cosmic Horrors</strong> — balanced across 8 pixel-art battlefields!
       </p>
       <div class="title-actions">
         <button id="btn-title-setup" class="btn btn-gold btn-lg">⚔ Battle Setup</button>
@@ -54,6 +54,13 @@
       <button id="btn-toggle-drawers" class="btn btn-dark">⇄ Hide Panels</button>
       <button id="btn-launch-battle" class="btn btn-gold btn-lg">🎺 SOUND THE HORN</button>
     </div>
+  </div>
+
+  <!-- MOBILE PORTRAIT SETUP TAB BAR (visible <= 768px) -->
+  <div id="mobile-drawer-tabs" class="mobile-drawer-tabs hidden">
+    <button type="button" class="mob-tab active" data-mob-tab="0" id="mob-tab-0">WEST</button>
+    <button type="button" class="mob-tab" data-mob-tab="1" id="mob-tab-1">EAST</button>
+    <button type="button" class="mob-tab" data-mob-tab="map" id="mob-tab-map">MAP</button>
   </div>
 
   <!-- SETUP LEFT & RIGHT ARMY DRAWERS -->

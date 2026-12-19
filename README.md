@@ -28,7 +28,7 @@ Play directly in your browser on **GitHub Pages**: [https://gflorez97.github.io/
 | **Space Marines** | Sci-Fi | Scout Troopers, Bolt-Rifle Tactical Marines, Jump-Pack Assault, Plasma Devastators, **Iron Dreadnoughts**, Tech-Chaplains |
 | **Mecha Corps** | Sci-Fi | Scout Drones, Striker Frames, Spider Tanks, Valkyrie Jet-Mechs, **Colossus Titan-X**, Aegis Commanders |
 | **Xenomorph Swarm** | Sci-Fi / Horror | Acid-blooded Drone Crawlers, Acid Spitters, Stalker Runners, Winged Ravagers, **Hive Queen**, Brood Matriarchs |
-| **Steampunk Dwarves** | Steampunk | Ironbeard shield-walls, Thunderer Rifles, Drakefire Flamers, Clockwork Gyrocopters, **Forge Colossus**, Runesmiths |
+| **Steampunk Dwarves** | Steampunk | Ironbeard shield-walls, Thunderer Rifles, Drakefire Flamers, Clockwork Gyros, **Forge Colossus**, Runesmiths |
 | **Cosmic Horrors** | Eldritch | Void Cultists, floating Eyes of Madness, regenerating Shoggoths, Night-Gaunts, **The Deep Sleeper**, Star-Seers |
 
 ## Battle Scales (Equal Gold Budgets)
@@ -43,7 +43,7 @@ Play directly in your browser on **GitHub Pages**: [https://gflorez97.github.io/
 - **Pan Camera**: Drag canvas or `WASD` / Arrow keys
 - **Zoom**: Mouse wheel
 - **Pause / Resume**: `Space`
-- **Battle Speed**: `1`–`4` (`0.25×` slow-mo up to `4×`)
+- **Battle Speed**: `1`–`5` (`0.25×` slow-mo up to `4×`)
 - **Director Auto-Camera**: `C`
 - **Fit Entire Battlefield**: `F`
 - **Mute Audio**: `M`
@@ -55,7 +55,7 @@ Play directly in your browser on **GitHub Pages**: [https://gflorez97.github.io/
 ```text
 index.html                  # Game shell & HUD layout
 play.bat                    # Local Windows HTTP server launcher
-css/style.css               # Obsidian-and-gold wargame UI & pixelated canvas rendering
+css/style.css               # Retro pixel-art UI, tiered unit cards & mobile layout
 js/
   core/
     utils.js                # Seeded PRNG, noise, math, spatial hash grid
@@ -63,7 +63,7 @@ js/
   data/
     factions.js             # 11 realms, colors, strengths/weaknesses
     units.js                # 66 balanced units with costs, resists, traits & visual specs
-    spells.js               # 28+ spells (Solar Beam, Meteor Strike, EMP Pulse, Spawn Brood...)
+    spells.js               # 26 active spells / 31 defined (Solar Beam, Meteor Strike, EMP Pulse...)
     biomes.js               # 8 battle environments
     presets.js              # Weighted equal-budget army generator & 8 matchup presets
   audio/
@@ -76,6 +76,6 @@ js/
     simulation.js           # Autonomous combat sim (spatial grid, morale, flying, spells)
     director.js             # Smooth camera & cinematic auto-director
   ui/
-    ui.js                   # Title, setup drawers with thumbnails, live HUD & victory modal
+    ui.js                   # Title, tiered unit-card drawers, draft deck, live HUD & victory modal
   main.js                   # App lifecycle, input wiring & fixed-timestep loop
 ```

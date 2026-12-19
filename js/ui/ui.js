@@ -299,6 +299,7 @@
     constructor(app) {
       this.app = app;
       this.drawersHidden = false;
+      this.mobileTab = '0'; // '0' (West) | '1' (East) | 'map'
       this.deckSide = null;
       this.deckSpotlight = null;
       this.deckHoverUnit = null;
@@ -415,19 +416,63 @@
           this.closeCardDeck();
         }
       });
+
+      const mobTabs = el('mobile-drawer-tabs');
+      if (mobTabs) {
+        mobTabs.querySelectorAll('[data-mob-tab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            this.mobileTab = btn.dataset.mobTab;
+            this.syncMobileTabs();
+          });
+        });
+      }
+    }
+
+    syncMobileTabs() {
+      const mobTabs = el('mobile-drawer-tabs');
+      const d0 = el('army-drawer-0');
+      const d1 = el('army-drawer-1');
+      if (!mobTabs || !d0 || !d1) return;
+      const isMobile = window.innerWidth <= 768;
+      if (!isMobile) {
+        d0.classList.remove('mob-hidden');
+        d1.classList.remove('mob-hidden');
+        return;
+      }
+      const f0 = M.data.FACTIONS[this.app.config.leftFaction];
+      const f1 = M.data.FACTIONS[this.app.config.rightFaction];
+      const t0 = el('mob-tab-0');
+      const t1 = el('mob-tab-1');
+      if (t0) t0.textContent = '◀ ' + (f0 ? f0.shortName : 'WEST');
+      if (t1) t1.textContent = (f1 ? f1.shortName : 'EAST') + ' ▶';
+      mobTabs.querySelectorAll('[data-mob-tab]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mobTab === this.mobileTab);
+      });
+      d0.classList.toggle('mob-hidden', this.mobileTab !== '0');
+      d1.classList.toggle('mob-hidden', this.mobileTab !== '1');
     }
 
     syncSetupDrawerOffset() {
       const topbar = el('setup-topbar');
       if (!topbar || topbar.classList.contains('hidden')) return;
+      if (window.innerWidth <= 768) {
+        el('army-drawer-0').style.top = '';
+        el('army-drawer-1').style.top = '';
+        const mobTabs = el('mobile-drawer-tabs');
+        if (mobTabs) mobTabs.style.top = Math.ceil(topbar.getBoundingClientRect().bottom + 6) + 'px';
+        this.syncMobileTabs();
+        return;
+      }
       const topPx = Math.ceil(topbar.getBoundingClientRect().bottom + 10);
       el('army-drawer-0').style.top = topPx + 'px';
       el('army-drawer-1').style.top = topPx + 'px';
+      this.syncMobileTabs();
     }
 
     setMode(mode) {
       el('title-overlay').classList.toggle('hidden', mode !== 'title');
       el('setup-topbar').classList.toggle('hidden', mode !== 'setup');
+      el('mobile-drawer-tabs').classList.toggle('hidden', mode !== 'setup');
       el('army-drawer-0').classList.toggle('hidden', mode !== 'setup');
       el('army-drawer-1').classList.toggle('hidden', mode !== 'setup');
       el('battle-topbar').classList.toggle('hidden', mode !== 'battle');
@@ -601,7 +646,7 @@
           '</div>' +
           '<div class="trait-chips">' +
             '<div class="chip-str">+ ' + fac.strengths[0] + '</div>' +
-            '<div class="chip-wk">− ' + fac.weaknesses[1] + '</div>' +
+            '<div class="chip-wk">− ' + fac.weaknesses[0] + '</div>' +
           '</div>' +
         '</div>' +
         '<div class="squad-list">' + rowsHtml + '</div>' +
@@ -647,6 +692,7 @@
       if (newList && prevScroll > 0) newList.scrollTop = prevScroll;
 
       this.syncBalanceBadge();
+      this.syncMobileTabs();
     }
 
     openCardDeck(side, spotlightUnitId) {
@@ -998,12 +1044,13 @@
         el('vic-title').textContent = 'A Bloody Stalemate';
       }
 
-      const boxHtml = (f, s, foeS) => {
-        const lost = Math.max(0, s.startCount - s.alive - s.routed);
+      const boxHtml = (f, s) => {
+        const lost = s.lost !== undefined ? s.lost : Math.max(0, s.startCount - s.alive - s.routed);
+        const raisedNote = s.summoned > 0 ? ' (+' + M.utils.formatNum(s.summoned) + ' summoned)' : '';
         return (
           '<div class="vic-box" style="border-top:3px solid ' + f.colors.secondary + '">' +
             '<strong style="color:' + f.colors.glow + ';font-family:var(--font-pixel);font-size:10.5px">' + f.name + '</strong><br/>' +
-            'Survivors: <strong>' + M.utils.formatNum(s.alive) + '</strong> / ' + M.utils.formatNum(s.startCount) + '<br/>' +
+            'Survivors: <strong>' + M.utils.formatNum(s.alive) + '</strong> / ' + M.utils.formatNum(s.startCount) + raisedNote + '<br/>' +
             'Own Fallen: ' + M.utils.formatNum(lost) + '<br/>' +
             'Own Fled / Routed: ' + M.utils.formatNum(s.routed) + '<br/>' +
             'Kills Scored: <strong>' + M.utils.formatNum(s.killed) + '</strong><br/>' +

@@ -132,7 +132,7 @@
       },
       strengths: [
         'Colossal Elder Fire Dragons torch whole ranks in one breath',
-        'Unmatched aerial shock power & complete fire immunity',
+        'Unmatched aerial shock power & near-complete fire resistance',
         'Terror auras shatter mortal courage on contact'
       ],
       weaknesses: [
@@ -204,7 +204,7 @@
       },
       strengths: [
         'Lowest unit costs in the realm — massive fearless bone swarms',
-        'Skeletons shrug off piercing arrows & poison completely',
+        'Skeletons shrug off arrows and are completely immune to poison',
         'Liches resurrect fallen legions mid-battle & chariots flank'
       ],
       weaknesses: [
@@ -240,11 +240,11 @@
       },
       strengths: [
         'Heavy power armor shrugs off arrows & mundane slashes',
-        'Explosive Bolt Rifles & Plasma Cannons shred tight phalanxes',
+        'Armor-piercing Bolt Rifles & splash Plasma Cannons shred tight phalanxes',
         'Fearless discipline, Jump-Packs & Orbital Lance Strikes'
       ],
       weaknesses: [
-        'Very expensive — outnumbered 3-to-1 by Hoplites & Undead',
+        'Expensive elites — heavily outnumbered by Hoplites & Undead',
         'Energy shields overload quickly against Lightning & Arcane',
         'Armor-piercing Ballistas & Dragonfire punish slow walkers'
       ],
@@ -317,7 +317,7 @@
       ],
       weaknesses: [
         'Fragile chitin burns violently against Dragonfire & Flamers',
-        'Zero ranged armor-piercing cannons; weak to explosive AoE',
+        'No heavy siege or AoE splash weapons; fragile vs explosive blasts',
         'Struggle against tight Dwarven & Marine shield-and-flame walls'
       ],
       doctrine: 'Flood the trenches in hundreds of shrieking Drones, circle fast, and let the Hive Queen devour the survivors.',

@@ -1,8 +1,8 @@
 /* ============================================================
    StratRealm — 66 Iconic, Balanced Unit Types
    6 distinct units per realm: Core, Ranged/Siege, Elite,
-   Mobile/Cavalry/Flyer, Signature Titan/Monster, Signature Mage.
-   Costs scale sharply with power (e.g. Elder Fire Dragon = 340g
+   Mobile/Cavalry/Flyer, Signature Titan, Signature Mage.
+   Costs scale sharply with power (e.g. Elder Fire Dragon = 420g
    vs Bronze Hoplite = 10g) for genuine few-vs-many balance!
    ============================================================ */
 (function (M) {
@@ -129,7 +129,7 @@
       radius: 12.5, scale: 1.2, mass: 2.4, morale: 88,
       resists: { poison: 0.5, fire: 1.25 },
       traits: ['charge', 'mounted', 'agile'],
-      desc: 'Fastest cavalry in the realm, leaping around lines to strike mages & siege engines.',
+      desc: 'Swift woodland cavalry, leaping around lines to strike mages & siege engines.',
       visual: { body: 'cavalry', mount: 'stag', armorStyle: 'leaf', weapon: 'lance', shield: 'leaf', helm: 'antler', cape: true }
     },
     elf_treant: {
@@ -256,7 +256,7 @@
       radius: 10.5, scale: 1.24, mass: 2.2, morale: 95,
       resists: { fire: 0.05, frost: 1.35, pierce: 0.75 },
       traits: ['cleave', 'fearless', 'fear'],
-      desc: 'Heavy armored dragonborn warrior immune to flame, worth nearly 4 Bronze Hoplites.',
+      desc: 'Heavy armored dragonborn warrior near-immune to flame, worth nearly 4 Bronze Hoplites.',
       visual: { body: 'human', armorStyle: 'obsidian', weapon: 'hell_blade', shield: 'tower', helm: 'horns_big', cape: true, glow: '#ff8a24' }
     },
     drg_drake: {
@@ -287,7 +287,7 @@
       role: 'titan', cost: 420, squadSize: 1,
       hp: 1320, armor: 10, shield: 0.0, speed: 92,
       attack: 68, damageType: 'fire', cooldown: 1.82, range: 50,
-      mana: 140, manaRegen: 12,
+      mana: 0, manaRegen: 0,
       spells: ['flame_wave'],
       radius: 28, scale: 2.75, mass: 17.5, morale: 100,
       resists: { fire: 0.0, poison: 0.2, frost: 1.6, pierce: 1.35 },
@@ -482,7 +482,7 @@
       radius: 9.5, scale: 1.12, mass: 1.7, morale: 100,
       resists: { pierce: 0.78, slash: 0.8, poison: 0.4, lightning: 1.4, fire: 1.32 },
       traits: ['fearless', 'disciplined', 'armorPierce'],
-      desc: 'Power-armored shock soldier firing explosive Bolt Rounds. Worth ~3.6 Hoplites.',
+      desc: 'Power-armored shock soldier firing armor-piercing Bolt Rounds. Costs 4.6 Hoplites.',
       visual: { body: 'marine', glow: '#5ce6ff' }
     },
     mar_assault: {

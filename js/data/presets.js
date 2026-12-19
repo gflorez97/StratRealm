@@ -2,7 +2,7 @@
    StratRealm — Balanced Point-Budget Armies
    Every preset & default army allocates an EQUAL gold budget
    per side using weighted unit-composition shares so e.g.
-   340g Elder Fire Dragons face 10g Bronze Hoplites fairly!
+   420g Elder Fire Dragons face 10g Bronze Hoplites fairly!
    ============================================================ */
 (function (M) {
   'use strict';
@@ -172,7 +172,7 @@
     });
   }
 
-  /** Curated iconic matchups showcasing civilization contrast & balance! */
+  /** Curated iconic matchups showcasing realm contrast & balance! */
   const PRESETS = [
     {
       id: 'marines_vs_xenos',
@@ -239,8 +239,8 @@
     },
     {
       id: 'mythic_sci_vs_fant',
-      name: '1,200+ Crossover War',
-      desc: 'Hoplites & Ballistas collide with Mecha Corps across a huge 14,000-pt field!',
+      name: 'Mythic Crossover War',
+      desc: '1,100+ Hoplites & Ballistas collide with Mecha Corps across a huge 14,000-pt field!',
       leftFaction: 'hoplites',
       rightFaction: 'mechs',
       biome: 'steppe',

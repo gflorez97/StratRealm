@@ -22,6 +22,9 @@
       this.minimapDragging = false;
       this.lastPointer = { x: 0, y: 0 };
       this.dragDist = 0;
+      this._pinchDist = 0;
+      this._pinchMid = null;
+      this._touchActive = false;
       this.keys = {};
 
       this.config = {
@@ -33,7 +36,7 @@
         seed: 2026
       };
 
-      // Pre-bake all 48 unit miniatures for zero stutter when titans clash
+      // Pre-bake all 66 unit miniatures for zero stutter when titans clash
       M.sprites.warmAllSprites();
 
       this.ui = new M.UIController(this);
@@ -161,7 +164,7 @@
       const y = C.DEPLOY_MARGIN_Y + 90 + Math.random() * (C.WORLD_H - C.DEPLOY_MARGIN_Y * 2 - 180);
       const fid = side === 0 ? this.config.leftFaction : this.config.rightFaction;
       const sq = {
-        uid: side + '_c_' + Math.floor(Math.random() * 999999),
+        uid: side + '_c_' + Date.now() + '_' + Math.floor(Math.random() * 99999),
         side, factionId: fid, unitId, count, x, y,
         formation: def.role === 'cavalry' || def.role === 'flying' ? 'wedge' : def.role === 'ranged' ? 'loose' : 'line',
         order: def.role === 'mage' ? 'cast' : def.role === 'ranged' ? 'skirmish' : 'advance'
@@ -184,7 +187,7 @@
       const sq = this.config.squads.find(s => s.uid === uid);
       if (!sq) return;
       const def = M.data.UNITS[sq.unitId];
-      const step = def.role === 'titan' || def.role === 'monster' || def.role === 'mage' ? 1 : 4;
+      const step = def.role === 'titan' || def.role === 'mage' ? 1 : 4;
       sq.count = Math.max(1, Math.min(240, sq.count + dir * step));
       this.rebuildSetupPreview();
       this.ui.renderArmyDrawer(sq.side);
@@ -231,7 +234,17 @@
     }
 
     _bindInput() {
-      window.addEventListener('resize', () => this.renderer.resize());
+      window.addEventListener('resize', () => {
+        this.renderer.resize();
+        this.ui.syncSetupDrawerOffset();
+      });
+      window.addEventListener('orientationchange', () => {
+        setTimeout(() => {
+          this.renderer.resize();
+          this.cam.fitWorld(this.renderer.viewW, this.renderer.viewH);
+          this.ui.syncSetupDrawerOffset();
+        }, 120);
+      });
 
       const c = this.canvas;
       c.addEventListener('mousedown', (e) => {
@@ -313,6 +326,115 @@
         this.cam.zoomAt(factor, e.clientX - rect.left, e.clientY - rect.top, this.renderer.viewW, this.renderer.viewH);
       }, { passive: false });
 
+      // Full touch support (1-finger pan / drag squad / tap unit / minimap, 2-finger pinch-zoom)
+      c.addEventListener('touchstart', (e) => {
+        this.sound.unlock();
+        e.preventDefault();
+        const rect = c.getBoundingClientRect();
+        this._touchActive = true;
+        if (e.touches.length === 1) {
+          const sx = e.touches[0].clientX - rect.left;
+          const sy = e.touches[0].clientY - rect.top;
+          this.lastPointer = { x: sx, y: sy };
+          this.dragDist = 0;
+          this._pinchDist = 0;
+          this._pinchMid = null;
+
+          if (this.mode === 'battle' || this.mode === 'setup') {
+            const mr = this.renderer.getMinimapRect(this.renderer.viewW, this.renderer.viewH);
+            if (sx >= mr.x && sx <= mr.x + mr.w && sy >= mr.y && sy <= mr.y + mr.h) {
+              this.minimapDragging = true;
+              this._jumpCameraMinimap(sx, sy, mr);
+              return;
+            }
+          }
+          if (this.mode === 'setup') {
+            const w = this.cam.screenToWorld(sx, sy, this.renderer.viewW, this.renderer.viewH);
+            const hitSq = this.sim.pickSquadAt(w.x, w.y);
+            if (hitSq) {
+              this.draggingSquadUid = hitSq.uid;
+              this.selectedSquadUid = hitSq.uid;
+              this.ui.renderArmyDrawer(0);
+              this.ui.renderArmyDrawer(1);
+              return;
+            }
+          }
+          this.panning = true;
+        } else if (e.touches.length >= 2) {
+          this.panning = false;
+          this.draggingSquadUid = null;
+          this.minimapDragging = false;
+          const ax = e.touches[0].clientX - rect.left, ay = e.touches[0].clientY - rect.top;
+          const bx = e.touches[1].clientX - rect.left, by = e.touches[1].clientY - rect.top;
+          this._pinchDist = Math.hypot(bx - ax, by - ay) || 1;
+          this._pinchMid = { x: (ax + bx) * 0.5, y: (ay + by) * 0.5 };
+        }
+      }, { passive: false });
+
+      c.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        const rect = c.getBoundingClientRect();
+        if (e.touches.length >= 2) {
+          const ax = e.touches[0].clientX - rect.left, ay = e.touches[0].clientY - rect.top;
+          const bx = e.touches[1].clientX - rect.left, by = e.touches[1].clientY - rect.top;
+          const dist = Math.hypot(bx - ax, by - ay) || 1;
+          const mid = { x: (ax + bx) * 0.5, y: (ay + by) * 0.5 };
+          if (this._pinchDist > 0 && this._pinchMid) {
+            const ratio = dist / this._pinchDist;
+            this.cam.panBy(mid.x - this._pinchMid.x, mid.y - this._pinchMid.y);
+            this.cam.zoomAt(ratio, mid.x, mid.y, this.renderer.viewW, this.renderer.viewH);
+            this.ui.syncControls();
+          }
+          this._pinchDist = dist;
+          this._pinchMid = mid;
+          return;
+        }
+        if (e.touches.length === 1) {
+          const sx = e.touches[0].clientX - rect.left;
+          const sy = e.touches[0].clientY - rect.top;
+          const dx = sx - this.lastPointer.x;
+          const dy = sy - this.lastPointer.y;
+          this.dragDist += Math.hypot(dx, dy);
+          this.lastPointer = { x: sx, y: sy };
+          if (this.minimapDragging) {
+            const mr = this.renderer.getMinimapRect(this.renderer.viewW, this.renderer.viewH);
+            this._jumpCameraMinimap(sx, sy, mr);
+          } else if (this.draggingSquadUid) {
+            const w = this.cam.screenToWorld(sx, sy, this.renderer.viewW, this.renderer.viewH);
+            this.sim.moveSquadSetup(this.draggingSquadUid, w.x, w.y);
+            const cfgSq = this.config.squads.find(s => s.uid === this.draggingSquadUid);
+            const simSq = this.sim.squads.find(s => s.uid === this.draggingSquadUid);
+            if (cfgSq && simSq) { cfgSq.x = simSq.anchorX; cfgSq.y = simSq.anchorY; }
+          } else if (this.panning) {
+            this.cam.panBy(dx, dy);
+            this.ui.syncControls();
+          }
+        }
+      }, { passive: false });
+
+      const endTouch = (e) => {
+        if (this.panning && this.dragDist < 10 && this.mode === 'battle' && e.changedTouches.length > 0 && e.touches.length === 0) {
+          const rect = c.getBoundingClientRect();
+          const t = e.changedTouches[0];
+          const w = this.cam.screenToWorld(t.clientX - rect.left, t.clientY - rect.top, this.renderer.viewW, this.renderer.viewH);
+          const pickR = Math.max(28, 30 / this.cam.zoom);
+          const u = this.sim.pickUnitAt(w.x, w.y, pickR);
+          this.selectedUnitId = u ? u.id : -1;
+          if (!u) this.cam.followUnitId = -1;
+          this.ui.renderInspector();
+        }
+        if (e.touches.length === 0) {
+          this.panning = false;
+          this.minimapDragging = false;
+          this.draggingSquadUid = null;
+          this._pinchDist = 0;
+          this._pinchMid = null;
+          this._touchActive = false;
+        }
+      };
+      c.addEventListener('touchend', endTouch, { passive: false });
+      c.addEventListener('touchcancel', endTouch, { passive: false });
+
       window.addEventListener('keydown', (e) => {
         this.keys[e.code] = true;
         if (e.code === 'Space' && this.mode === 'battle') {
@@ -333,10 +455,12 @@
         } else if (e.code === 'Digit1' && this.mode === 'battle') {
           this.setSpeed(0.25);
         } else if (e.code === 'Digit2' && this.mode === 'battle') {
-          this.setSpeed(1);
+          this.setSpeed(0.5);
         } else if (e.code === 'Digit3' && this.mode === 'battle') {
-          this.setSpeed(2);
+          this.setSpeed(1);
         } else if (e.code === 'Digit4' && this.mode === 'battle') {
+          this.setSpeed(2);
+        } else if (e.code === 'Digit5' && this.mode === 'battle') {
           this.setSpeed(4);
         }
       });
