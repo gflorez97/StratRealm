@@ -1204,7 +1204,7 @@
         ? mvps.map(u => {
             const fc = M.data.FACTIONS[u.def.faction].colors.glow;
             const stars = (u.vetRank || 0) >= 2 ? '★★ ' : (u.vetRank || 0) === 1 ? '★ ' : '';
-            return '<div class="mvp-item"><span style="color:' + fc + '">' + stars + u.def.name + '</span><span>' + u.kills + ' kills · ' + M.utils.formatNum(u.dmgDealt) + ' dmg</span></div>';
+            return '<div class="mvp-item"><span style="color:' + fc + '">' + stars + u.def.name + '</span><span>' + u.kills + (u.kills === 1 ? ' kill · ' : ' kills · ') + M.utils.formatNum(u.dmgDealt) + ' dmg</span></div>';
           }).join('')
         : '<div class="muted" style="grid-column:1/-1">No heroes recorded.</div>';
     }
@@ -1360,7 +1360,7 @@
             '<div class="deck-title-group"><div>' +
               '<div class="deck-kicker">MAIN MODE · ROGUELIKE · BEST WAVE: ' + (best || '—') + '</div>' +
               '<h2 class="deck-title">🔥 GAUNTLET RUN</h2>' +
-              '<div class="deck-sub">Choose your starting realm! Survive escalating waves, keep veteran heroes, and pick 1-of-3 card rewards &amp; relics after every win.</div>' +
+              '<div class="deck-sub">Start with a small warband and grow it wave by wave! After every victory, all squads are restored at 100% max health and keep their Veteran ranks.</div>' +
             '</div></div>' +
             '<button type="button" class="btn-pixel-close" id="btn-gs-back">⌂ MENU</button>' +
           '</div>' +
@@ -1421,13 +1421,13 @@
             '</article>'
           );
         }
-        const tierKey = rw.kind === 'relic' ? rw.relic.tier : 'common';
-        const icon = rw.kind === 'relic' ? rw.relic.icon : '✚';
+        const tierKey = rw.kind === 'relic' ? rw.relic.tier : (rw.tier || 'uncommon');
+        const icon = rw.kind === 'relic' ? rw.relic.icon : '▲';
         return (
           '<article class="tcg-card tier-' + tierKey + '" data-rew-idx="' + idx + '">' +
             '<div class="tcg-head">' +
               '<span class="tcg-name">' + rw.title + '</span>' +
-              '<span class="cost-gem tcg-cost">' + (rw.kind === 'relic' ? 'RELIC' : 'RALLY') + '</span>' +
+              '<span class="cost-gem tcg-cost">' + (rw.kind === 'relic' ? 'RELIC' : 'DRILL') + '</span>' +
             '</div>' +
             '<div class="tcg-art-box reward-icon-stage">' +
               '<div class="reward-big-icon">' + icon + '</div>' +
@@ -1446,7 +1446,7 @@
             '<div class="deck-title-group"><div>' +
               '<div class="deck-kicker">' + (g.pendingMilestone ? '👑 GRAND CHAMPION! MILESTONE CLEARED!' : 'WAVE ' + g.wave + ' CLEARED!') + '</div>' +
               '<h2 class="deck-title">' + (g.pendingMilestone ? 'CLAIM VICTORY OR GO ENDLESS' : 'CHOOSE 1 REWARD CARD') + '</h2>' +
-              '<div class="deck-sub">Army: ' + totals.units + ' units (' + totals.squads + ' squads) · ' + g.relics.length + ' Relics · Total Slain: ' + M.utils.formatNum(g.totalSlain) + '</div>' +
+              '<div class="deck-sub">Army Restored (100% HP): ' + totals.units + ' units (' + totals.squads + ' squads) · ' + g.relics.length + ' Relics · Total Slain: ' + M.utils.formatNum(g.totalSlain) + '</div>' +
             '</div></div>' +
             '<button type="button" class="btn-pixel-close" id="btn-gr-menu">⌂ EXIT</button>' +
           '</div>' +

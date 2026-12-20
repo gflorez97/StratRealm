@@ -224,6 +224,16 @@
         hitFlash: 0,
         targetId: -1,
         retargetTimer: 0.1 + this.rng() * 0.65,
+        avoidDir: this.rng() < 0.5 ? 1 : -1,
+        stuckCheckTimer: 0.55 + this.rng() * 0.35,
+        lastCheckX: x,
+        lastCheckY: y,
+        detourTimer: 0,
+        detourAngle: 0,
+        meleeLoad: 0,
+        incomingDmg: 0,
+        inRangeLocked: false,
+        lastDesiredSpeed: 0,
         // statuses
         slowTimer: 0,
         burnTimer: 0,
@@ -331,11 +341,33 @@
         }
       }
 
-      // 3. Map live units by id reusing pooled Map
+      // 3. Map live units by id reusing pooled Map & reset tactical awareness counters
       const idMap = this._idMap;
       idMap.clear();
+      const aliveCountBySide = [0, 0];
       for (let i = 0; i < n; i++) {
-        if (units[i].alive) idMap.set(units[i].id, units[i]);
+        const u = units[i];
+        if (u.alive) {
+          u.meleeLoad = 0;
+          u.incomingDmg = 0;
+          idMap.set(u.id, u);
+          aliveCountBySide[u.side]++;
+        }
+      }
+      // Track active melee dogpile load so soldiers spread across targets instead of orbiting 1 enemy
+      for (let i = 0; i < n; i++) {
+        const u = units[i];
+        if (!u.alive || u.routing || u.def.range > 80 || u.targetId < 0) continue;
+        const t = idMap.get(u.targetId);
+        if (t && t.alive && t.side !== u.side) t.meleeLoad++;
+      }
+      // Track incoming ranged damage in flight so archers avoid massive overkill volleys
+      for (let i = 0; i < this.projectiles.length; i++) {
+        const p = this.projectiles[i];
+        if (p.targetId > 0) {
+          const t = idMap.get(p.targetId);
+          if (t && t.alive) t.incomingDmg += p.damage;
+        }
       }
 
       // 4. Reset hotspot heat accumulator periodically
@@ -363,6 +395,7 @@
         if (u.attackTimer > 0) u.attackTimer -= dt;
         if (u.spellTimer > 0) u.spellTimer -= dt;
         if (u.retargetTimer > 0) u.retargetTimer -= dt;
+        if (u.detourTimer > 0) u.detourTimer -= dt;
 
         // Mana regeneration
         if (u.maxMana > 0) {
@@ -502,12 +535,22 @@
           });
         }
 
-        // Acquire / refresh target
+        // Acquire / refresh target using tactical friend-and-foe awareness
+        const sqNow = sqMap.get(u.squadUid);
+        const enemyAlive = aliveCountBySide[1 - u.side];
         let target = idMap.get(u.targetId);
         if (!target || !target.alive || target.routing || u.retargetTimer <= 0) {
-          target = this._findBestTarget(u, sqMap.get(u.squadUid));
+          const prevTarget = (target && target.alive && !target.routing) ? target : null;
+          target = this._findBestTarget(u, sqNow, prevTarget, enemyAlive);
+          if (prevTarget && prevTarget !== target && prevTarget.meleeLoad > 0 && def.range <= 80) {
+            prevTarget.meleeLoad--;
+          }
+          if (target && target !== prevTarget && def.range <= 80) {
+            target.meleeLoad++;
+          }
+          if (target !== prevTarget) u.inRangeLocked = false;
           u.targetId = target ? target.id : -1;
-          u.retargetTimer = 0.28 + this.rng() * 0.25;
+          u.retargetTimer = (def.range > 80 ? 0.55 : 0.48) + this.rng() * 0.42;
         }
 
         // Try casting a signature spell!
@@ -518,7 +561,7 @@
             u.mana -= cast.spell.cost;
             u.spellTimer = cast.spell.cooldown * (0.9 + this.rng() * 0.25);
             this.stats.sides[u.side].spellsCast++;
-            u.facing = cast.tx >= u.x ? 1 : -1;
+            if (Math.abs(cast.tx - u.x) > 6) u.facing = cast.tx >= u.x ? 1 : -1;
             continue;
           }
         }
@@ -534,42 +577,90 @@
           const dx = target.x - u.x;
           const dy = target.y - u.y;
           const d = Math.hypot(dx, dy) || 0.001;
-          const effectiveRange = def.range + target.def.radius + (def.range <= 60 ? def.radius * 0.45 : 0);
+          const baseRange = def.range + target.def.radius + (def.range <= 60 ? def.radius * 0.45 : 0);
+          // Range hysteresis stops units from stuttering on the edge of weapon reach
+          const effectiveRange = u.inRangeLocked ? baseRange + 16 : baseRange;
           const isRanged = def.range > 80;
-          const sq = sqMap.get(u.squadUid);
+          const sq = sqNow;
+
+          // Stuck detector: catches orbiting/jamming against oasis, rocks, bridge corners or unit walls
+          u.stuckCheckTimer -= dt;
+          if (u.stuckCheckTimer <= 0) {
+            const moved = Math.hypot(u.x - u.lastCheckX, u.y - u.lastCheckY);
+            if (u.lastDesiredSpeed > 22 && moved < 10 && !u.inRangeLocked && u.rootTimer <= 0 && !u.casting) {
+              u.avoidDir = -u.avoidDir;
+              u.detourTimer = 0.65;
+              u.detourAngle = Math.atan2(dy, dx) + u.avoidDir * 1.15;
+              if (u.retargetTimer > 0.1) u.retargetTimer = 0;
+            }
+            u.lastCheckX = u.x;
+            u.lastCheckY = u.y;
+            u.stuckCheckTimer = 0.58 + this.rng() * 0.24;
+          }
 
           if (d <= effectiveRange) {
             inRange = true;
-            u.facing = dx >= 0 ? 1 : -1;
+            u.inRangeLocked = true;
+            if (Math.abs(dx) > 6) u.facing = dx >= 0 ? 1 : -1;
             u.angle = Math.atan2(dy, dx);
             hotX += u.x; hotY += u.y; hotWeight += (def.role === 'titan' ? 6 : 1);
 
-            if (isRanged && d < 105 && def.role === 'ranged' && sq && sq.order === 'skirmish') {
-              // Gentle kiting step back
-              desiredX -= (dx / d) * maxSpd * 0.65;
-              desiredY -= (dy / d) * maxSpd * 0.65;
+            if (isRanged && d < 115 && def.role === 'ranged' && sq && sq.order === 'skirmish') {
+              // Wall-safe kiting: step back when clear, otherwise strafe around banks/edges!
+              const bx = -dx / d;
+              const by = -dy / d;
+              const testX = u.x + bx * 32;
+              const testY = u.y + by * 32;
+              const backBlocked = testX < 46 || testX > C.WORLD_W - 46 || testY < 46 || testY > C.WORLD_H - 46 ||
+                (!u.flying && terrain && terrain.isBlocked(testX, testY));
+              if (!backBlocked) {
+                desiredX = bx * maxSpd * 0.62;
+                desiredY = by * maxSpd * 0.62;
+              } else {
+                // Strafe sideways along safe ground instead of pinning into water/wall
+                const sx = -by * u.avoidDir;
+                const sy = bx * u.avoidDir;
+                const stX = clamp(u.x + sx * 28, 32, C.WORLD_W - 32);
+                const stY = clamp(u.y + sy * 28, 32, C.WORLD_H - 32);
+                if (u.flying || !terrain || !terrain.isBlocked(stX, stY)) {
+                  desiredX = sx * maxSpd * 0.55;
+                  desiredY = sy * maxSpd * 0.55;
+                } else {
+                  u.avoidDir = -u.avoidDir;
+                }
+              }
             }
           } else {
-            // Flanking waypoint logic
+            u.inRangeLocked = false;
+            // Tactical squad waypoint logic (flank, hold, guard, cast)
             let goalX = target.x;
             let goalY = target.y;
-            if (sq && (sq.order === 'flankN' || sq.order === 'flankS') && sq.flankPhase === 0) {
-              const fy = sq.order === 'flankN' ? 140 : C.WORLD_H - 140;
-              const fx = C.WORLD_W * 0.5;
-              if (Math.hypot(u.x - fx, u.y - fy) < 220 || Math.abs(u.x - target.x) < 260) {
+            const hasActiveRiver = !u.flying && terrain && terrain.biome && terrain.biome.hasRiver && terrain.biome.riverType !== 'ice' && terrain.getRiverXAt && terrain.fords && terrain.fords.length > 0;
+            if (u.detourTimer > 0) {
+              // Brief committed perpendicular step to escape a tight deadlock/corner
+              goalX = clamp(u.x + Math.cos(u.detourAngle) * 140, 40, C.WORLD_W - 40);
+              goalY = clamp(u.y + Math.sin(u.detourAngle) * 140, 40, C.WORLD_H - 40);
+            } else if (sq && (sq.order === 'flankN' || sq.order === 'flankS') && sq.flankPhase === 0 && enemyAlive > 6) {
+              const isNorth = sq.order === 'flankN';
+              // On river maps, align ground flankers to the north/south BRIDGE instead of impassable water!
+              const bridge = hasActiveRiver ? (isNorth ? terrain.fords[0] : terrain.fords[terrain.fords.length - 1]) : null;
+              const fx = bridge ? bridge.x : C.WORLD_W * 0.5;
+              const fy = bridge ? bridge.y : (isNorth ? 145 : C.WORLD_H - 145);
+              if (Math.hypot(u.x - fx, u.y - fy) < 175 || Math.abs(u.x - target.x) < 250 || d < 240) {
                 sq.flankPhase = 1;
               } else {
                 goalX = fx;
                 goalY = fy;
               }
-            } else if (sq && sq.order === 'hold' && d > 210) {
-              // Hold near anchor until enemy closes in
+            } else if (sq && sq.order === 'hold' && d > 235 && enemyAlive > 6) {
+              // Hold disciplined rank near squad anchor until enemy closes in
               goalX = sq.anchorX;
               goalY = sq.anchorY;
-            } else if (sq && sq.order === 'guard' && d > 190) {
+            } else if (sq && sq.order === 'guard' && d > 210 && enemyAlive > 6) {
               // Protect closest friendly mage or ranged unit from flankers
               let vip = null, bestVipD = Infinity;
-              for (let j = 0; j < n; j += Math.max(1, (n / 120) | 0)) {
+              const vStep = Math.max(1, (n / 120) | 0);
+              for (let j = (u.id % vStep); j < n; j += vStep) {
                 const ally = units[j];
                 if (!ally.alive || ally.side !== u.side || ally.id === u.id) continue;
                 if (ally.def.role !== 'mage' && ally.def.role !== 'ranged') continue;
@@ -577,47 +668,80 @@
                 if (ds < bestVipD) { bestVipD = ds; vip = ally; }
               }
               if (vip) {
-                goalX = vip.x + (u.side === 0 ? 48 : -48);
-                goalY = vip.y;
+                const gx = vip.x + (u.side === 0 ? 52 : -52);
+                const gy = vip.y + ((u.slotIdx % 3) - 1) * 20;
+                if (Math.hypot(u.x - gx, u.y - gy) > 24) {
+                  goalX = gx;
+                  goalY = gy;
+                } else {
+                  goalX = u.x;
+                  goalY = u.y;
+                }
               } else {
                 goalX = sq.anchorX;
                 goalY = sq.anchorY;
               }
-            } else if (sq && sq.order === 'cast' && d > 360) {
-              goalX = u.x + (target.x - u.x) * 0.3;
-              goalY = u.y;
+            } else if (sq && sq.order === 'cast' && d > 370) {
+              // Casters advance moderately toward the front without running past melee guards
+              goalX = u.x + (target.x - u.x) * 0.45;
+              goalY = u.y + (target.y - u.y) * 0.25;
             }
 
             const gdx0 = goalX - u.x;
-            // Smart bridge funneling: non-flying units crossing water/lava/plasma head to nearest bridge!
-            if (!u.flying && terrain && terrain.biome && terrain.biome.hasRiver && terrain.biome.riverType !== 'ice' && terrain.getRiverXAt) {
+            // Clean bridge crossing state machine (no corner bounce!)
+            if (hasActiveRiver) {
               const rXHere = terrain.getRiverXAt(u.y);
               const rXGoal = terrain.getRiverXAt(goalY);
-              if (rXHere !== null && rXGoal !== null && (u.x - rXHere) * (goalX - rXGoal) < 0) {
-                const ford = terrain.getNearestFord(u.x, u.y);
-                if (ford && Math.abs(u.y - ford.y) > ford.halfH - 28) {
-                  // Approach bridge entrance cleanly from our own bank
-                  const approachOff = (u.x < ford.x ? -1 : 1) * Math.min(ford.halfW + 24, Math.abs(u.x - ford.x));
-                  goalX = ford.x + (Math.abs(u.y - ford.y) > ford.halfH + 34 ? approachOff * 0.6 : 0);
+              const crossing = rXHere !== null && rXGoal !== null &&
+                Math.abs(u.x - rXHere) > 10 &&
+                (u.x - rXHere) * (goalX - rXGoal) < 0;
+              const ford = terrain.getNearestFord(u.x, u.y);
+              if (ford) {
+                const safeHalfH = ford.halfH - 28;
+                const onBridgeSpanX = Math.abs(u.x - ford.x) < ford.halfW + 30;
+                if (crossing) {
+                  if (onBridgeSpanX && Math.abs(u.y - ford.y) <= safeHalfH) {
+                    // Already aligned on the bridge mouth: march straight across!
+                    goalX = ford.x + (goalX > ford.x ? ford.halfW + 56 : -(ford.halfW + 56));
+                    goalY = clamp(goalY, ford.y - safeHalfH, ford.y + safeHalfH);
+                  } else if (Math.abs(u.y - ford.y) > safeHalfH) {
+                    // Stage cleanly in front of the bridge entrance on our own bank
+                    const bankSign = u.x < ford.x ? -1 : 1;
+                    goalX = ford.x + bankSign * (ford.halfW + 24);
+                    goalY = ford.y;
+                  } else {
+                    // Enter the bridge center line
+                    goalX = ford.x + (goalX > ford.x ? ford.halfW + 46 : -(ford.halfW + 46));
+                    goalY = ford.y;
+                  }
+                } else if (onBridgeSpanX && Math.abs(u.y - ford.y) > safeHalfH && Math.abs(u.y - ford.y) < ford.halfH + 10) {
+                  // Keep units nudged onto the bridge deck rather than scraping the lip
                   goalY = ford.y;
                 }
               }
             }
+
+            // Obstacle-feeler steering (smoothly routes around desert oasis, pillars, rocks & banks!)
             const gdx = goalX - u.x;
             const gdy = goalY - u.y;
             const gd = Math.hypot(gdx, gdy) || 0.001;
-            if (gd > 8) {
-              desiredX = (gdx / gd) * maxSpd;
-              desiredY = (gdy / gd) * maxSpd;
-              u.facing = gdx >= 0 ? 1 : -1;
-              u.angle = Math.atan2(gdy, gdx);
+            if (gd > 10) {
+              let steerA = Math.atan2(gdy, gdx);
+              if (!u.flying && terrain && !inHazardNow) {
+                steerA = this._steerAroundTerrain(u, steerA, Math.min(48, gd));
+              }
+              desiredX = Math.cos(steerA) * maxSpd;
+              desiredY = Math.sin(steerA) * maxSpd;
+              if (Math.abs(desiredX) > 8) u.facing = desiredX >= 0 ? 1 : -1;
+              u.angle = steerA;
             } else if (Math.abs(gdx0) > 8) {
               u.facing = gdx0 >= 0 ? 1 : -1;
             }
           }
         }
+        u.lastDesiredSpeed = Math.hypot(desiredX, desiredY);
 
-        // Fast local separation using spatial grid (skip for flying over ground!)
+        // Fast local separation using spatial grid (calmer when holding rank in range!)
         let sepX = 0;
         let sepY = 0;
         const myR = def.radius;
@@ -632,12 +756,16 @@
           const ds = ox * ox + oy * oy;
           if (ds > 0.01 && ds < minD * minD) {
             const d = Math.sqrt(ds);
-            const push = ((minD - d) / minD) * (o.def.mass / (def.mass + o.def.mass)) * 2.2;
-            sepX += (ox / d) * push * 48;
-            sepY += (oy / d) * push * 48;
+            const push = ((minD - d) / minD) * (o.def.mass / (def.mass + o.def.mass)) * 2.0;
+            sepX += (ox / d) * push * 44;
+            sepY += (oy / d) * push * 44;
             neighbors++;
           }
         });
+        if (inRange && u.lastDesiredSpeed < 5) {
+          sepX *= 0.34;
+          sepY *= 0.34;
+        }
 
         // Apply motion unless rooted (non-flying units slide around water/lava/pillars!)
         if (u.rootTimer > 0) {
@@ -714,29 +842,134 @@
       }
     }
 
-    _findBestTarget(u, sq) {
-      const units = this.units;
-      const isFlyer = u.flying;
-      const isCav = u.def.role === 'cavalry' || u.def.role === 'chariot';
-      const huntBackline = (isFlyer || isCav) && sq && (sq.order === 'charge' || sq.order === 'flankN' || sq.order === 'flankS');
+    _steerAroundTerrain(u, baseAngle, lookDist) {
+      const terrain = this.terrain;
+      const C = M.const;
+      const checkClear = (ang, dist) => {
+        const px = clamp(u.x + Math.cos(ang) * dist, 24, C.WORLD_W - 24);
+        const py = clamp(u.y + Math.sin(ang) * dist, 28, C.WORLD_H - 28);
+        return !terrain.isBlocked(px, py);
+      };
+      const near = Math.min(26, lookDist);
+      if (checkClear(baseAngle, near) && checkClear(baseAngle, lookDist)) return baseAngle;
 
-      // Fast spatial local search first for non-backline hunters
+      const s = u.avoidDir || 1;
+      const offsets = [0.55 * s, -0.55 * s, 1.05 * s, -1.05 * s, 1.57 * s, -1.57 * s, 2.2 * s, -2.2 * s];
+      for (let k = 0; k < offsets.length; k++) {
+        const a = baseAngle + offsets[k];
+        if (checkClear(a, near) && checkClear(a, Math.min(40, lookDist))) {
+          return a;
+        }
+      }
+      return baseAngle + 1.57 * s;
+    }
+
+    _scoreTarget(u, foe, prevTarget, isRanged, isAP, isAntiLarge, huntBackline, peelMap, forwardSign) {
+      const dRaw = Math.hypot(u.x - foe.x, u.y - foe.y);
+      let score = dRaw + 10;
+      const foeTraits = foe.def.traits || [];
+      const foeRole = foe.def.role;
+      const foeArmor = (foe.armorVal !== undefined ? foe.armorVal : (foe.def.armor || 0)) + (foe.armorTimer > 0 ? 10 : 0);
+
+      // 1. Target stickiness prevents 180° spinning between tied enemies
+      if (prevTarget && foe.id === prevTarget.id) score *= 0.76;
+
+      // 2. Role & Counter intelligence
+      if (isRanged) {
+        if (isAntiLarge && (foeRole === 'titan' || foe.flying || foeRole === 'cavalry' || foeRole === 'chariot' || foeTraits.indexOf('large') !== -1)) {
+          score *= 0.38; // Ballistas & anti-large shooters hunt Titans, Dragons & Cavalry
+        }
+        if (isAP) {
+          // Rifles, plasma & culverins punish heavy armor & titans!
+          if (foeArmor >= 18 || foeRole === 'titan') score *= 0.60;
+        } else {
+          // Classic archers prioritize soft high-value casters/ranged over shielded front-line tanks!
+          if (foeRole === 'mage') score *= 0.46;
+          else if (foeRole === 'ranged') score *= 0.66;
+          else if (foeArmor < 12 && (foe.def.shield || 0) < 0.2) score *= 0.76;
+          if ((foe.def.shield || 0) >= 0.35 || foeArmor >= 24) score *= 1.55;
+        }
+        // Finish wounded foes, but avoid wasting volleys on targets already doomed by arrows in flight!
+        if (foe.incomingDmg >= foe.hp * 1.15) score *= 2.85;
+        else if (foe.hp < foe.maxHp * 0.55) score *= 0.78;
+
+        // Threat awareness: if an enemy rushes close to us, react immediately!
+        if (dRaw < 180 && foeRole !== 'ranged' && foeRole !== 'mage') score *= 0.62;
+      } else if (huntBackline) {
+        // Cavalry, chariots & flyers sweep around frontlines onto exposed mages/archers
+        if (foeRole === 'mage') score *= 0.30;
+        else if (foeRole === 'ranged') score *= 0.36;
+        // Avoid suiciding into braced anti-large spear walls when softer prey exists!
+        const foeBraced = foeTraits.indexOf('antiLarge') !== -1 && foeTraits.indexOf('brace') !== -1 && Math.hypot(foe.vx, foe.vy) < (foe.spdVal || foe.def.speed) * 0.45;
+        if (foeBraced) score *= 1.95;
+      } else {
+        // Ground melee / infantry intelligence
+        if (isAntiLarge && (foeRole === 'cavalry' || foeRole === 'chariot' || foeRole === 'titan' || foe.flying || foeTraits.indexOf('large') !== -1)) {
+          score *= 0.40;
+        }
+        if (isAP && foeArmor >= 18) score *= 0.68;
+        // Avoid 15 soldiers orbiting 1 lone enemy — outer soldiers smoothly peel onto free enemies!
+        const cap = foeRole === 'titan' ? 6 : (foeRole === 'cavalry' || foeRole === 'chariot' ? 3 : 2);
+        if (foe.meleeLoad > cap) {
+          score *= 1 + Math.min(2.6, (foe.meleeLoad - cap) * 0.42);
+        }
+        // Subtle front-line awareness: prefer foes ahead rather than chasing stray scouts backward
+        const dx = (foe.x - u.x) * forwardSign;
+        if (dx < -40 && score > 140) score *= 1.25;
+      }
+
+      // 3. Friend-awareness: protect nearby threatened friendly mages/archers!
+      if (peelMap && peelMap.has(foe.id)) {
+        score *= 0.50;
+      }
+      return score;
+    }
+
+    _findBestTarget(u, sq, prevTarget, enemyAlive) {
+      const units = this.units;
+      const def = u.def;
+      const traits = def.traits || [];
+      const isRanged = def.range > 80;
+      const isAP = traits.indexOf('armorPierce') !== -1;
+      const isAntiLarge = traits.indexOf('antiLarge') !== -1;
+      const isFlyer = u.flying;
+      const isCav = def.role === 'cavalry' || def.role === 'chariot';
+      const huntBackline = (isFlyer || isCav) && sq && (sq.order === 'charge' || sq.order === 'flankN' || sq.order === 'flankS');
+      const forwardSign = u.side === 0 ? 1 : -1;
+
+      // Identify immediate threats attacking nearby friendly casters/archers (friend awareness, bounded for 2,000+ scale!)
+      let peelSet = null;
+      if (!huntBackline && !isRanged && (enemyAlive === undefined || enemyAlive > 2)) {
+        let allySamples = 0;
+        this.grid.queryRadius(u.x, u.y, 190, (idx) => {
+          if (allySamples >= 6 || (peelSet && peelSet.size >= 4)) return;
+          const ally = units[idx];
+          if (!ally.alive || ally.side !== u.side || ally.id === u.id) return;
+          if (ally.def.role !== 'mage' && ally.def.role !== 'ranged') return;
+          allySamples++;
+          this.grid.queryRadius(ally.x, ally.y, 95, (eIdx) => {
+            if (peelSet && peelSet.size >= 4) return;
+            const foe = units[eIdx];
+            if (!foe.alive || foe.side === u.side || foe.routing) return;
+            if (!peelSet) peelSet = new Set();
+            peelSet.add(foe.id);
+          });
+        });
+      }
+
       let best = null;
       let bestScore = Infinity;
 
-      const checkRadius = u.def.range > 80 ? u.def.range + 160 : 190;
-      const isAntiAir = u.def.range > 100 && (u.def.traits && (u.def.traits.indexOf('antiLarge') !== -1 || u.def.traits.indexOf('armorPierce') !== -1));
+      // Wide local tactical search (so archers see mages/ranged/soft targets across their full firing arc!)
+      const checkRadius = isRanged ? def.range + 220 : 280;
       if (!huntBackline) {
         this.grid.queryRadius(u.x, u.y, checkRadius, (idx) => {
           const foe = units[idx];
           if (!foe.alive || foe.side === u.side || foe.routing) return;
-          // Flying ranged units hovering far out stay hard to catch for ground melee,
-          // BUT swooping dragons, wyverns, valkyries & seraphs engaging in melee CAN ALWAYS be stabbed back!
-          if (foe.flying && foe.def.range > 90 && u.def.range <= 60 && !u.flying) return;
-          let ds = distSq(u.x, u.y, foe.x, foe.y);
-          if (isAntiAir && (foe.def.role === 'titan' || foe.flying)) ds *= 0.35;
-          if (ds < bestScore) {
-            bestScore = ds;
+          if (foe.flying && foe.def.range > 90 && def.range <= 60 && !u.flying) return;
+          const sc = this._scoreTarget(u, foe, prevTarget, isRanged, isAP, isAntiLarge, false, peelSet, forwardSign);
+          if (sc < bestScore) {
+            bestScore = sc;
             best = foe;
           }
         });
@@ -748,19 +981,14 @@
       for (let i = (u.id % step); i < units.length; i += step) {
         const foe = units[i];
         if (!foe.alive || foe.side === u.side || foe.routing) continue;
-        if (foe.flying && foe.def.range > 90 && u.def.range <= 60 && !u.flying) continue;
-        let ds = distSq(u.x, u.y, foe.x, foe.y);
-        if (huntBackline && (foe.def.role === 'mage' || foe.def.role === 'ranged')) {
-          ds *= 0.28; // prioritize enemy artillery & mages
-        } else if (isAntiAir && (foe.def.role === 'titan' || foe.flying)) {
-          ds *= 0.35; // Ballistas & archers prioritize big sky threats!
-        }
-        if (ds < bestScore) {
-          bestScore = ds;
+        if (foe.flying && foe.def.range > 90 && def.range <= 60 && !u.flying) continue;
+        const sc = this._scoreTarget(u, foe, prevTarget, isRanged, isAP, isAntiLarge, huntBackline, peelSet, forwardSign);
+        if (sc < bestScore) {
+          bestScore = sc;
           best = foe;
         }
       }
-      // Fallback: even chase routing enemies or flyers if nothing else remains
+      // Fallback: finish routing enemies or unreachable flyers if nothing else remains
       if (!best) {
         for (let i = 0; i < units.length; i++) {
           const foe = units[i];
@@ -910,6 +1138,7 @@
         arcH,
         type: def.projType || 'arrow_green',
         side: attacker.side,
+        targetId: target.id,
         attackerId: attacker.id,
         attackerDef: def,
         attackerRef: attacker,
@@ -948,19 +1177,35 @@
       const avail = u.def.spells.map(id => SPELLS[id]).filter(s => s && u.mana >= s.cost);
       if (avail.length === 0) return null;
 
-      // Prioritize heal/buff if wounded allies nearby
+      // 1. Prioritize heal around the most wounded friendly cluster (even 1 critical hero/titan or 2 wounded allies!)
       for (const s of avail) {
         if (s.type === 'heal') {
-          let wounded = 0;
-          this.grid.queryRadius(u.x, u.y, 400, (idx) => {
+          let bestWounded = 0, bestX = u.x, bestY = u.y, foundCrit = false, hSamples = 0;
+          const r = s.radius || 160;
+          this.grid.queryRadius(u.x, u.y, Math.max(360, s.range || 360), (idx) => {
+            if (hSamples >= 8 || foundCrit) return;
             const a = this.units[idx];
-            if (a.alive && a.side === u.side && a.hp < a.maxHp * 0.72) wounded++;
+            if (!a.alive || a.side !== u.side || a.hp >= a.maxHp * 0.78) return;
+            hSamples++;
+            const isCrit = a.hp < a.maxHp * 0.45 && (a.def.role === 'titan' || a.def.cost >= 60);
+            let cnt = 0, sx = 0, sy = 0;
+            this.grid.queryRadius(a.x, a.y, r, (jIdx) => {
+              const b = this.units[jIdx];
+              if (b.alive && b.side === u.side && b.hp < b.maxHp * 0.80) { cnt++; sx += b.x; sy += b.y; }
+            });
+            if (isCrit && !foundCrit) {
+              foundCrit = true; bestWounded = cnt; bestX = sx / Math.max(1, cnt); bestY = sy / Math.max(1, cnt);
+            } else if (!foundCrit && cnt > bestWounded) {
+              bestWounded = cnt; bestX = sx / Math.max(1, cnt); bestY = sy / Math.max(1, cnt);
+            }
           });
-          if (wounded >= 3) return { spell: s, timer: s.castTime, tx: u.x, ty: u.y };
+          if (foundCrit || bestWounded >= 2) {
+            return { spell: s, timer: s.castTime, tx: bestX, ty: bestY };
+          }
         }
       }
 
-      // Pick random offensive/utility spell within range
+      // 2. Pick offensive/utility spell within range
       const offensive = avail.filter(s => s.type !== 'heal');
       const pool = offensive.length > 0 ? offensive : avail;
       const spell = pool[Math.floor(this.rng() * pool.length)];
@@ -971,11 +1216,43 @@
       let tx = target.x;
       let ty = target.y;
       if (spell.type === 'buff' || spell.type === 'heal') {
-        tx = clamp(u.x + (u.side === 0 ? 110 : -110), 60, M.const.WORLD_W - 60);
-        ty = clamp(u.y, 60, M.const.WORLD_H - 60);
+        // Center buff on densest friendly frontline cluster in range
+        let bestC = 0, bx = u.x, by = u.y;
+        const br = spell.radius || 150;
+        this.grid.queryRadius(u.x, u.y, 260, (idx) => {
+          const a = this.units[idx];
+          if (!a.alive || a.side !== u.side) return;
+          let cnt = 0, sx = 0, sy = 0;
+          this.grid.queryRadius(a.x, a.y, br, (jIdx) => {
+            const b = this.units[jIdx];
+            if (b.alive && b.side === u.side) { cnt++; sx += b.x; sy += b.y; }
+          });
+          if (cnt > bestC) { bestC = cnt; bx = sx / Math.max(1, cnt); by = sy / Math.max(1, cnt); }
+        });
+        tx = clamp(bx, 60, M.const.WORLD_W - 60);
+        ty = clamp(by, 60, M.const.WORLD_H - 60);
       } else if (spell.type === 'summon') {
         tx = u.x + (target.x - u.x) * 0.45;
         ty = u.y + (target.y - u.y) * 0.45;
+      } else if (spell.type === 'aoe' || spell.type === 'meteor' || spell.type === 'storm' || spell.type === 'gravity') {
+        // Aim AoE spells at the densest enemy cluster within range!
+        let bestC = 0, bx = target.x, by = target.y;
+        const ar = Math.max(70, spell.radius || 100);
+        let samples = 0;
+        this.grid.queryRadius(target.x, target.y, 190, (idx) => {
+          if (samples++ > 6) return;
+          const e = this.units[idx];
+          if (!e.alive || e.side === u.side || e.routing) return;
+          if (Math.hypot(e.x - u.x, e.y - u.y) > spell.range) return;
+          let cnt = 0, sx = 0, sy = 0;
+          this.grid.queryRadius(e.x, e.y, ar, (jIdx) => {
+            const f = this.units[jIdx];
+            if (f.alive && f.side !== u.side && !f.routing) { cnt++; sx += f.x; sy += f.y; }
+          });
+          if (cnt > bestC) { bestC = cnt; bx = sx / Math.max(1, cnt); by = sy / Math.max(1, cnt); }
+        });
+        tx = bx;
+        ty = by;
       }
 
       return { spell, timer: spell.castTime, tx, ty, targetId: target.id };

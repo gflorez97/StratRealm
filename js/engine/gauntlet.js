@@ -52,7 +52,7 @@
       apply(stats) { stats.speedMult *= 1.18; }
     },
     {
-      id: 'rel_crown', name: 'Banner of Kings', tier: 'mythic', icon: '♛',
+      id: 'rel_crown', name: 'Banner of Kings', tier: 'legendary', icon: '♛',
       desc: 'Legendary heirloom: +12% HP, +12% ATK, and unbreakable morale.',
       stat: 'ALL +12%',
       apply(stats) { stats.hpMult *= 1.12; stats.atkMult *= 1.12; stats.fearless = true; }
@@ -88,11 +88,68 @@
     };
   }
 
-  const WAVE_BUDGETS = [0, 2200, 2900, 3800, 4800, 6000, 7400, 9000, 10800];
+  // Compact roguelike wave ramp: starts as a tiny skirmish warband (~6-16 units) and builds into a grand host!
+  const WAVE_BUDGETS = [0, 155, 265, 440, 700, 1020, 1450, 2000, 2700];
 
   function getWaveBudget(wave) {
     if (wave < WAVE_BUDGETS.length) return WAVE_BUDGETS[wave];
-    return Math.round(WAVE_BUDGETS[WAVE_BUDGETS.length - 1] * Math.pow(1.18, wave - (WAVE_BUDGETS.length - 1)));
+    return Math.round(WAVE_BUDGETS[WAVE_BUDGETS.length - 1] * Math.pow(1.24, wave - (WAVE_BUDGETS.length - 1)));
+  }
+
+  /** Build a tight 3-squad starter warband (~210-260 pts, ~7-16 units) for any of the 15 realms! */
+  function buildStarterWarband(factionId, side) {
+    const D = M.data;
+    const C = M.const;
+    const fac = D.FACTIONS[factionId] || D.FACTIONS.hoplites;
+    const units = fac.unitIds.map(id => D.UNITS[id]).filter(Boolean);
+    const nonTitan = units.filter(u => u.role !== 'titan' && u.role !== 'mage').sort((a, b) => a.cost - b.cost);
+
+    // Pick 3 iconic starter roles: frontline core, ranged/support, and 1 small elite/cavalry squad
+    const front = nonTitan.find(u => u.role === 'pike' || u.role === 'infantry') || nonTitan[0] || units[0];
+    const ranged = nonTitan.find(u => u.id !== front.id && (u.role === 'ranged' || u.range > 80)) ||
+                   nonTitan.find(u => u.id !== front.id) || front;
+    const elite = nonTitan.find(u => u.id !== front.id && u.id !== ranged.id && u.cost >= ranged.cost) ||
+                  nonTitan.find(u => u.id !== front.id && u.id !== ranged.id) || ranged;
+
+    const specs = [
+      { def: front, share: 0.42, min: 2, max: 14, fx: 0.80, fy: 0.50, form: 'line', ord: 'advance' },
+      { def: ranged, share: 0.30, min: 1, max: 8, fx: 0.46, fy: 0.38, form: 'loose', ord: ranged.range > 80 ? 'skirmish' : 'advance' },
+      { def: elite, share: 0.28, min: 1, max: 4, fx: 0.64, fy: 0.66, form: (elite.role === 'cavalry' || elite.role === 'flying') ? 'wedge' : 'line', ord: 'charge' }
+    ];
+
+    const baseBudget = 240;
+    const zoneMinY = C.DEPLOY_MARGIN_Y + 80;
+    const zoneMaxY = C.WORLD_H - C.DEPLOY_MARGIN_Y - 80;
+    const squads = [];
+    const mergedById = {};
+
+    specs.forEach((sp, idx) => {
+      const def = sp.def;
+      if (!def) return;
+      const cnt = Math.max(sp.min, Math.min(sp.max, Math.round((baseBudget * sp.share) / def.cost)));
+      if (mergedById[def.id]) {
+        mergedById[def.id].count += cnt;
+        mergedById[def.id].maxCount += cnt;
+        return;
+      }
+      const xLeft = C.DEPLOY_MARGIN_X + sp.fx * C.DEPLOY_ZONE_W;
+      const sq = {
+        uid: side + '_start_' + idx,
+        side,
+        factionId: fac.id,
+        unitId: def.id,
+        count: cnt,
+        maxCount: cnt,
+        x: side === 0 ? xLeft : C.WORLD_W - xLeft,
+        y: zoneMinY + sp.fy * (zoneMaxY - zoneMinY),
+        formation: sp.form,
+        order: sp.ord,
+        vetRank: 0
+      };
+      mergedById[def.id] = sq;
+      squads.push(sq);
+    });
+    return squads;
   }
 
   class GauntletRun {
@@ -122,13 +179,8 @@
       this.totalSlain = 0;
       this.pendingMilestone = false;
 
-      // Build crisp 3,000-pt starting army scaled down cleanly
-      const base = M.data.buildDefaultArmy(this.factionId, 0, 'skirmish');
-      // Boost skirmish (2,500) slightly to ~3,000 feel for punchy Wave 1!
-      this.squads = base.map(sq => {
-        const c = Math.max(1, Math.round(sq.count * 1.15));
-        return Object.assign({}, sq, { count: c, maxCount: c, vetRank: 0 });
-      });
+      // Start small! A tight ~210-260 pt warband (3 compact squads) that builds up battle by battle.
+      this.squads = buildStarterWarband(this.factionId, 0);
       this.rollNextEncounter();
     }
 
@@ -170,59 +222,132 @@
       const budget = getWaveBudget(this.wave);
       const C = M.const;
       const D = M.data;
-      const tpl = D.DEFAULT_TEMPLATES[this.enemyFaction] || D.DEFAULT_TEMPLATES.hoplites;
-      const zoneMinY = C.DEPLOY_MARGIN_Y + 40;
-      const zoneMaxY = C.WORLD_H - C.DEPLOY_MARGIN_Y - 40;
+      const zoneMinY = C.DEPLOY_MARGIN_Y + 60;
+      const zoneMaxY = C.WORLD_H - C.DEPLOY_MARGIN_Y - 60;
+      let enemySquads = [];
 
-      const enemySquads = tpl.map((item, idx) => {
-        const def = D.UNITS[item.unitId];
-        let count = Math.max(1, Math.round((budget * item.weight) / def.cost));
-        if (def.role === 'mage') count = Math.min(10, count);
-        if (def.role === 'titan') count = Math.max(1, Math.min(14, count));
-        const xLeft = C.DEPLOY_MARGIN_X + item.fx * C.DEPLOY_ZONE_W;
-        return {
-          uid: '1_g' + this.wave + '_' + idx,
-          side: 1,
-          factionId: this.enemyFaction,
-          unitId: item.unitId,
-          count,
-          x: C.WORLD_W - xLeft,
-          y: zoneMinY + item.fy * (zoneMaxY - zoneMinY),
-          formation: item.formation,
-          order: item.order
-        };
-      });
+      if (this.wave <= 2) {
+        // Early waves: compact matching warband (2-3 crisp enemy squads, no overwhelming spam!)
+        const eFac = D.FACTIONS[this.enemyFaction] || D.FACTIONS.undead;
+        const eUnits = eFac.unitIds.map(id => D.UNITS[id]).filter(Boolean);
+        const nonTitan = eUnits.filter(u => u.role !== 'titan' && u.role !== 'mage').sort((a, b) => a.cost - b.cost);
+        const front = nonTitan.find(u => u.role === 'pike' || u.role === 'infantry') || nonTitan[0] || eUnits[0];
+        const second = nonTitan.find(u => u.id !== front.id && (u.role === 'ranged' || u.range > 80)) ||
+                       nonTitan.find(u => u.id !== front.id) || front;
+        const third = (this.wave >= 2) ? (nonTitan.find(u => u.id !== front.id && u.id !== second.id) || second) : null;
 
-      // Every 3rd wave spawns a dramatic bonus Boss Titan!
-      if (this.wave % 3 === 0) {
-        const fac = D.FACTIONS[this.enemyFaction];
-        const bossId = fac.unitIds.find(id => D.UNITS[id].role === 'titan') || fac.unitIds[fac.unitIds.length - 1];
-        enemySquads.push({
-          uid: '1_gboss_' + this.wave,
-          side: 1,
-          factionId: this.enemyFaction,
-          unitId: bossId,
-          count: 1,
-          x: C.WORLD_W - C.DEPLOY_MARGIN_X - C.DEPLOY_ZONE_W * 0.72,
-          y: C.WORLD_H * 0.5,
-          formation: 'line',
-          order: 'charge'
+        const eSpecs = third
+          ? [
+              { def: front, share: 0.44, max: 14, fx: 0.80, fy: 0.50, form: 'line', ord: 'advance' },
+              { def: second, share: 0.30, max: 8, fx: 0.46, fy: 0.34, form: 'loose', ord: second.range > 80 ? 'skirmish' : 'advance' },
+              { def: third, share: 0.26, max: 5, fx: 0.62, fy: 0.68, form: 'line', ord: 'charge' }
+            ]
+          : [
+              { def: front, share: 0.60, max: 12, fx: 0.80, fy: 0.52, form: 'line', ord: 'advance' },
+              { def: second, share: 0.40, max: 6, fx: 0.48, fy: 0.38, form: 'loose', ord: second.range > 80 ? 'skirmish' : 'advance' }
+            ];
+
+        enemySquads = eSpecs.map((sp, idx) => {
+          const cnt = Math.max(1, Math.min(sp.max, Math.round((budget * sp.share) / sp.def.cost)));
+          const xLeft = C.DEPLOY_MARGIN_X + sp.fx * C.DEPLOY_ZONE_W;
+          return {
+            uid: '1_g' + this.wave + '_' + idx,
+            side: 1,
+            factionId: this.enemyFaction,
+            unitId: sp.def.id,
+            count: cnt,
+            x: C.WORLD_W - xLeft,
+            y: zoneMinY + sp.fy * (zoneMaxY - zoneMinY),
+            formation: sp.form,
+            order: sp.ord
+          };
         });
+      } else {
+        // Wave 3+: progressively richer combined-arms templates scaled cleanly to budget
+        const tpl = D.DEFAULT_TEMPLATES[this.enemyFaction] || D.DEFAULT_TEMPLATES.hoplites;
+        const maxSlots = this.wave === 3 ? 4 : this.wave === 4 ? 5 : this.wave === 5 ? 6 : tpl.length;
+        const picked = [];
+        for (let i = 0; i < tpl.length && picked.length < maxSlots; i++) {
+          const item = tpl[i];
+          const def = D.UNITS[item.unitId];
+          if (!def) continue;
+          // Hold back full Titans until Wave 5+ so early battles stay balanced and dramatic
+          if (def.role === 'titan' && this.wave < 5) continue;
+          picked.push(item);
+        }
+        if (picked.length === 0) picked.push(tpl[0]);
+        const sumW = picked.reduce((a, x) => a + x.weight, 0) || 1;
+
+        enemySquads = picked.map((item, idx) => {
+          const def = D.UNITS[item.unitId];
+          let count = Math.max(1, Math.round((budget * (item.weight / sumW)) / def.cost));
+          if (def.role === 'mage') count = Math.min(this.wave <= 4 ? 1 : 6, count);
+          if (def.role === 'titan') count = Math.max(1, Math.min(this.wave <= 6 ? 1 : 4, count));
+          const xLeft = C.DEPLOY_MARGIN_X + item.fx * C.DEPLOY_ZONE_W;
+          return {
+            uid: '1_g' + this.wave + '_' + idx,
+            side: 1,
+            factionId: this.enemyFaction,
+            unitId: item.unitId,
+            count,
+            x: C.WORLD_W - xLeft,
+            y: zoneMinY + item.fy * (zoneMaxY - zoneMinY),
+            formation: item.formation,
+            order: item.order
+          };
+        });
+
+        // Milestone / Boss waves!
+        // Wave 3: bonus Elite Champion squad; Wave 6, 9, ... & Wave 8 finale: Boss Titan!
+        if (this.wave === 3) {
+          const fac = D.FACTIONS[this.enemyFaction];
+          const champId = fac.unitIds.map(id => D.UNITS[id]).filter(u => u && u.role !== 'titan' && u.role !== 'mage').sort((a, b) => b.cost - a.cost)[0];
+          if (champId) {
+            enemySquads.push({
+              uid: '1_gboss_' + this.wave,
+              side: 1,
+              factionId: this.enemyFaction,
+              unitId: champId.id,
+              count: champId.cost >= 80 ? 1 : 2,
+              x: C.WORLD_W - C.DEPLOY_MARGIN_X - C.DEPLOY_ZONE_W * 0.68,
+              y: C.WORLD_H * 0.5,
+              formation: 'wedge',
+              order: 'charge'
+            });
+          }
+        } else if (this.wave % 3 === 0 || this.wave === this.maxMilestone) {
+          const fac = D.FACTIONS[this.enemyFaction];
+          const bossId = fac.unitIds.find(id => D.UNITS[id].role === 'titan') || fac.unitIds[fac.unitIds.length - 1];
+          enemySquads.push({
+            uid: '1_gboss_' + this.wave,
+            side: 1,
+            factionId: this.enemyFaction,
+            unitId: bossId,
+            count: 1,
+            x: C.WORLD_W - C.DEPLOY_MARGIN_X - C.DEPLOY_ZONE_W * 0.72,
+            y: C.WORLD_H * 0.5,
+            formation: 'line',
+            order: 'charge'
+          });
+        }
       }
+
+      // Every player squad launches cleanly reestablished at 100% maxCount and full HP!
+      const playerSquads = this.squads.map(s => Object.assign({}, s, { count: s.maxCount || s.count }));
 
       return {
         biomeId: this.biomeId,
         scale: 'standard',
         leftFaction: this.factionId,
         rightFaction: this.enemyFaction,
-        squads: [...this.squads.map(s => Object.assign({}, s)), ...enemySquads],
+        squads: [...playerSquads, ...enemySquads],
         seed: Math.floor(Math.random() * 999999),
         gauntlet: true,
         sideMods: [this.getPlayerMods(), this.getEnemyMods()]
       };
     }
 
-    /** Record survivors, heal 25% of missing troops, and roll 3 reward cards! */
+    /** Reestablish EVERY unit at 100% strength & max HP, preserve veteran ranks, and roll 3 reward cards! */
     processVictory(sim) {
       this.totalSlain += sim.stats.sides[0].killed || 0;
       if (this.wave > this.bestWave) {
@@ -230,41 +355,25 @@
         saveBestWave(this.wave);
       }
 
-      // Count living warriors & highest veteran rank per player squad
-      const aliveBySq = {};
+      // Preserve highest earned Veteran / Hero rank per player squad!
       const maxVetBySq = {};
       for (let i = 0; i < sim.units.length; i++) {
         const u = sim.units[i];
-        if (u.side !== 0 || !u.alive || u.summoned) continue;
-        aliveBySq[u.squadUid] = (aliveBySq[u.squadUid] || 0) + 1;
+        if (u.side !== 0 || u.summoned) continue;
         if ((u.vetRank || 0) > (maxVetBySq[u.squadUid] || 0)) {
           maxVetBySq[u.squadUid] = u.vetRank || 0;
         }
       }
 
-      const nextSquads = [];
-      for (const sq of this.squads) {
-        const alive = aliveBySq[sq.uid] || 0;
+      // Full restoration: every unit & squad is reestablished at full count and max health after every battle!
+      this.squads = this.squads.map(sq => {
         const maxC = sq.maxCount || sq.count;
-        // Post-battle field recovery: revive 35% of losses (minimum 1 if squad had survivors, or 1 titan back at reduced state? Keep wipeouts dramatic unless reinforced!)
-        if (alive > 0) {
-          const recovered = Math.min(maxC, alive + Math.ceil((maxC - alive) * 0.35));
-          nextSquads.push(Object.assign({}, sq, {
-            count: recovered,
-            maxCount: maxC,
-            vetRank: Math.max(sq.vetRank || 0, maxVetBySq[sq.uid] || 0)
-          }));
-        } else if (maxC > 1 && Math.random() < 0.35) {
-          // Stragglers rally back with ~30% strength
-          nextSquads.push(Object.assign({}, sq, { count: Math.max(1, Math.round(maxC * 0.3)), maxCount: maxC }));
-        }
-      }
-      // Guarantee player never enters reward screen with 0 squads
-      if (nextSquads.length === 0 && this.squads.length > 0) {
-        const hero = this.squads[0];
-        nextSquads.push(Object.assign({}, hero, { count: Math.max(1, Math.round((hero.maxCount || hero.count) * 0.5)) }));
-      }
-      this.squads = nextSquads;
+        return Object.assign({}, sq, {
+          count: maxC,
+          maxCount: maxC,
+          vetRank: Math.max(sq.vetRank || 0, maxVetBySq[sq.uid] || 0)
+        });
+      });
 
       this.pendingMilestone = (this.wave === this.maxMilestone && !this.endless);
       this.rewards = this._rollRewards();
@@ -276,19 +385,21 @@
       const myFac = D.FACTIONS[this.factionId];
       const nextBudget = getWaveBudget(this.wave + 1);
 
-      // Card 1: Realm Reinforcement or Mercenary Unit (high waves unlock stronger/Titan cards!)
+      // Card 1: Realm Reinforcement or Mercenary Unit (scales steadily with wave — Titans unlock Wave 4+!)
       const isMerc = Math.random() < 0.42;
       const srcFacId = isMerc
         ? D.FACTION_ORDER.filter(f => f !== this.factionId)[Math.floor(Math.random() * (D.FACTION_ORDER.length - 1))]
         : this.factionId;
       const srcFac = D.FACTIONS[srcFacId];
       const candidates = srcFac.unitIds.map(id => D.UNITS[id]).filter(u => {
-        if (this.wave <= 2 && u.role === 'titan') return Math.random() < 0.45;
+        if (this.wave < 4 && u.role === 'titan') return false;
+        if (this.wave === 1 && u.cost > 95) return false;
         return true;
       });
       const pickU = candidates[Math.floor(Math.random() * candidates.length)] || D.UNITS[myFac.unitIds[0]];
-      const addCount = Math.max(1, Math.round((nextBudget * (pickU.role === 'titan' ? 0.14 : 0.22)) / pickU.cost));
-      const qty = pickU.role === 'titan' ? Math.max(1, Math.min(2, addCount)) : Math.max(2, Math.min(48, addCount));
+      const targetSpend = nextBudget * (pickU.role === 'titan' ? 0.24 : 0.36);
+      const addCount = Math.max(1, Math.round(targetSpend / pickU.cost));
+      const qty = pickU.role === 'titan' ? Math.max(1, Math.min(this.wave >= 7 ? 2 : 1, addCount)) : Math.max(1, Math.min(28, addCount));
       cards.push({
         id: 'rew_unit_' + pickU.id + '_' + Math.floor(Math.random() * 9999),
         kind: 'unit',
@@ -315,30 +426,34 @@
         desc: rel.desc
       });
 
-      // Card 3: Field Rally (heal/reinforce existing army) OR a bonus Legendary Mercenary on boss waves!
+      // Card 3: Drill & Expand (grow existing squads + veteran rank!) OR Boss Bounty Champion on Wave 3/6/9+
       if (this.wave % 3 === 0) {
         const otherF = D.FACTION_ORDER.filter(f => f !== this.factionId);
         const fId = otherF[Math.floor(Math.random() * otherF.length)];
-        const titan = D.FACTIONS[fId].unitIds.map(id => D.UNITS[id]).find(u => u.role === 'titan') || D.UNITS[D.FACTIONS[fId].unitIds[5]];
+        const poolU = D.FACTIONS[fId].unitIds.map(id => D.UNITS[id]).filter(Boolean);
+        const champ = this.wave >= 6
+          ? (poolU.find(u => u.role === 'titan') || poolU[poolU.length - 1])
+          : (poolU.filter(u => u.role !== 'titan' && u.role !== 'mage').sort((a, b) => b.cost - a.cost)[0] || poolU[0]);
+        const cQty = champ.role === 'titan' ? 1 : (champ.cost >= 80 ? 1 : 2);
         cards.push({
-          id: 'rew_boss_' + titan.id,
+          id: 'rew_boss_' + champ.id,
           kind: 'unit',
-          unitId: titan.id,
+          unitId: champ.id,
           factionId: fId,
-          count: 1,
+          count: cQty,
           isMerc: true,
-          title: 'Champion: ' + titan.name,
-          sub: 'BOSS BOUNTY · ' + D.FACTIONS[fId].shortName,
-          desc: titan.desc
+          title: 'Champion: ' + champ.name,
+          sub: 'BOSS BOUNTY · ×' + cQty + ' ' + D.FACTIONS[fId].shortName,
+          desc: champ.desc
         });
       } else {
         cards.push({
           id: 'rew_rally_' + this.wave,
           kind: 'rally',
-          tier: 'common',
-          title: 'Grand Rally & Mend',
-          sub: 'ARMY RESTORE',
-          desc: 'Refill every surviving squad to 100% strength and expand core squad caps by +20%!'
+          tier: 'uncommon',
+          title: 'Drill & Expand Ranks',
+          sub: 'ARMY UPGRADE',
+          desc: 'All squads are already restored at 100% HP! Expand every non-Titan squad by +25% (+1 min) and promote one squad by +1 Veteran Rank (★).'
         });
       }
 
@@ -350,7 +465,8 @@
       if (!reward) return;
       if (reward.kind === 'unit') {
         const def = M.data.UNITS[reward.unitId];
-        const x = C.DEPLOY_MARGIN_X + C.DEPLOY_ZONE_W * (0.45 + Math.random() * 0.40);
+        const isBack = def.role === 'mage' || def.role === 'ranged';
+        const x = C.DEPLOY_MARGIN_X + C.DEPLOY_ZONE_W * (isBack ? (0.36 + Math.random() * 0.16) : (0.66 + Math.random() * 0.22));
         const y = C.DEPLOY_MARGIN_Y + 90 + Math.random() * (C.WORLD_H - C.DEPLOY_MARGIN_Y * 2 - 180);
         this.squads.push({
           uid: '0_r' + this.wave + '_' + Date.now() + '_' + Math.floor(Math.random() * 999),
@@ -367,12 +483,17 @@
       } else if (reward.kind === 'relic' && reward.relic) {
         this.relics.push(reward.relic.id);
       } else if (reward.kind === 'rally') {
+        let promoted = false;
         for (const sq of this.squads) {
           const def = M.data.UNITS[sq.unitId];
           const baseMax = sq.maxCount || sq.count;
-          const nextMax = def.role === 'titan' ? baseMax : Math.ceil(baseMax * 1.2);
-          sq.maxCount = Math.min(240, nextMax);
+          const nextMax = def.role === 'titan' ? baseMax : Math.max(baseMax + 1, Math.ceil(baseMax * 1.25));
+          sq.maxCount = Math.min(180, nextMax);
           sq.count = sq.maxCount;
+          if (!promoted && (sq.vetRank || 0) < 2) {
+            sq.vetRank = (sq.vetRank || 0) + 1;
+            promoted = true;
+          }
         }
       }
       this.wave++;
@@ -396,6 +517,7 @@
     RELICS,
     GauntletRun,
     loadBestWave,
-    getWaveBudget
+    getWaveBudget,
+    buildStarterWarband
   };
 })(window.StratRealm = window.StratRealm || {});
