@@ -654,7 +654,7 @@
               '</div>' +
               '<div class="sc-info">' +
                 '<div class="sc-type-row">' +
-                  '<span class="sc-role">' + roleIcon + ' ' + u.role + '</span>' +
+                  '<span class="sc-role">' + roleIcon + ' ' + u.role + ' · ' + (u.mass || 1).toFixed(1) + 'wt</span>' +
                   '<span class="sc-total">' + M.utils.formatNum(s.count * u.cost) + ' PTS</span>' +
                 '</div>' +
                 '<div class="sc-stat-grid">' +
@@ -862,7 +862,7 @@
           if (sp) tags.push('<span class="px-badge spell">✦ ' + sp.name + (u.spells.length > 1 ? ' +' + (u.spells.length - 1) : '') + '</span>');
         }
 
-        let specialKey = 'QTY', specialVal = '×' + draftQty, specialCol = '#ffe38e';
+        let specialKey = 'MOM', specialVal = Math.round((u.mass || 1) * (u.speed || 0)), specialCol = '#ffcf70';
         if (u.energyShield > 0) { specialKey = 'E-SHD'; specialVal = u.energyShield; specialCol = '#6ef5ff'; }
         else if (u.mana > 0) { specialKey = 'MANA'; specialVal = u.mana; specialCol = '#cf9eff'; }
         else if (u.shield > 0) { specialKey = 'BLK'; specialVal = Math.round(u.shield * 100) + '%'; specialCol = '#cfe0f5'; }
@@ -890,9 +890,11 @@
               '<div class="tcg-stat"><span class="tcg-stat-k">HP</span><span class="tcg-stat-v">' + u.hp + '</span></div>' +
               '<div class="tcg-stat"><span class="tcg-stat-k">ATK</span><span class="tcg-stat-v" style="color:' + dmgCol + '">' + u.attack + '</span></div>' +
               '<div class="tcg-stat"><span class="tcg-stat-k">ARM</span><span class="tcg-stat-v">' + u.armor + '</span></div>' +
-              '<div class="tcg-stat"><span class="tcg-stat-k">SPD</span><span class="tcg-stat-v">' + u.speed + '</span></div>' +
               '<div class="tcg-stat"><span class="tcg-stat-k">RNG</span><span class="tcg-stat-v">' + u.range + '</span></div>' +
+              '<div class="tcg-stat"><span class="tcg-stat-k">SPD</span><span class="tcg-stat-v">' + u.speed + '</span></div>' +
+              '<div class="tcg-stat"><span class="tcg-stat-k">WT</span><span class="tcg-stat-v">' + (u.mass || 1).toFixed(1) + '</span></div>' +
               '<div class="tcg-stat"><span class="tcg-stat-k">' + specialKey + '</span><span class="tcg-stat-v" style="color:' + specialCol + '">' + specialVal + '</span></div>' +
+              '<div class="tcg-stat"><span class="tcg-stat-k">QTY</span><span class="tcg-stat-v" style="color:#ffe38e">×' + draftQty + '</span></div>' +
             '</div>' +
             '<div class="tcg-action-row">' +
               '<button type="button" class="tcg-add-btn" data-draft-btn="' + u.id + '">+ ADD ×' + draftQty + ' (' + M.utils.formatNum(draftQty * u.cost) + ')</button>' +
@@ -1119,6 +1121,9 @@
           '<div><div class="ins-stat-val">' + Math.round(u.atkVal || def.attack) + '</div><div class="ins-stat-lbl">' + def.damageType + '</div></div>' +
           '<div><div class="ins-stat-val">' + (u.armorVal !== undefined ? u.armorVal : def.armor) + '</div><div class="ins-stat-lbl">Armor</div></div>' +
           '<div><div class="ins-stat-val">' + u.kills + '</div><div class="ins-stat-lbl">Kills</div></div>' +
+          '<div><div class="ins-stat-val">' + Math.round(u.spdVal || def.speed) + '</div><div class="ins-stat-lbl">Speed</div></div>' +
+          '<div><div class="ins-stat-val">' + (u.weight || def.mass || 1).toFixed(1) + '</div><div class="ins-stat-lbl">Weight</div></div>' +
+          '<div><div class="ins-stat-val">' + Math.round((u.weight || def.mass || 1) * (u.spdVal || def.speed)) + '</div><div class="ins-stat-lbl">Force</div></div>' +
         '</div>' +
         '<div class="ins-tags">' + traitChips + resChips.join('') + spellChips + '</div>' +
         '<div style="display:flex;gap:6px;margin-top:8px">' +

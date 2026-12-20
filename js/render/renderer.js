@@ -219,8 +219,10 @@
       for (let i = 0; i < sorted.length; i++) {
         const u = sorted[i];
         const r = u.def.radius * 2.4;
+        const air = u.airZ || 0;
+        const sScale = Math.max(0.55, 1 - air * 0.008);
         const flyOff = u.flying ? 18 : 0;
-        ctx.drawImage(shadowImg, u.x - r * 0.5, u.y - r * 0.22 + flyOff * 0.65, r, r * 0.48);
+        ctx.drawImage(shadowImg, u.x - r * 0.5 * sScale, u.y - r * 0.22 * sScale + flyOff * 0.65, r * sScale, r * 0.48 * sScale);
       }
 
       // 8. Chanting mage rune circles
@@ -247,11 +249,11 @@
         const pose = (u.attackPoseTimer > 0 || u.casting) ? 2 : ((Math.floor(u.animTime * 4.5) % 2) === 0 ? 0 : 1);
         const speed = Math.hypot(u.vx, u.vy);
         const isMoving = speed > 6;
-        const bob = u.flying
+        const bob = (u.flying
           ? Math.sin(u.animTime * 5.2) * 5.5 - 16
           : isMoving
             ? Math.abs(Math.sin(u.animTime * 8.5)) * -3.5
-            : Math.sin(u.animTime * 2.1) * -0.9;
+            : Math.sin(u.animTime * 2.1) * -0.9) - (u.airZ || 0);
 
         const sp = M.sprites.getSprite(u.unitId, pose, u.facing);
 
@@ -290,13 +292,21 @@
           ctx.globalAlpha = 1;
         }
 
-        // Draw crisp pixel-art miniature (exact aspect ratio, nearest-neighbor!)
+        // Draw crisp pixel-art miniature (exact aspect ratio, nearest-neighbor; tilts when hurled mid-air!)
         ctx.imageSmoothingEnabled = false;
         const sw = sp.sizeW || sp.size;
         const sh = sp.sizeH || sp.size;
         const drawX = Math.round(u.x - sw * 0.5);
         const drawY = Math.round(u.y - sp.anchorY + bob);
-        ctx.drawImage(sp.canvas, drawX, drawY, sw, sh);
+        if (u.airZ > 2 && u.airTilt) {
+          ctx.save();
+          ctx.translate(u.x, u.y - sp.anchorY * 0.5 + bob);
+          ctx.rotate(clamp(Math.sin(u.airTilt) * 0.65, -0.75, 0.75));
+          ctx.drawImage(sp.canvas, Math.round(-sw * 0.5), Math.round(-sp.anchorY * 0.5), sw, sh);
+          ctx.restore();
+        } else {
+          ctx.drawImage(sp.canvas, drawX, drawY, sw, sh);
+        }
 
         // Live battle blood / acid-ichor / soot splatter specks on the unit sprite!
         const stainCol = u.stainColor || u.bloodColor;
@@ -324,12 +334,16 @@
           }
         }
 
-        // Crisp kinetic speed streaks behind charging units
-        if (speed > u.def.speed * 0.78 && u.def.traits && u.def.traits.indexOf('charge') !== -1) {
-          ctx.fillStyle = 'rgba(255, 244, 198, 0.45)';
+        // Crisp kinetic speed streaks behind momentum-charging units!
+        if ((u.chargeMeter || 0) >= 0.45 && speed > 28) {
+          const intense = u.chargeMeter >= 0.8 ? 0.72 : 0.45;
+          ctx.fillStyle = (u.weight || u.def.mass || 1) >= 2.8
+            ? ('rgba(255, 224, 130, ' + intense + ')')
+            : ('rgba(255, 248, 220, ' + intense + ')');
           const bx = u.x - u.facing * (u.def.radius + 3);
-          ctx.fillRect(Math.round(bx), Math.round(u.y - 11 + bob), -u.facing * 7, 2);
-          ctx.fillRect(Math.round(bx + u.facing * 2), Math.round(u.y - 6 + bob), -u.facing * 5, 2);
+          const len = (u.weight || 1) >= 3 ? 11 : 7;
+          ctx.fillRect(Math.round(bx), Math.round(u.y - 12 + bob), -u.facing * len, 2);
+          ctx.fillRect(Math.round(bx + u.facing * 2), Math.round(u.y - 6 + bob), -u.facing * (len - 2), 2);
         }
 
         // Subtle crisp hit flash glow (avoids hard white bubble over large dragons/titans)

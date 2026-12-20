@@ -212,6 +212,7 @@
         armorVal: (def.armor || 0) + (mod ? mod.armorAdd : 0),
         cdVal: def.cooldown * (mod ? mod.cdMult : 1),
         spdVal: def.speed * (mod ? mod.speedMult : 1),
+        weight: def.mass || 1.0,
         manaRegenMult: mod ? mod.manaMult : 1,
         vetRank: vr,
         energyShield: baseSh,
@@ -250,6 +251,13 @@
         slotOffY: 0,
         lastTerrainBlocked: false,
         facingLockTimer: 0,
+        kbVx: 0,
+        kbVy: 0,
+        airZ: 0,
+        airVz: 0,
+        airTilt: 0,
+        chargeMeter: 0,
+        chargeCooldown: 0,
         // statuses
         slowTimer: 0,
         burnTimer: 0,
@@ -427,6 +435,44 @@
         if (u.retargetTimer > 0) u.retargetTimer -= dt;
         if (u.detourTimer > 0) u.detourTimer -= dt;
         if (u.facingLockTimer > 0) u.facingLockTimer -= dt;
+        if (u.chargeCooldown > 0) u.chargeCooldown -= dt;
+
+        // Airborne launch & physical knockback tumble (thrown by heavy charges & titan slams!)
+        if (u.airZ > 0 || u.airVz > 0) {
+          u.airVz -= 540 * dt;
+          u.airZ += u.airVz * dt;
+          u.airTilt += (u.kbVx >= 0 ? 1 : -1) * 6.5 * dt;
+          if (u.airZ <= 0) {
+            u.airZ = 0;
+            u.airVz = 0;
+            u.airTilt = 0;
+            this._spawnParticle(u.x, u.y + 2, (this.rng() - 0.5) * 35, -18, '#b8a888', 3.4, 0.35, true);
+          }
+        } else {
+          u.airTilt = 0;
+        }
+        if (Math.abs(u.kbVx) > 2 || Math.abs(u.kbVy) > 2) {
+          const kx = clamp(u.x + u.kbVx * dt, 24, C.WORLD_W - 24);
+          const ky = clamp(u.y + u.kbVy * dt, 28, C.WORLD_H - 28);
+          if (u.flying || !terrain || terrain.isBlocked(u.x, u.y) || !terrain.isBlocked(kx, ky)) {
+            u.x = kx;
+            u.y = ky;
+          } else {
+            u.kbVx *= -0.15;
+            u.kbVy *= -0.15;
+          }
+          const drag = Math.pow(u.airZ > 0 ? 0.38 : 0.035, dt);
+          u.kbVx *= drag;
+          u.kbVy *= drag;
+          if (u.airZ > 0 && this.rng() < 0.35) {
+            this._spawnParticle(u.x, u.y - u.airZ, -u.kbVx * 0.1, -6, '#c7b899', 2.4, 0.25, true);
+          }
+          // While knocked off their feet mid-air, pause normal steering & attacks
+          if (u.airZ > 4) {
+            u.chargeMeter = 0;
+            continue;
+          }
+        }
 
         // Mana regeneration
         if (u.maxMana > 0) {
@@ -861,8 +907,15 @@
             u.vx *= 0.15;
             u.vy *= 0.15;
           }
-          // Subtle dust kick-up behind charging cavalry & stomping titans!
-          if (!u.flying && Math.hypot(u.vx, u.vy) > def.speed * 0.75 && (def.role === 'cavalry' || def.role === 'chariot' || def.role === 'titan') && this.rng() < 0.18) {
+          // Subtle dust kick-up & momentum charge buildup!
+          const curSpd = Math.hypot(u.vx, u.vy);
+          const topSpd = u.spdVal || def.speed;
+          if (u.chargeCooldown <= 0 && !inRange && curSpd >= Math.max(30, topSpd * 0.52)) {
+            u.chargeMeter = Math.min(1, u.chargeMeter + dt * 1.15);
+          } else {
+            u.chargeMeter = Math.max(0, u.chargeMeter - dt * 1.65);
+          }
+          if (!u.flying && curSpd > topSpd * 0.72 && (def.role === 'cavalry' || def.role === 'chariot' || def.role === 'titan' || u.weight >= 3.0) && this.rng() < 0.20) {
             this._spawnParticle(u.x - u.facing * def.radius * 0.7, u.y + 2, -u.vx * 0.12 + (this.rng() - 0.5) * 14, -10 - this.rng() * 12, '#b09e7d', def.role === 'titan' ? 4.8 : 2.8, 0.36, true);
           }
         }
@@ -1092,10 +1145,17 @@
         this.events.push({ type: 'stomp', intensity: 0.8 });
       }
 
-      const chargeBonus = isCharge && speed > (attacker.spdVal || def.speed) * 0.72 ? 1.85 : 1.0;
+      // Real momentum-based charge physics: p = weight × speed!
+      const atkWt = attacker.weight || def.mass || 1.0;
+      const topSpd = attacker.spdVal || def.speed || 60;
+      const effChargeSpd = Math.max(speed, (attacker.chargeMeter || 0) * topSpd * 0.9);
+      const attackerMom = atkWt * effChargeSpd * (0.45 + 0.55 * (attacker.chargeMeter || 0));
+      const didCharge = attacker.chargeCooldown <= 0 && (attacker.chargeMeter || 0) >= 0.42 && effChargeSpd > Math.max(30, topSpd * 0.48) && (isCharge || attackerMom >= 170);
+      let chargeConsumed = false;
 
       const strike = (foe) => {
         const foeTraits = foe.def.traits || [];
+        const foeWt = foe.weight || foe.def.mass || 1.0;
         // Blind miss chance
         if (attacker.blindTimer > 0 && this.rng() < 0.42) return;
         // Agile evasion against non-splash strikes
@@ -1104,14 +1164,28 @@
           return;
         }
 
-        // Brace negates incoming charge bonus when standing ground
+        // Brace negates charge impact when standing ground & halts heavy chargers cold!
         const foeBraced = foeTraits.indexOf('brace') !== -1 && Math.hypot(foe.vx, foe.vy) < (foe.spdVal || foe.def.speed) * 0.45;
-        const effCharge = foeBraced ? 1.0 : chargeBonus;
-        let dmg = (attacker.atkVal || def.attack) * effCharge;
-        if (effCharge > 1.2) {
-          this.shockwaves.push({ x: foe.x, y: foe.y, r: 4, maxR: 34, color: '#ffe59c', life: 0.28, maxLife: 0.28 });
-          if (this.rng() < 0.35) this._spawnFloatText(foe.x, foe.y - 24, 'CHARGE!', '#ffd966', 0.78);
+        let chargeMult = 1.0;
+        if (didCharge) {
+          chargeConsumed = true;
+          if (!foeBraced) {
+            const momFactor = clamp(attackerMom / 260, 0.25, 2.2);
+            const wtAdv = clamp(Math.sqrt(atkWt / Math.max(0.6, foeWt)), 0.72, 1.48);
+            const traitBonus = isCharge ? 0.34 : 0.08;
+            chargeMult = clamp(1.0 + momFactor * 0.36 * wtAdv + traitBonus, 1.18, 2.25);
+            this.shockwaves.push({ x: foe.x, y: foe.y, r: 4, maxR: Math.min(62, 24 + atkWt * 2.2), color: '#ffe59c', life: 0.30, maxLife: 0.30 });
+            if (this.rng() < (atkWt >= 2.2 ? 0.55 : 0.28)) {
+              this._spawnFloatText(foe.x, foe.y - 24, atkWt >= 10 ? 'SLAM!' : 'CHARGE!', '#ffd966', 0.78);
+            }
+          } else {
+            // Braced spears stop momentum!
+            attacker.vx *= 0.28;
+            attacker.vy *= 0.28;
+            if (this.rng() < 0.35) this._spawnFloatText(foe.x, foe.y - 24, 'BRACED!', '#c8e8ff', 0.62);
+          }
         }
+        let dmg = (attacker.atkVal || def.attack) * chargeMult;
 
         // Anti-large / braced pike bonus (also skewers swooping Dragons & Seraphs!)
         if (traits.indexOf('antiLarge') !== -1 && (foe.def.role === 'cavalry' || foe.def.role === 'chariot' || foe.def.role === 'titan' || foe.flying || foeTraits.indexOf('large') !== -1)) {
@@ -1140,15 +1214,25 @@
 
         this._applyAttackDamage(attacker, foe, dmg, def.damageType);
 
-        // Knockback on charge or giant cleave (reduced against braced lines & blocked by water/lava)
-        if (foe.alive && (effCharge > 1.2 || def.mass >= 6)) {
-          const braceScale = foeBraced ? 0.35 : 1.0;
-          const push = Math.min(26, (def.mass / Math.max(0.6, foe.def.mass)) * (effCharge > 1.2 ? 6.5 : 4.2) * braceScale);
-          const kx = clamp(foe.x + Math.cos(attacker.angle) * push, 24, M.const.WORLD_W - 24);
-          const ky = clamp(foe.y + Math.sin(attacker.angle) * push, 28, M.const.WORLD_H - 28);
-          if (foe.flying || !this.terrain || !this.terrain.isBlocked(kx, ky)) {
-            foe.x = kx;
-            foe.y = ky;
+        // Real momentum knockback & airborne THROW physics (m₁v₁ / m₂)!
+        const baseImpactMom = didCharge ? attackerMom : (atkWt >= 4.0 ? atkWt * 52 : 0);
+        if (foe.alive && baseImpactMom > 0) {
+          const throwRatio = baseImpactMom / Math.max(0.65, foeWt);
+          const braceScale = foeBraced ? 0.20 : 1.0;
+          const kbSpeed = clamp(throwRatio * 0.62 * braceScale, 0, foe.def.role === 'titan' ? 115 : 310);
+          if (kbSpeed > 18) {
+            const pushA = Math.atan2(foe.y - attacker.y, foe.x - attacker.x);
+            foe.kbVx = (foe.kbVx || 0) + Math.cos(pushA) * kbSpeed;
+            foe.kbVy = (foe.kbVy || 0) + Math.sin(pushA) * kbSpeed;
+            // Throw lighter enemies cleanly through the air on heavy fast impacts!
+            if (!foeBraced && foe.def.role !== 'titan' && throwRatio >= 210) {
+              const launchV = clamp((throwRatio - 140) * 0.44, 70, 195);
+              foe.airVz = Math.max(foe.airVz || 0, launchV);
+              foe.airZ = Math.max(foe.airZ || 0, 1);
+            }
+            if (!foe.fearless && throwRatio >= 240 && !foeBraced) {
+              foe.morale -= 4.5; // getting hurled through the air shakes morale!
+            }
           }
         }
 
@@ -1169,6 +1253,39 @@
         });
       } else {
         strike(target);
+        // Heavy momentum trample: slamming into a light crowd scatters adjacent light enemies!
+        if (didCharge && attackerMom >= 320 && !isCleave) {
+          let trampled = 0;
+          this.grid.queryRadius(target.x, target.y, def.radius + 26, (idx) => {
+            if (trampled >= 3) return;
+            const o = this.units[idx];
+            if (!o.alive || o.side === attacker.side || o.id === target.id || o.flying) return;
+            const oWt = o.weight || o.def.mass || 1.0;
+            if (oWt >= atkWt * 0.55) return;
+            const trBraced = o.def.traits && o.def.traits.indexOf('brace') !== -1 && Math.hypot(o.vx, o.vy) < (o.spdVal || o.def.speed) * 0.45;
+            if (trBraced) return;
+            const pa = Math.atan2(o.y - attacker.y, o.x - attacker.x);
+            const sp = clamp((attackerMom / Math.max(0.7, oWt)) * 0.36, 40, 210);
+            o.kbVx = (o.kbVx || 0) + Math.cos(pa) * sp;
+            o.kbVy = (o.kbVy || 0) + Math.sin(pa) * sp;
+            if (sp > 125) {
+              o.airVz = Math.max(o.airVz || 0, 85);
+              o.airZ = Math.max(o.airZ || 0, 1);
+            }
+            this._applyAttackDamage(attacker, o, (attacker.atkVal || def.attack) * 0.45, 'blunt');
+            trampled++;
+          });
+        }
+      }
+
+      if (chargeConsumed) {
+        attacker.chargeMeter *= 0.16;
+        attacker.chargeCooldown = 1.65;
+        // Heavy targets slow the charger down; light targets let it bowl partway through!
+        const tWt = target.weight || target.def.mass || 1.0;
+        const slowKeep = tWt >= atkWt * 0.7 ? 0.38 : 0.72;
+        attacker.vx *= slowKeep;
+        attacker.vy *= slowKeep;
       }
 
       if (def.faction === 'jedi') {
