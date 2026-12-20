@@ -123,7 +123,10 @@
       this.config = Object.assign({}, cfg);
       this.sim.loadSetup(cfg);
       this.renderer.clearDecals();
-      this.sim.startBattle();
+      this.sim.startBattle(
+        'WAVE ' + this.gauntlet.wave + (this.gauntlet.wave % 3 === 0 ? ' · BOSS!' : ''),
+        M.data.FACTIONS[this.gauntlet.factionId].shortName.toUpperCase() + ' VS ' + M.data.FACTIONS[this.gauntlet.enemyFaction].shortName.toUpperCase()
+      );
       this.cam.fitWorld(this.renderer.viewW, this.renderer.viewH);
       this.cam.cinematic = false;
       this.ui.setMode('battle');
@@ -175,7 +178,10 @@
       this.config = cfg;
       this.sim.loadSetup(cfg);
       this.renderer.clearDecals();
-      this.sim.startBattle();
+      this.sim.startBattle(
+        'DUEL ARENA',
+        lu.name.toUpperCase() + ' VS ' + ru.name.toUpperCase()
+      );
       // Frame tightly right on the Duel Arena clash!
       this.cam.targetX = M.const.WORLD_W * 0.5;
       this.cam.targetY = M.const.WORLD_H * 0.5;
@@ -342,7 +348,10 @@
       this.config.seed = this.config.seed || Math.floor(Math.random() * 99999);
       this.sim.loadSetup(this.config);
       this.renderer.clearDecals();
-      this.sim.startBattle();
+      this.sim.startBattle(
+        M.data.FACTIONS[this.config.leftFaction].shortName.toUpperCase() + ' VS ' + M.data.FACTIONS[this.config.rightFaction].shortName.toUpperCase(),
+        M.data.BIOMES[this.config.biomeId].name.toUpperCase()
+      );
       this.cam.fitWorld(this.renderer.viewW, this.renderer.viewH);
       this.cam.cinematic = false;
       this.ui.setMode('battle');

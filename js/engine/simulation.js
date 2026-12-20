@@ -22,6 +22,10 @@
       this.zones = [];
       this.shockwaves = [];
       this.slashes = [];
+      this.floatingTexts = [];
+      this.smoulders = [];
+      this.flashAlpha = 0;
+      this.flashColor = '#fff2cc';
       this.decalQueue = [];
       this.events = []; // audio & camera impulse events
       this.killFeed = [];
@@ -74,6 +78,10 @@
       this.zones = [];
       this.shockwaves = [];
       this.slashes = [];
+      this.floatingTexts = [];
+      this.smoulders = [];
+      this.flashAlpha = 0;
+      this.flashColor = '#fff2cc';
       this.decalQueue = [];
       this.events = [];
       this.killFeed = [];
@@ -109,6 +117,8 @@
         order: sqCfg.order || 'advance',
         aliveCount: 0,
         flankPhase: 0, // 0 = moving to flank point, 1 = turning inward
+        holdBroken: false,
+        underFireTimer: 0,
         centerX: sqCfg.x,
         centerY: sqCfg.y
       };
@@ -117,6 +127,8 @@
       const slots = this.computeFormationOffsets(def, sqCfg.count, sq.formation, sqCfg.side);
       for (let i = 0; i < slots.length; i++) {
         const u = this._createUnit(def, sqCfg.side, sq.uid, sqCfg.x + slots[i].x, sqCfg.y + slots[i].y, i, sqCfg.vetRank || 0);
+        u.slotOffX = slots[i].x;
+        u.slotOffY = slots[i].y;
         this.units.push(u);
       }
       sq.aliveCount = slots.length;
@@ -234,6 +246,10 @@
         incomingDmg: 0,
         inRangeLocked: false,
         lastDesiredSpeed: 0,
+        slotOffX: 0,
+        slotOffY: 0,
+        lastTerrainBlocked: false,
+        facingLockTimer: 0,
         // statuses
         slowTimer: 0,
         burnTimer: 0,
@@ -274,6 +290,8 @@
       for (let i = 0; i < this.units.length; i++) {
         const u = this.units[i];
         if (u.squadUid === uid && u.alive && k < slots.length) {
+          u.slotOffX = slots[k].x;
+          u.slotOffY = slots[k].y;
           u.x = sq.anchorX + slots[k].x;
           u.y = sq.anchorY + slots[k].y;
           k++;
@@ -283,11 +301,22 @@
       sq.centerY = sq.anchorY;
     }
 
-    startBattle() {
+    startBattle(bannerTitle, bannerSub) {
       if (this.phase === 'running') return;
       this.phase = 'running';
       this.events.push({ type: 'horn' });
       this._recomputeStats();
+      if (bannerTitle) {
+        this.flashColor = '#ffe6a3';
+        this.flashAlpha = 0.16;
+        this.titanBanner = {
+          title: bannerTitle,
+          sub: bannerSub || 'SOUND THE HORN!',
+          color: '#ffe38e',
+          life: 1.9,
+          maxLife: 1.9
+        };
+      }
     }
 
     step(dt) {
@@ -322,6 +351,7 @@
       sqMap.clear();
       for (let i = 0; i < this.squads.length; i++) {
         const sq = this.squads[i];
+        if (sq.underFireTimer > 0) sq.underFireTimer -= dt;
         sq.sumX = 0; sq.sumY = 0; sq.aliveCount = 0;
         sqMap.set(sq.uid, sq);
       }
@@ -396,6 +426,7 @@
         if (u.spellTimer > 0) u.spellTimer -= dt;
         if (u.retargetTimer > 0) u.retargetTimer -= dt;
         if (u.detourTimer > 0) u.detourTimer -= dt;
+        if (u.facingLockTimer > 0) u.facingLockTimer -= dt;
 
         // Mana regeneration
         if (u.maxMana > 0) {
@@ -582,31 +613,40 @@
           const effectiveRange = u.inRangeLocked ? baseRange + 16 : baseRange;
           const isRanged = def.range > 80;
           const sq = sqNow;
+          const slotX = sq ? sq.anchorX + (u.slotOffX || 0) : u.x;
+          const slotY = sq ? sq.anchorY + (u.slotOffY || 0) : u.y;
+          const distFromSlot = Math.hypot(u.x - slotX, u.y - slotY);
+          const forwardFacing = u.side === 0 ? 1 : -1;
+          const holdingSteady = !!(sq && sq.order === 'hold' && !sq.holdBroken && enemyAlive > 6 && d > 220);
 
-          // Stuck detector: catches orbiting/jamming against oasis, rocks, bridge corners or unit walls
+          // Stuck detector: ONLY detour when actually blocked by TERRAIN (never dance in circles behind friends in a phalanx!)
           u.stuckCheckTimer -= dt;
           if (u.stuckCheckTimer <= 0) {
             const moved = Math.hypot(u.x - u.lastCheckX, u.y - u.lastCheckY);
-            if (u.lastDesiredSpeed > 22 && moved < 10 && !u.inRangeLocked && u.rootTimer <= 0 && !u.casting) {
+            if (u.lastDesiredSpeed > 22 && moved < 9 && u.lastTerrainBlocked && !u.inRangeLocked && !holdingSteady && u.rootTimer <= 0 && !u.casting) {
               u.avoidDir = -u.avoidDir;
-              u.detourTimer = 0.65;
+              u.detourTimer = 0.58;
               u.detourAngle = Math.atan2(dy, dx) + u.avoidDir * 1.15;
               if (u.retargetTimer > 0.1) u.retargetTimer = 0;
             }
             u.lastCheckX = u.x;
             u.lastCheckY = u.y;
-            u.stuckCheckTimer = 0.58 + this.rng() * 0.24;
+            u.stuckCheckTimer = 0.62 + this.rng() * 0.24;
           }
+          u.lastTerrainBlocked = false;
 
           if (d <= effectiveRange) {
             inRange = true;
             u.inRangeLocked = true;
-            if (Math.abs(dx) > 6) u.facing = dx >= 0 ? 1 : -1;
+            if (Math.abs(dx) > 6) {
+              u.facing = dx >= 0 ? 1 : -1;
+              u.facingLockTimer = 0.18;
+            }
             u.angle = Math.atan2(dy, dx);
             hotX += u.x; hotY += u.y; hotWeight += (def.role === 'titan' ? 6 : 1);
 
             if (isRanged && d < 115 && def.role === 'ranged' && sq && sq.order === 'skirmish') {
-              // Wall-safe kiting: step back when clear, otherwise strafe around banks/edges!
+              // Wall-safe kiting: backpedal aiming at the enemy (never spin backward!)
               const bx = -dx / d;
               const by = -dy / d;
               const testX = u.x + bx * 32;
@@ -614,17 +654,16 @@
               const backBlocked = testX < 46 || testX > C.WORLD_W - 46 || testY < 46 || testY > C.WORLD_H - 46 ||
                 (!u.flying && terrain && terrain.isBlocked(testX, testY));
               if (!backBlocked) {
-                desiredX = bx * maxSpd * 0.62;
-                desiredY = by * maxSpd * 0.62;
+                desiredX = bx * maxSpd * 0.60;
+                desiredY = by * maxSpd * 0.60;
               } else {
-                // Strafe sideways along safe ground instead of pinning into water/wall
                 const sx = -by * u.avoidDir;
                 const sy = bx * u.avoidDir;
                 const stX = clamp(u.x + sx * 28, 32, C.WORLD_W - 32);
                 const stY = clamp(u.y + sy * 28, 32, C.WORLD_H - 32);
                 if (u.flying || !terrain || !terrain.isBlocked(stX, stY)) {
-                  desiredX = sx * maxSpd * 0.55;
-                  desiredY = sy * maxSpd * 0.55;
+                  desiredX = sx * maxSpd * 0.52;
+                  desiredY = sy * maxSpd * 0.52;
                 } else {
                   u.avoidDir = -u.avoidDir;
                 }
@@ -632,17 +671,18 @@
             }
           } else {
             u.inRangeLocked = false;
-            // Tactical squad waypoint logic (flank, hold, guard, cast)
+            // Tactical squad waypoint logic (per-unit slot anchors keep phalanxes razor-straight!)
             let goalX = target.x;
             let goalY = target.y;
+            let holdAtSlot = false;
+            let returnToSlot = false;
             const hasActiveRiver = !u.flying && terrain && terrain.biome && terrain.biome.hasRiver && terrain.biome.riverType !== 'ice' && terrain.getRiverXAt && terrain.fords && terrain.fords.length > 0;
-            if (u.detourTimer > 0) {
-              // Brief committed perpendicular step to escape a tight deadlock/corner
+            if (u.detourTimer > 0 && !holdingSteady) {
+              // Brief committed perpendicular step to clear a real terrain obstacle corner
               goalX = clamp(u.x + Math.cos(u.detourAngle) * 140, 40, C.WORLD_W - 40);
               goalY = clamp(u.y + Math.sin(u.detourAngle) * 140, 40, C.WORLD_H - 40);
             } else if (sq && (sq.order === 'flankN' || sq.order === 'flankS') && sq.flankPhase === 0 && enemyAlive > 6) {
               const isNorth = sq.order === 'flankN';
-              // On river maps, align ground flankers to the north/south BRIDGE instead of impassable water!
               const bridge = hasActiveRiver ? (isNorth ? terrain.fords[0] : terrain.fords[terrain.fords.length - 1]) : null;
               const fx = bridge ? bridge.x : C.WORLD_W * 0.5;
               const fy = bridge ? bridge.y : (isNorth ? 145 : C.WORLD_H - 145);
@@ -652,12 +692,17 @@
                 goalX = fx;
                 goalY = fy;
               }
-            } else if (sq && sq.order === 'hold' && d > 235 && enemyAlive > 6) {
-              // Hold disciplined rank near squad anchor until enemy closes in
-              goalX = sq.anchorX;
-              goalY = sq.anchorY;
+            } else if (sq && sq.order === 'hold' && !sq.holdBroken && enemyAlive > 6) {
+              // Hold rock-solid individual formation slot! Engage threats inside 220px, leash beyond 165px from slot
+              const foeInReach = d <= 220 && Math.hypot(target.x - slotX, target.y - slotY) <= 270;
+              if (!foeInReach || distFromSlot > 165) {
+                returnToSlot = true;
+                goalX = slotX;
+                goalY = slotY;
+                if (distFromSlot <= 16) holdAtSlot = true;
+              }
             } else if (sq && sq.order === 'guard' && d > 210 && enemyAlive > 6) {
-              // Protect closest friendly mage or ranged unit from flankers
+              // Protect closest friendly mage or ranged unit in a neat spread formation (never stack on 1 dot!)
               let vip = null, bestVipD = Infinity;
               const vStep = Math.max(1, (n / 120) | 0);
               for (let j = (u.id % vStep); j < n; j += vStep) {
@@ -668,80 +713,92 @@
                 if (ds < bestVipD) { bestVipD = ds; vip = ally; }
               }
               if (vip) {
-                const gx = vip.x + (u.side === 0 ? 52 : -52);
-                const gy = vip.y + ((u.slotIdx % 3) - 1) * 20;
-                if (Math.hypot(u.x - gx, u.y - gy) > 24) {
-                  goalX = gx;
-                  goalY = gy;
-                } else {
-                  goalX = u.x;
-                  goalY = u.y;
-                }
+                goalX = vip.x + (u.side === 0 ? 54 : -54) + (u.slotOffX || 0) * 0.35;
+                goalY = vip.y + (u.slotOffY || 0) * 0.65;
               } else {
-                goalX = sq.anchorX;
-                goalY = sq.anchorY;
+                goalX = slotX;
+                goalY = slotY;
+              }
+              if (Math.hypot(u.x - goalX, u.y - goalY) <= 18) {
+                returnToSlot = true;
+                holdAtSlot = true;
               }
             } else if (sq && sq.order === 'cast' && d > 370) {
-              // Casters advance moderately toward the front without running past melee guards
               goalX = u.x + (target.x - u.x) * 0.45;
               goalY = u.y + (target.y - u.y) * 0.25;
             }
 
-            const gdx0 = goalX - u.x;
-            // Clean bridge crossing state machine (no corner bounce!)
-            if (hasActiveRiver) {
-              const rXHere = terrain.getRiverXAt(u.y);
-              const rXGoal = terrain.getRiverXAt(goalY);
-              const crossing = rXHere !== null && rXGoal !== null &&
-                Math.abs(u.x - rXHere) > 10 &&
-                (u.x - rXHere) * (goalX - rXGoal) < 0;
-              const ford = terrain.getNearestFord(u.x, u.y);
-              if (ford) {
-                const safeHalfH = ford.halfH - 28;
-                const onBridgeSpanX = Math.abs(u.x - ford.x) < ford.halfW + 30;
-                if (crossing) {
-                  if (onBridgeSpanX && Math.abs(u.y - ford.y) <= safeHalfH) {
-                    // Already aligned on the bridge mouth: march straight across!
-                    goalX = ford.x + (goalX > ford.x ? ford.halfW + 56 : -(ford.halfW + 56));
-                    goalY = clamp(goalY, ford.y - safeHalfH, ford.y + safeHalfH);
-                  } else if (Math.abs(u.y - ford.y) > safeHalfH) {
-                    // Stage cleanly in front of the bridge entrance on our own bank
-                    const bankSign = u.x < ford.x ? -1 : 1;
-                    goalX = ford.x + bankSign * (ford.halfW + 24);
-                    goalY = ford.y;
-                  } else {
-                    // Enter the bridge center line
-                    goalX = ford.x + (goalX > ford.x ? ford.halfW + 46 : -(ford.halfW + 46));
+            if (holdAtSlot) {
+              // Plant feet cleanly facing the enemy line — ZERO spinning or drifting!
+              desiredX = 0;
+              desiredY = 0;
+              u.facing = (d < 460 && Math.abs(dx) > 12) ? (dx >= 0 ? 1 : -1) : forwardFacing;
+              u.angle = u.facing >= 0 ? 0 : Math.PI;
+            } else {
+              // Clean bridge crossing state machine (no corner bounce!)
+              if (hasActiveRiver) {
+                const rXHere = terrain.getRiverXAt(u.y);
+                const rXGoal = terrain.getRiverXAt(goalY);
+                const crossing = rXHere !== null && rXGoal !== null &&
+                  Math.abs(u.x - rXHere) > 10 &&
+                  (u.x - rXHere) * (goalX - rXGoal) < 0;
+                const ford = terrain.getNearestFord(u.x, u.y);
+                if (ford) {
+                  const safeHalfH = ford.halfH - 28;
+                  const onBridgeSpanX = Math.abs(u.x - ford.x) < ford.halfW + 30;
+                  if (crossing) {
+                    if (onBridgeSpanX && Math.abs(u.y - ford.y) <= safeHalfH) {
+                      goalX = ford.x + (goalX > ford.x ? ford.halfW + 56 : -(ford.halfW + 56));
+                      goalY = clamp(goalY, ford.y - safeHalfH, ford.y + safeHalfH);
+                    } else if (Math.abs(u.y - ford.y) > safeHalfH) {
+                      const bankSign = u.x < ford.x ? -1 : 1;
+                      goalX = ford.x + bankSign * (ford.halfW + 24);
+                      goalY = ford.y;
+                    } else {
+                      goalX = ford.x + (goalX > ford.x ? ford.halfW + 46 : -(ford.halfW + 46));
+                      goalY = ford.y;
+                    }
+                  } else if (onBridgeSpanX && Math.abs(u.y - ford.y) > safeHalfH && Math.abs(u.y - ford.y) < ford.halfH + 10) {
                     goalY = ford.y;
                   }
-                } else if (onBridgeSpanX && Math.abs(u.y - ford.y) > safeHalfH && Math.abs(u.y - ford.y) < ford.halfH + 10) {
-                  // Keep units nudged onto the bridge deck rather than scraping the lip
-                  goalY = ford.y;
                 }
               }
-            }
 
-            // Obstacle-feeler steering (smoothly routes around desert oasis, pillars, rocks & banks!)
-            const gdx = goalX - u.x;
-            const gdy = goalY - u.y;
-            const gd = Math.hypot(gdx, gdy) || 0.001;
-            if (gd > 10) {
-              let steerA = Math.atan2(gdy, gdx);
-              if (!u.flying && terrain && !inHazardNow) {
-                steerA = this._steerAroundTerrain(u, steerA, Math.min(48, gd));
+              // Obstacle-feeler steering (smoothly routes around desert oasis, pillars, rocks & banks!)
+              const gdx = goalX - u.x;
+              const gdy = goalY - u.y;
+              const gd = Math.hypot(gdx, gdy) || 0.001;
+              if (gd > 10) {
+                const rawA = Math.atan2(gdy, gdx);
+                let steerA = rawA;
+                if (!u.flying && terrain && !inHazardNow) {
+                  steerA = this._steerAroundTerrain(u, rawA, Math.min(48, gd));
+                  if (Math.abs(angleDiff(steerA, rawA)) > 0.08) u.lastTerrainBlocked = true;
+                }
+                const moveScale = returnToSlot ? Math.min(1, gd / 34) : 1.0;
+                desiredX = Math.cos(steerA) * maxSpd * moveScale;
+                desiredY = Math.sin(steerA) * maxSpd * moveScale;
+                if (returnToSlot && distFromSlot < 56) {
+                  // Face forward toward the enemy while settling back into phalanx slot!
+                  u.facing = forwardFacing;
+                  u.angle = forwardFacing >= 0 ? 0 : Math.PI;
+                } else if (Math.abs(desiredX) > 10 && u.facingLockTimer <= 0) {
+                  u.facing = desiredX >= 0 ? 1 : -1;
+                  u.facingLockTimer = 0.16;
+                  u.angle = steerA;
+                } else {
+                  u.angle = steerA;
+                }
+              } else {
+                u.facing = forwardFacing;
+                u.angle = forwardFacing >= 0 ? 0 : Math.PI;
               }
-              desiredX = Math.cos(steerA) * maxSpd;
-              desiredY = Math.sin(steerA) * maxSpd;
-              if (Math.abs(desiredX) > 8) u.facing = desiredX >= 0 ? 1 : -1;
-              u.angle = steerA;
-            } else if (Math.abs(gdx0) > 8) {
-              u.facing = gdx0 >= 0 ? 1 : -1;
             }
           }
         }
         u.lastDesiredSpeed = Math.hypot(desiredX, desiredY);
 
-        // Fast local separation using spatial grid (calmer when holding rank in range!)
+        // Fast local separation using spatial grid (rock-solid stillness for braced phalanxes & ranged lines!)
         let sepX = 0;
         let sepY = 0;
         const myR = def.radius;
@@ -756,15 +813,16 @@
           const ds = ox * ox + oy * oy;
           if (ds > 0.01 && ds < minD * minD) {
             const d = Math.sqrt(ds);
-            const push = ((minD - d) / minD) * (o.def.mass / (def.mass + o.def.mass)) * 2.0;
-            sepX += (ox / d) * push * 44;
-            sepY += (oy / d) * push * 44;
+            const sameSide = o.side === u.side ? 0.72 : 1.0;
+            const push = ((minD - d) / minD) * (o.def.mass / (def.mass + o.def.mass)) * 1.9 * sameSide;
+            sepX += (ox / d) * push * 42;
+            sepY += (oy / d) * push * 42;
             neighbors++;
           }
         });
-        if (inRange && u.lastDesiredSpeed < 5) {
-          sepX *= 0.34;
-          sepY *= 0.34;
+        if (u.lastDesiredSpeed < 4) {
+          sepX *= inRange ? 0.28 : 0.18;
+          sepY *= inRange ? 0.28 : 0.18;
         }
 
         // Apply motion unless rooted (non-flying units slide around water/lava/pillars!)
@@ -774,18 +832,25 @@
         } else {
           u.vx += ((desiredX + sepX) - u.vx) * moveBlend;
           u.vy += ((desiredY + sepY) - u.vy) * moveBlend;
+          if (u.lastDesiredSpeed < 4 && Math.hypot(u.vx, u.vy) < 4.5) {
+            u.vx = 0;
+            u.vy = 0;
+          }
           const nx = clamp(u.x + u.vx * dt, 24, C.WORLD_W - 24);
           const ny = clamp(u.y + u.vy * dt, 28, C.WORLD_H - 28);
           if (u.flying || !terrain || inHazardNow || !terrain.isBlocked(nx, ny)) {
             u.x = nx;
             u.y = ny;
           } else if (!terrain.isBlocked(nx, u.y)) {
+            u.lastTerrainBlocked = true;
             u.x = nx;
             u.vy *= 0.2;
           } else if (!terrain.isBlocked(u.x, ny)) {
+            u.lastTerrainBlocked = true;
             u.y = ny;
             u.vx *= 0.2;
           } else {
+            u.lastTerrainBlocked = true;
             // Gently nudge along bank tangent toward nearest bridge if stuck against river/obstacle
             const ford = terrain.getNearestFord ? terrain.getNearestFord(u.x, u.y) : null;
             if (ford) {
@@ -1034,16 +1099,24 @@
         // Blind miss chance
         if (attacker.blindTimer > 0 && this.rng() < 0.42) return;
         // Agile evasion against non-splash strikes
-        if (!isCleave && foeTraits.indexOf('agile') !== -1 && this.rng() < 0.10) return;
+        if (!isCleave && foeTraits.indexOf('agile') !== -1 && this.rng() < 0.10) {
+          this._spawnFloatText(foe.x, foe.y - 20, 'DODGE', '#aef2ff', 0.55);
+          return;
+        }
 
         // Brace negates incoming charge bonus when standing ground
         const foeBraced = foeTraits.indexOf('brace') !== -1 && Math.hypot(foe.vx, foe.vy) < (foe.spdVal || foe.def.speed) * 0.45;
         const effCharge = foeBraced ? 1.0 : chargeBonus;
         let dmg = (attacker.atkVal || def.attack) * effCharge;
+        if (effCharge > 1.2) {
+          this.shockwaves.push({ x: foe.x, y: foe.y, r: 4, maxR: 34, color: '#ffe59c', life: 0.28, maxLife: 0.28 });
+          if (this.rng() < 0.35) this._spawnFloatText(foe.x, foe.y - 24, 'CHARGE!', '#ffd966', 0.78);
+        }
 
         // Anti-large / braced pike bonus (also skewers swooping Dragons & Seraphs!)
         if (traits.indexOf('antiLarge') !== -1 && (foe.def.role === 'cavalry' || foe.def.role === 'chariot' || foe.def.role === 'titan' || foe.flying || foeTraits.indexOf('large') !== -1)) {
           dmg *= 1.85;
+          if (this.rng() < 0.45) this._spawnFloatText(foe.x, foe.y - 26, 'SKEWER!', '#ffb566', 0.78);
         }
         // Directional shield block (only frontal 130° arc!)
         const hitAngle = Math.atan2(attacker.y - foe.y, attacker.x - foe.x);
@@ -1051,7 +1124,11 @@
         let shieldChance = isFront ? foe.def.shield : 0;
         if (foe.shieldTimer > 0) shieldChance += 0.32;
         if (this.rng() < shieldChance) {
-          this._spawnParticle(foe.x, foe.y - 8, (this.rng() - 0.5) * 80, -40 - this.rng() * 30, '#ffe899', 2.6, 0.25);
+          for (let sp = 0; sp < 4; sp++) {
+            const sa = hitAngle + (this.rng() - 0.5) * 1.4;
+            this._spawnParticle(foe.x, foe.y - 8, Math.cos(sa) * (55 + this.rng() * 55), Math.sin(sa) * 45 - 35, sp === 0 ? '#ffffff' : '#ffe899', 2.4, 0.24);
+          }
+          if (this.rng() < 0.14) this._spawnFloatText(foe.x, foe.y - 20, 'BLOCK', '#e8edf7', 0.5);
           if (this.rng() < 0.25) this.events.push({ type: 'clang' });
           return;
         }
@@ -1450,8 +1527,13 @@
                 }
               }
             });
-            if (!hit && p.type.indexOf('arrow') !== -1 && this.rng() < 0.32) {
-              this.decalQueue.push({ type: 'arrow', x: p.tx, y: p.ty, angle: Math.atan2(p.ty - p.sy, p.tx - p.sx) });
+            if (!hit) {
+              if (this.terrain && this.terrain.getTerrainAt(p.tx, p.ty) === M.const.TERRAIN.WATER) {
+                this.shockwaves.push({ x: p.tx, y: p.ty, r: 2, maxR: 15, color: '#9ee8ff', life: 0.32, maxLife: 0.32 });
+                this._spawnParticle(p.tx, p.ty, (this.rng() - 0.5) * 24, -26, '#c8f5ff', 2.2, 0.28, true);
+              } else if (p.type.indexOf('arrow') !== -1 && this.rng() < 0.32) {
+                this.decalQueue.push({ type: 'arrow', x: p.tx, y: p.ty, angle: Math.atan2(p.ty - p.sy, p.tx - p.sx) });
+              }
             }
           }
           this.projectiles.splice(i, 1);
@@ -1483,6 +1565,11 @@
           this.shockwaves.push({ x: m.x, y: m.y, r: 12, maxR: sp.radius * 1.25, color: sp.secondary || sp.color, life: 0.72, maxLife: 0.72 });
           this.shockwaves.push({ x: m.x, y: m.y, r: 6, maxR: sp.radius * 0.85, color: sp.color, life: 0.48, maxLife: 0.48 });
           this.decalQueue.push({ type: sp.decal || 'crater', x: m.x, y: m.y, r: sp.radius * 0.85 });
+          this.flashColor = sp.color || '#ff9933';
+          this.flashAlpha = Math.max(this.flashAlpha, 0.26);
+          if (this.smoulders.length < 16) {
+            this.smoulders.push({ x: m.x, y: m.y, color: sp.color || '#ff7722', life: 13, maxLife: 13, r: sp.radius * 0.45 });
+          }
           for (let k = 0; k < 38; k++) {
             const a = this.rng() * Math.PI * 2;
             const s = 60 + this.rng() * 240;
@@ -1602,6 +1689,21 @@
         foe.morale -= (finalDmg / foe.maxHp) * 32 * discMult;
       }
 
+      // Mark `hold` squads as under fire so they smartly advance instead of standing passively getting shot!
+      if (isProjectile) {
+        const sqHit = this._sqMap.get(foe.squadUid);
+        if (sqHit && sqHit.order === 'hold') {
+          sqHit.underFireTimer = 5.0;
+          if (!sqHit.holdBroken && (foe.hp / foe.maxHp < 0.85 || sqHit.aliveCount <= 10)) {
+            sqHit.holdBroken = true;
+          }
+        }
+      }
+      if (finalDmg >= 65 || foe.def.role === 'titan' && finalDmg >= 28) {
+        if (this.rng() < (foe.def.role === 'titan' ? 0.55 : 0.32)) {
+          this._spawnFloatText(foe.x + (this.rng() - 0.5) * 14, foe.y - foe.def.radius - 10, String(Math.round(finalDmg)), finalDmg >= 110 ? '#ffcf48' : '#fff0c4', 0.65);
+        }
+      }
       if (foe.hp <= 0) {
         this._killUnit(foe, attacker);
       } else if (this.rng() < 0.48) {
@@ -1738,6 +1840,11 @@
         };
         this._pushFeed('♛ ' + foe.def.name + ' slain' + (killer && killer.def ? ' by ' + killer.def.name : '') + '!', fCol, 'titan');
         this.events.push({ type: 'titan_fall', shake: 14 });
+        this.flashColor = fCol;
+        this.flashAlpha = Math.max(this.flashAlpha, 0.30);
+        if (this.smoulders.length < 16) {
+          this.smoulders.push({ x: foe.x, y: foe.y, color: fCol, life: 15, maxLife: 15, r: 28 });
+        }
         this.shockwaves.push({ x: foe.x, y: foe.y, r: 10, maxR: 150, color: fCol, life: 0.9, maxLife: 0.9 });
       }
       if (!foe.fearless && this.rng() < 0.45) {
@@ -1757,7 +1864,37 @@
       this.particles.push({ x, y, vx, vy, color, size, life, maxLife: life, solid: !!solid });
     }
 
+    _spawnFloatText(x, y, text, color, life) {
+      if (this.floatingTexts.length > 75) return;
+      this.floatingTexts.push({ x, y, vy: -34, text, color: color || '#ffe38e', life: life || 0.72, maxLife: life || 0.72 });
+    }
+
     _updateVisuals(dt) {
+      if (this.flashAlpha > 0) this.flashAlpha = Math.max(0, this.flashAlpha - dt * 0.95);
+      for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = this.floatingTexts[i];
+        ft.life -= dt;
+        if (ft.life <= 0) { this.floatingTexts.splice(i, 1); continue; }
+        ft.y += ft.vy * dt;
+        ft.vy *= 0.94;
+      }
+      for (let i = this.smoulders.length - 1; i >= 0; i--) {
+        const sm = this.smoulders[i];
+        sm.life -= dt;
+        if (sm.life <= 0) { this.smoulders.splice(i, 1); continue; }
+        if (this.rng() < 0.25) {
+          this._spawnParticle(
+            sm.x + (this.rng() - 0.5) * sm.r * 1.4,
+            sm.y + (this.rng() - 0.5) * sm.r * 0.8,
+            (this.rng() - 0.5) * 14 + 8,
+            -24 - this.rng() * 20,
+            this.rng() < 0.28 ? sm.color : '#292529',
+            this.rng() < 0.28 ? 2.6 : 5.2,
+            0.95 + this.rng() * 0.5,
+            true
+          );
+        }
+      }
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const p = this.particles[i];
         p.life -= dt;

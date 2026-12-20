@@ -389,12 +389,20 @@
           ctx.stroke();
         }
 
-        // Hero / Veteran warm golden ground halo
+        // Hero / Veteran warm golden ground halo & dramatic low-HP crimson warning pulse!
         if ((u.vetRank || 0) >= 1) {
           ctx.strokeStyle = u.vetRank >= 2 ? 'rgba(255, 224, 96, 0.78)' : 'rgba(255, 212, 110, 0.45)';
           ctx.lineWidth = u.vetRank >= 2 ? 2.2 : 1.5;
           ctx.beginPath();
           ctx.ellipse(u.x, u.y + 1, u.def.radius + 6, (u.def.radius + 6) * 0.5, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        if ((u.def.role === 'titan' || (u.vetRank || 0) >= 2) && u.hp < u.maxHp * 0.30) {
+          const pulse = 0.4 + 0.45 * Math.sin(tNow * 9 + u.id);
+          ctx.strokeStyle = 'rgba(255, 68, 52, ' + pulse.toFixed(2) + ')';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.ellipse(u.x, u.y + 2, u.def.radius + 11, (u.def.radius + 11) * 0.52, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
 
@@ -438,9 +446,10 @@
       // 13a. Opaque solid particles (blood droplets, acid splashes, bone chips, dust, cannon smoke!)
       this._drawParticles(ctx, sim, true);
 
-      // 13b. Additive spell spectacle layer (beams, lightning, shockwaves, glowing energy particles)
+      // 13b. Additive spell spectacle layer (ground light pools, beams, lightning, shockwaves, glowing energy particles)
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
+      this._drawLightPools(ctx, sim, tNow);
       this._drawBeams(ctx, sim);
       this._drawChains(ctx, sim);
       this._drawShockwaves(ctx, sim);
@@ -450,6 +459,9 @@
       // Solid falling meteor rock heads
       this._drawMeteors(ctx, sim);
 
+      // 13c. Crisp floating pixel combat callouts (CHARGE!, SKEWER!, BLOCK, Titan crits!)
+      this._drawFloatingTexts(ctx, sim);
+
       // 14. Rolling cloud shadows for cinematic depth
       this._drawCloudShadows(ctx, biome, tNow);
 
@@ -458,6 +470,15 @@
       // 15. Dynamic escalating weather + battle mood shift as deaths mount!
       const esc = clamp((sim.stats.totalKills || 0) / 220, 0, 1);
       this._drawWeather(ctx, biome, vw, vh, tNow * (1 + esc * 0.65));
+
+      // 15b. Screen-space additive impact flash (Meteors, Titan deaths, Warhorn!)
+      if (sim.flashAlpha > 0.01) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = rgba(sim.flashColor || '#fff2cc', Math.min(0.45, sim.flashAlpha));
+        ctx.fillRect(0, 0, vw, vh);
+        ctx.restore();
+      }
 
       // 16. Ambient biome tint + dynamic dusk/carnage mood escalation + vignette
       if (biome.ambientTint) {
@@ -546,25 +567,44 @@
     }
 
     _drawSquadStandards(ctx, sim) {
+      const t = performance.now() * 0.005;
       for (const sq of sim.squads) {
         if (sq.aliveCount <= 0) continue;
         const fac = M.data.FACTIONS[sq.factionId];
+        const wave = Math.sin(t + sq.anchorY * 0.02) * 2.2;
+        const dir = sq.side === 0 ? 1 : -1;
         ctx.save();
         ctx.translate(sq.centerX, sq.centerY - 30);
-        // flagpole + pennant
-        ctx.strokeStyle = 'rgba(0,0,0,0.6)';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(0, -10); ctx.stroke();
+        // Flagpole
+        ctx.strokeStyle = 'rgba(18,14,10,0.85)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(0, 15); ctx.lineTo(0, -13); ctx.stroke();
+        // Flowing pennant cloth fluttering in the wind!
         ctx.fillStyle = fac.colors.primary;
         ctx.strokeStyle = fac.colors.secondary;
         ctx.lineWidth = 1.5;
-        ctx.fillRect(-10, -12, 20, 13);
-        ctx.strokeRect(-10, -12, 20, 13);
+        ctx.beginPath();
+        ctx.moveTo(0, -13);
+        ctx.lineTo(dir * 12, -13 + wave * 0.5);
+        ctx.lineTo(dir * 22, -11 + wave);
+        ctx.lineTo(dir * 18, -5 + wave * 0.6);
+        ctx.lineTo(dir * 22, 0 + wave);
+        ctx.lineTo(dir * 11, 0 + wave * 0.4);
+        ctx.lineTo(0, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Compact squad count badge
+        ctx.fillStyle = 'rgba(10, 11, 17, 0.82)';
+        ctx.fillRect(-10, -24, 20, 11);
+        ctx.strokeStyle = fac.colors.secondary;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-10, -24, 20, 11);
         ctx.fillStyle = fac.colors.trim || '#fff';
-        ctx.font = 'bold 9.5px Silkscreen, "Courier New", monospace';
+        ctx.font = 'bold 8.5px Silkscreen, "Courier New", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(sq.aliveCount, 0, -5);
+        ctx.fillText(sq.aliveCount, 0, -18);
         ctx.restore();
       }
     }
@@ -658,14 +698,67 @@
         ctx.save();
         ctx.translate(s.x, s.y);
         ctx.rotate(s.angle);
-        ctx.strokeStyle = rgba(s.color, alpha * 0.85);
-        ctx.lineWidth = 4.5 * alpha + 1.5;
         ctx.lineCap = 'round';
+        // Outer colored weapon energy trail
+        ctx.strokeStyle = rgba(s.color, alpha * 0.72);
+        ctx.lineWidth = 6.2 * alpha + 1.8;
         ctx.beginPath();
-        ctx.arc(0, 0, s.radius * 0.65, -0.95, 0.95);
+        ctx.arc(0, 0, s.radius * 0.66, -1.0, 1.0);
+        ctx.stroke();
+        // Crisp bright inner steel/plasma razor arc!
+        ctx.strokeStyle = rgba('#ffffff', alpha * 0.92);
+        ctx.lineWidth = 2.2 * alpha + 0.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, s.radius * 0.68, -0.82, 0.82);
         ctx.stroke();
         ctx.restore();
       }
+    }
+
+    _drawLightPools(ctx, sim, tNow) {
+      // Soft ground radiance cast by shockwaves, beams & active smouldering craters!
+      for (let i = 0; i < sim.shockwaves.length; i++) {
+        const s = sim.shockwaves[i];
+        const a = (s.life / s.maxLife) * 0.22;
+        if (a < 0.02 || s.maxR < 26) continue;
+        const g = ctx.createRadialGradient(s.x, s.y, 1, s.x, s.y, s.r * 1.15);
+        g.addColorStop(0, rgba(s.color, a));
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 1.15, 0, Math.PI * 2); ctx.fill();
+      }
+      if (sim.smoulders) {
+        for (let i = 0; i < sim.smoulders.length; i++) {
+          const sm = sim.smoulders[i];
+          const fade = clamp(sm.life / sm.maxLife, 0, 1);
+          const pulse = 0.85 + 0.15 * Math.sin(tNow * 6 + i * 2.3);
+          const g = ctx.createRadialGradient(sm.x, sm.y, 2, sm.x, sm.y, sm.r * 1.6);
+          g.addColorStop(0, rgba(sm.color || '#ff6a1a', 0.22 * fade * pulse));
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(sm.x, sm.y, sm.r * 1.6, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    _drawFloatingTexts(ctx, sim) {
+      const list = sim.floatingTexts;
+      if (!list || list.length === 0) return;
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 10px Silkscreen, "Courier New", monospace';
+      for (let i = 0; i < list.length; i++) {
+        const ft = list[i];
+        const a = clamp((ft.life / ft.maxLife) * 1.5, 0, 1);
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = '#0d0904';
+        ctx.lineWidth = 3;
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      }
+      ctx.restore();
     }
 
     _drawProjectiles(ctx, sim) {
