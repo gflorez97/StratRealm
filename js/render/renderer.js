@@ -295,10 +295,30 @@
         // Soft glowing aura behind legendaries, large monsters, mages & flyers
         if (u.def.visual && u.def.visual.glow && (u.def.role === 'legendary' || uIsLarge || u.def.role === 'mage' || u.def.role === 'flying')) {
           const glowImg = M.sprites.getGlowSprite(u.def.visual.glow);
-          const gs = uR * 3.1;
-          ctx.globalAlpha = (uIsLarge || u.def.role === 'legendary') ? 0.40 : 0.28;
-          ctx.drawImage(glowImg, u.x - gs * 0.5, u.y - gs * 0.5 - 8 + bob, gs, gs);
+          const gs = u.def.role === 'legendary' && !uIsLarge ? uR * 4.4 : uR * 3.1;
+          ctx.globalAlpha = u.def.role === 'legendary' && !uIsLarge ? 0.56 : ((uIsLarge || u.def.role === 'legendary') ? 0.40 : 0.28);
+          ctx.drawImage(glowImg, u.x - gs * 0.5, u.y - gs * 0.5 - 10 + bob, gs, gs);
           ctx.globalAlpha = 1;
+        }
+        // Subtle aristocratic rotating ground crest ring so regular-sized Legendaries pop in dense crowds!
+        if (u.def.role === 'legendary') {
+          const legCol = (u.def.visual && u.def.visual.glow) || '#ffe48a';
+          const rx = uR + (uIsLarge ? 12 : 10);
+          ctx.save();
+          ctx.translate(u.x, u.y + 2);
+          ctx.strokeStyle = rgba(legCol, 0.72);
+          ctx.lineWidth = uIsLarge ? 2.0 : 1.8;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, rx * 0.52, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([5, 4]);
+          ctx.lineDashOffset = -tNow * 18;
+          ctx.strokeStyle = 'rgba(255, 244, 184, 0.85)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx + 3, (rx + 3) * 0.52, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
         }
 
         // Draw crisp pixel-art miniature (exact aspect ratio, nearest-neighbor; tilts when hurled mid-air!)
@@ -429,6 +449,21 @@
           ctx.stroke();
         }
 
+        // Rising subtle twinkling pixel sparks around regular-sized Legendary heroes
+        if (u.def.role === 'legendary' && !uIsLarge) {
+          const sCol = (u.def.visual && u.def.visual.glow) || '#ffe48a';
+          for (let m = 0; m < 3; m++) {
+            const ph = (tNow * 1.1 + u.id * 0.37 + m * 0.33) % 1;
+            const ang = tNow * 1.8 + m * 2.09 + u.id;
+            const mx = Math.round(u.x + Math.cos(ang) * (uR + 7));
+            const my = Math.round(u.y - 6 - ph * 34 + bob);
+            ctx.fillStyle = m === 0 ? '#fffdf0' : sCol;
+            ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.9;
+            ctx.fillRect(mx, my, 2, 2);
+          }
+          ctx.globalAlpha = 1;
+        }
+
         // Clean mini HP bars for Legendaries, Heroes, or Selected Unit
         if (u.id === selectedId || u.def.role === 'legendary' || (u.vetRank || 0) >= 2) {
           const bw = uIsLarge ? 60 : (u.def.role === 'legendary' ? 40 : 34);
@@ -438,6 +473,27 @@
           ctx.fillRect(u.x - bw * 0.5, by, bw, 5);
           ctx.fillStyle = u.side === 0 ? '#ffd05c' : '#ff5e47';
           ctx.fillRect(u.x - bw * 0.5 + 1, by + 1, (bw - 2) * pct, 3);
+          if (u.def.role === 'legendary') {
+            // Crisp pixel-art golden crown icon (avoids ugly font-fallback glyph distortion!)
+            const cx = Math.round(u.x - bw * 0.5 - 9);
+            const cy = Math.round(by - 1);
+            ctx.fillStyle = '#191004';
+            ctx.fillRect(cx - 1, cy + 1, 9, 6);
+            ctx.fillRect(cx - 1, cy, 2, 2);
+            ctx.fillRect(cx + 2, cy - 1, 3, 3);
+            ctx.fillRect(cx + 6, cy, 2, 2);
+            ctx.fillStyle = '#f5b82e';
+            ctx.fillRect(cx, cy + 4, 7, 2);
+            ctx.fillRect(cx, cy + 2, 2, 2);
+            ctx.fillRect(cx + 2, cy + 1, 3, 3);
+            ctx.fillRect(cx + 5, cy + 2, 2, 2);
+            ctx.fillStyle = '#fff5b8';
+            ctx.fillRect(cx, cy + 1, 1, 1);
+            ctx.fillRect(cx + 3, cy, 1, 1);
+            ctx.fillRect(cx + 6, cy + 1, 1, 1);
+            ctx.fillStyle = '#ff4b5c';
+            ctx.fillRect(cx + 3, cy + 3, 1, 1);
+          }
         }
 
         // Golden pixel Veteran / Hero star badge above head!

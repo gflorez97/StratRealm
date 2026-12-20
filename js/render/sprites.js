@@ -662,10 +662,13 @@
     const G = GOLD;
     const wingShd = parseCol('#9bb0c9');
 
-    // Radiant Golden Sunburst Rays behind shoulders
-    for (let r = -3; r <= 3; r++) {
-      const a = -Math.PI * 0.5 + r * 0.34;
-      pb.line(cx, 15, cx + Math.cos(a) * 18, 15 + Math.sin(a) * 14, r % 2 === 0 ? parseCol('#ffe88a') : G.mid);
+    // Radiant Golden Sunburst Rays & Sacred Ring behind shoulders
+    pb.ellipse(cx, 18, 13, 12, parseCol('#c98f1e'));
+    pb.ellipse(cx, 18, 11, 10, parseCol('#fff3b0'));
+    pb.ellipse(cx, 18, 9, 8, parseCol('#e5e1d6'));
+    for (let r = -4; r <= 4; r++) {
+      const a = -Math.PI * 0.5 + r * 0.28;
+      pb.line(cx, 15, cx + Math.cos(a) * 20, 15 + Math.sin(a) * 15, r % 2 === 0 ? parseCol('#fff3a8') : G.hi);
     }
 
     // Three magnificent staggered pairs of feathered wings!
@@ -674,34 +677,39 @@
     drawAngelWingPx(pb, cx - 4, cy + 7, pose === 0, true, 1.24);
     pb.line(cx - 5, cy + 5, cx - 16, cy - 2 + (pose ? 0 : 4), wingShd);
     drawAngelWingPx(pb, cx - 1, cy - 9, pose === 1, false, 1.12);
-    // Secondary foreground right feather tips
+    // Secondary foreground right feather tips with gold leading edges
     pb.poly([[cx + 3, cy - 7], [cx + 14, cy - 19 + pose * 2], [cx + 18, cy - 10 + pose * 2], [cx + 7, cy - 1]], parseCol('#edf3f9'), WHITE, wingShd);
     pb.line(cx + 6, cy - 5, cx + 15, cy - 13 + pose * 2, G.hi);
     pb.poly([[cx + 4, cy + 2], [cx + 14, cy - 5 + pose * 2], [cx + 16, cy + 3], [cx + 6, cy + 7]], parseCol('#f5f0e1'), WHITE, G.mid);
 
-    // Radiant white-gold flowing robes & sculpted breastplate
-    pb.poly([[cx - 8, 17], [cx + 8, 17], [cx + 11, 42], [cx - 11, 42]], parseCol('#e5e1d6'), WHITE, parseCol('#9da8ba'));
+    // Radiant white-gold flowing robes, crimson royal sash & gilded breastplate filigree
+    pb.poly([[cx - 8, 17], [cx + 8, 17], [cx + 12, 42], [cx - 12, 42]], parseCol('#e5e1d6'), WHITE, parseCol('#9da8ba'));
+    pb.line(cx - 10, 41, cx + 10, 41, G.hi);
     pb.line(cx - 6, 28, cx - 8, 41, parseCol('#97a3b5'));
     pb.line(cx + 6, 28, cx + 8, 41, parseCol('#97a3b5'));
     pb.shadedBox(cx - 6, 16, 12, 9, GOLD);
-    pb.rect(cx - 2, 16, 4, 26, G.mid);
+    pb.rect(cx - 2, 16, 4, 26, parseCol('#c42736'));
     pb.rect(cx - 1, 16, 2, 26, G.hi);
-    pb.disc(cx - 8, 18, 4.0, G.mid, G.hi);
-    pb.disc(cx + 8, 18, 4.0, G.mid, G.hi);
+    pb.disc(cx - 8, 18, 4.2, G.mid, WHITE);
+    pb.disc(cx + 8, 18, 4.2, G.mid, WHITE);
+    pb.px(cx - 8, 18, parseCol('#4fc8ff')); pb.px(cx + 8, 18, parseCol('#4fc8ff'));
     pb.rect(cx - 7, 25, 14, 3, parseCol('#1d5da3'));
     pb.rect(cx - 2, 25, 4, 3, G.hi);
+    pb.px(cx, 26, WHITE);
 
-    // Blazing Flaming Sun Greatsword!
+    // Blazing Flaming Sun Greatsword with orbiting ember motes!
     pb.line(cx + 8, 23, cx + 23, 8 + pose * 3, parseCol('#ffae24'), 4);
     pb.line(cx + 9, 22, cx + 23, 8 + pose * 3, parseCol('#ffe885'), 2);
     pb.line(cx + 10, 21, cx + 23, 8 + pose * 3, WHITE, 1);
+    pb.px(cx + 21, 5 + pose * 2, WHITE);
+    pb.px(cx + 16, 10 + pose * 2, parseCol('#ffe885'));
     pb.rect(cx + 5, 22, 7, 2, G.hi);
 
     // Head, Double Halo Ring & Sun Crown
     pb.ellipse(cx, 12, 4.6, 4.6, parseCol('#fff0d6'), WHITE, parseCol('#d9be9c'));
-    pb.ellipse(cx, 5.5, 8.0, 2.4, G.hi);
-    pb.ellipse(cx, 5.5, 5.2, 1.1, WHITE);
-    pb.px(cx - 3, 6, G.hi); pb.px(cx, 3, WHITE); pb.px(cx + 3, 6, G.hi);
+    pb.ellipse(cx, 5.5, 8.6, 2.6, G.hi);
+    pb.ellipse(cx, 5.5, 5.4, 1.2, WHITE);
+    pb.px(cx - 4, 6, G.hi); pb.px(cx - 2, 3, G.hi); pb.px(cx, 2, WHITE); pb.px(cx + 2, 3, G.hi); pb.px(cx + 4, 6, G.hi);
 
     pb.outline([36, 24, 12, 255]);
     return { pb, anchorY: 44 };
@@ -1650,25 +1658,44 @@
     const st = pose ? 1 : 0;
 
     if (v.body === 'jedi_master') {
-      // Heroic Radiant Hooded Grandmaster Prime (44×40 — sweeping cloak, Force halo & blazing saber arc!)
+      // Ornate Radiant Hooded Grandmaster Prime (44×40 — sharp peaked hood, bright Force shoulder arc, gilded mantle & crackling plasma blade!)
       const pb = new PixelBuf(44, 40);
       const cx = 21;
-      // Glowing cyan Force aura arc behind shoulders!
-      pb.ellipse(cx, 17, 11, 12, parseCol('#1c4466'));
-      pb.ellipse(cx, 17, 8, 9, parseCol('#0c1828'));
-      // Sweeping twilight cloak + golden shoulder mantle!
-      pb.poly([[cx - 10, 13], [cx + 8, 13], [cx + 14, 36], [cx - 15, 36]], CLOAK.mid, CLOAK.hi, CLOAK.dk);
-      pb.rect(cx - 8, 13, 16, 3, GOLD.hi);
-      pb.poly([[cx - 5, 13], [cx + 5, 13], [cx + 6, 35], [cx - 6, 35]], ROBE.mid, ROBE.hi, ROBE.lo);
-      pb.rect(cx - 6, 22, 12, 2, GOLD.mid);
-      // Hood & glowing eyes
-      pb.ellipse(cx, 9.5, 5.2, 4.8, CLOAK.mid, CLOAK.hi, CLOAK.dk);
-      pb.rect(cx - 2, 8, 4, 3, SK.mid);
-      pb.px(cx - 1, 9, parseCol(saberCol)); pb.px(cx + 1, 9, parseCol(saberCol));
-      // Ornate gold hilt + long blazing plasma saber!
-      pb.rect(cx + 5, 20, 4, 2, GOLD.hi);
+      const CYAN = parseCol(saberCol);
+      const PALE_R = ramp('#ece6d4');
+      // Crisp radiant cyan Force ring behind shoulders (leaves peaked hood silhouette sharply framed!)
+      pb.ellipse(cx, 19, 13, 10, CYAN);
+      pb.ellipse(cx, 19, 11, 8, parseCol('#12294a'));
+      pb.px(cx - 13, 11, WHITE); pb.px(cx + 13, 11, GOLD.hi);
+      pb.px(cx - 14, 19, GOLD.hi); pb.px(cx + 14, 19, WHITE);
+      // Tapered billowing royal-blue cape with sharp gold borders (clean shouldered hero silhouette!)
+      pb.poly([[cx - 9, 14], [cx - 16 - pose, 23], [cx - 13, 36], [cx + 12, 36], [cx + 13, 23], [cx + 9, 14]], CLOAK.mid, CLOAK.hi, CLOAK.dk);
+      pb.line(cx - 16 - pose, 23, cx - 13, 36, GOLD.hi);
+      pb.line(cx + 13, 35, cx - 13, 35, GOLD.mid);
+      // Ornate ivory-and-gold Master robes + embossed starlight chest tabard
+      pb.poly([[cx - 6, 13], [cx + 6, 13], [cx + 6, 35], [cx - 6, 35]], PALE_R.mid, WHITE, PALE_R.lo);
+      pb.rect(cx - 2, 13, 4, 22, CLOAK.hi);
+      pb.rect(cx - 1, 13, 2, 22, GOLD.hi);
+      pb.rect(cx - 6, 22, 12, 3, GOLD.mid);
+      pb.rect(cx - 2, 22, 4, 3, WHITE);
+      // Raised jeweled golden shoulder mantle pauldrons!
+      pb.rect(cx - 9, 12, 18, 3, GOLD.hi);
+      pb.disc(cx - 8, 14, 3.0, GOLD.mid, WHITE);
+      pb.disc(cx + 8, 14, 3.0, GOLD.mid, WHITE);
+      pb.px(cx - 8, 14, CYAN); pb.px(cx + 8, 14, CYAN);
+      // Distinct tall pointed gold-trimmed Jedi hood, wise bearded face & glowing cyan eyes!
+      pb.poly([[cx - 5, 12], [cx - 6, 6], [cx, 1], [cx + 6, 6], [cx + 5, 12]], CLOAK.mid, CLOAK.hi, CLOAK.dk);
+      pb.line(cx - 5, 6, cx, 1, GOLD.hi); pb.line(cx, 1, cx + 5, 6, GOLD.hi);
+      pb.rect(cx - 2, 6, 5, 5, SK.mid);
+      pb.rect(cx - 2, 9, 5, 3, WHITE);
+      pb.px(cx - 1, 7, WHITE); pb.px(cx + 2, 7, CYAN);
+      // Winged gold lightsaber hilt + double-radiance crackling plasma blade!
+      pb.rect(cx + 4, 19, 5, 3, GOLD.hi);
+      pb.px(cx + 8, 19, WHITE);
       drawSaberPx(pb, cx + 7, 19, cx + 21, 3 + pose * 13, saberCol);
-      pb.outline([12, 16, 26, 255]);
+      pb.px(cx + 18, 6 + pose * 10, WHITE);
+      pb.px(cx + 14, 8 + pose * 8, GOLD.hi);
+      pb.outline([14, 18, 32, 255]);
       return { pb, anchorY: 37 };
     }
 
@@ -1845,42 +1872,61 @@
     const st = pose ? 2 : 0;
 
     if (v.body === 'grail_lord') {
-      // Radiant Crowned Sun-Grail High King astride a gleaming golden barded charger! (52×48)
+      // Ornate Sun-Grail High King astride a gleaming golden-barded royal charger! (52×48)
       const pb = new PixelBuf(52, 48);
-      // Flowing royal cobalt-and-gold back war-banner!
-      pb.line(18, 22, 12, 2, S.hi, 2);
-      pb.poly([[12, 2], [2, 4 + pose], [5, 11], [1, 16 + pose], [12, 14]], B.mid, B.hi, B.dk);
-      pb.rect(6, 6, 4, 4, G.hi); pb.px(8, 8, WHITE);
-      // Heavy white warhorse legs & golden hooves
+      // Sunburst golden halo rays behind the crowned High King!
+      for (let r = -3; r <= 3; r++) {
+        const a = -Math.PI * 0.5 + r * 0.36;
+        pb.line(25, 10, 25 + Math.cos(a) * 12, 10 + Math.sin(a) * 9, r % 2 === 0 ? WHITE : parseCol('#ffe48a'));
+      }
+      // Grand swallowtail royal cobalt-and-gold back war-banner with glowing chalice crest!
+      pb.line(18, 22, 12, 1, G.hi, 2);
+      pb.poly([[12, 1], [1, 3 + pose], [6, 9], [1, 16 + pose], [12, 14]], B.mid, B.hi, B.dk);
+      pb.line(12, 2, 2, 3 + pose, G.hi); pb.line(12, 13, 2, 15 + pose, G.hi);
+      pb.rect(7, 5, 4, 5, G.hi); pb.px(8, 6, WHITE); pb.px(9, 10, G.hi);
+      pb.px(12, 1, WHITE); // golden banner finial!
+      // Heavy white warhorse legs & gleaming golden hooves
       pb.line(14, 30, 10 - st, 44, W.lo, 3);
       pb.line(21, 31, 19 + st, 44, W.mid, 3);
       pb.line(31, 31, 29 - st, 44, W.mid, 3);
       pb.line(36, 30, 41 + st, 44, W.hi, 3);
-      // Golden barded horse chassis & flowing white tail
-      pb.poly([[13, 27], [4, 34 - pose], [7, 38]], W.lo, WHITE);
+      pb.rect(9 - st, 42, 3, 2, G.hi); pb.rect(18 + st, 42, 3, 2, G.hi);
+      pb.rect(28 - st, 42, 3, 2, G.hi); pb.rect(40 + st, 42, 3, 2, G.hi);
+      // Ornate gold-and-cobalt scalloped barding & sunlit white flowing tail
+      pb.poly([[13, 27], [3, 34 - pose], [7, 39]], W.lo, WHITE);
       pb.ellipse(26, 28, 13.5, 6.8, W.mid, WHITE, W.lo);
-      pb.rect(15, 25, 22, 8, B.mid);
+      pb.rect(15, 24, 22, 9, B.mid);
+      pb.line(15, 24, 36, 24, G.hi);
       pb.rect(15, 31, 22, 2, G.hi);
-      pb.rect(24, 26, 4, 5, G.hi); // golden chalice crest on barding!
-      // Warhorse armored head & golden chamfron
+      pb.px(17, 33, G.hi); pb.px(21, 33, G.hi); pb.px(25, 33, G.hi); pb.px(29, 33, G.hi); pb.px(33, 33, G.hi);
+      pb.rect(23, 25, 6, 5, G.hi); pb.rect(24, 26, 4, 3, WHITE); // gleaming Grail emblem!
+      // Warhorse armored head, golden winged chamfron & radiant brow crest
       pb.poly([[34, 26], [40, 15], [47, 19], [41, 28]], W.mid, WHITE, W.lo);
-      pb.line(40, 16, 46, 20, G.hi, 2);
+      pb.line(39, 15, 46, 19, G.hi, 2);
+      pb.line(38, 15, 41, 10, G.hi); pb.px(42, 9, WHITE);
       pb.px(44, 18, WHITE);
-      // Towering Armored Arthurian High King + flowing white cape!
-      pb.poly([[21, 13], [11, 25], [19, 25]], B.lo, B.hi, B.dk);
+      // Jeweled flowing royal cobalt cape with gold trim!
+      pb.poly([[21, 13], [9 - pose, 24], [19, 25]], B.mid, B.hi, B.dk);
+      pb.line(9 - pose, 24, 19, 25, G.hi);
+      // Gilded Arthurian plate torso & embossed sapphire pauldrons
       pb.shadedBox(20, 12, 10, 11, S);
-      pb.rect(23, 13, 4, 10, G.hi);
-      pb.disc(20, 14, 3.2, G.mid, WHITE);
-      pb.disc(30, 14, 3.2, G.mid, WHITE);
-      // Crowned great-helm + golden halo sunburst!
+      pb.rect(23, 12, 4, 11, G.hi);
+      pb.px(24, 16, WHITE); pb.px(25, 16, WHITE);
+      pb.disc(20, 14, 3.6, G.mid, WHITE);
+      pb.disc(30, 14, 3.6, G.mid, WHITE);
+      pb.px(20, 14, B.hi); pb.px(30, 14, B.hi);
+      // Crowned great-helm + golden crown points & radiant white plume
+      pb.poly([[22, 6], [17, 3], [21, 2]], WHITE, G.hi);
       pb.ellipse(25, 8, 4.0, 4.0, S.mid, WHITE);
       pb.rect(23, 8, 5, 1, parseCol('#ffe48a'));
       pb.rect(21, 4, 8, 2, G.hi);
-      pb.px(22, 2, G.hi); pb.px(25, 1, WHITE); pb.px(28, 2, G.hi);
-      // Blazing Golden Greatsword raised high!
-      pb.line(31, 18, 47, 4 + pose * 8, G.hi, 3);
+      pb.px(21, 2, G.hi); pb.px(25, 0, WHITE); pb.px(28, 2, G.hi);
+      // Blazing Golden Excalibur Sun-Blade raised high with sparks!
+      pb.line(31, 18, 47, 4 + pose * 8, parseCol('#ffbe33'), 4);
+      pb.line(31, 18, 47, 4 + pose * 8, G.hi, 2);
       pb.line(32, 17, 47, 4 + pose * 8, WHITE, 1);
-      pb.rect(28, 17, 6, 2, G.mid);
+      pb.px(44, 2 + pose * 6, WHITE); pb.px(49, 6 + pose * 8, parseCol('#ffe48a'));
+      pb.rect(28, 17, 6, 2, G.hi);
       pb.outline([18, 20, 34, 255]);
       return { pb, anchorY: 45 };
     }
@@ -2023,33 +2069,51 @@
     }
 
     if (v.body === 'vamp_count') {
-      // Regal Towering Gothic High Vampire Count (46×46 — sharp Dracula collar, tapered cape, broad pauldrons & runic greatsword!)
+      // Regal Ornate High Vampire Count (46×46 — nocturnal sigil, horned gold coronet, scarlet/gold Dracula collar & runic claymore!)
       const pb = new PixelBuf(46, 46);
       const cx = 23;
-      // Sleek flared crimson-lined cape tapering inward cleanly toward pointed hem!
-      pb.poly([[cx - 11, 15], [cx - 15 - pose, 24], [cx - 12, 42], [cx - 4, 39], [cx + 4, 39], [cx + 12, 42], [cx + 15 + pose, 24], [cx + 11, 15]], CR.lo, CR.hi, CR.dk);
-      // Iconic jagged Dracula bat-wing high collar framing pale face!
-      pb.poly([[cx - 4, 14], [cx - 13, 4], [cx - 9, 14]], CR.hi, GL, CR.dk);
-      pb.poly([[cx + 4, 14], [cx + 13, 4], [cx + 9, 14]], CR.hi, GL, CR.dk);
-      // Broad armored obsidian pauldrons + hourglass gothic cuirass!
-      pb.disc(cx - 9, 16, 3.6, DK.mid, CR.hi);
-      pb.disc(cx + 9, 16, 3.6, DK.mid, CR.hi);
+      // Subtle luminous crimson blood-moon crescent halo behind shoulders so he pops on dark maps!
+      pb.ellipse(cx, 15, 12, 11, parseCol('#b81d3e'));
+      pb.ellipse(cx, 15, 9, 8, DK.dk);
+      // Sleek flared crimson-lined cape with vivid scarlet & gold edging!
+      pb.poly([[cx - 11, 15], [cx - 16 - pose, 24], [cx - 13, 42], [cx - 4, 39], [cx + 4, 39], [cx + 13, 42], [cx + 16 + pose, 24], [cx + 11, 15]], CR.mid, CR.hi, CR.dk);
+      pb.line(cx - 16 - pose, 24, cx - 13, 42, GOLD.hi);
+      pb.line(cx + 16 + pose, 24, cx + 13, 42, GOLD.hi);
+      // Swirling crimson blood wisps near cloak hem
+      pb.px(cx - 16, 35 - pose * 2, GL); pb.px(cx + 16, 33 + pose * 2, GL);
+      pb.px(cx - 15, 29, parseCol('#ff9eb0'));
+      // Iconic jagged Dracula bat-wing high collar trimmed in gold & scarlet!
+      pb.poly([[cx - 4, 14], [cx - 14, 3], [cx - 9, 14]], CR.hi, GL, CR.dk);
+      pb.line(cx - 14, 3, cx - 9, 14, GOLD.hi);
+      pb.poly([[cx + 4, 14], [cx + 14, 3], [cx + 9, 14]], CR.hi, GL, CR.dk);
+      pb.line(cx + 14, 3, cx + 9, 14, GOLD.hi);
+      // Spiked gilded obsidian pauldrons with glowing ruby gems + crossed gold baldric!
+      pb.disc(cx - 9, 16, 4.0, DK.mid, GOLD.hi);
+      pb.disc(cx + 9, 16, 4.0, DK.mid, GOLD.hi);
+      pb.px(cx - 9, 16, GL); pb.px(cx + 9, 16, GL);
       pb.poly([[cx - 8, 15], [cx + 8, 15], [cx + 5, 25], [cx - 5, 25]], DK.mid, DK.hi, DK.dk);
-      pb.rect(cx - 1, 15, 2, 10, CR.hi);
+      pb.line(cx - 6, 15, cx + 5, 24, GOLD.mid);
+      pb.line(cx + 6, 15, cx - 5, 24, GOLD.mid);
+      pb.disc(cx, 19, 2.2, GL, WHITE); // pulsing ruby brooch!
       pb.rect(cx - 5, 24, 10, 2, GOLD.hi);
       pb.rect(cx - 5, 26, 10, 14, DK.dk);
-      pb.rect(cx - 1, 26, 2, 14, CR.mid);
+      pb.rect(cx - 1, 26, 2, 14, CR.hi);
+      pb.line(cx - 5, 39, cx + 5, 39, GOLD.mid);
       pb.px(cx - 4, 41, DK.lo); pb.px(cx + 3, 41, DK.lo);
-      // Pale aristocratic head, dark widow's peak hair & piercing ruby eyes!
+      // Pale aristocratic head, dark widow's peak hair, antique-gold horned coronet & fiery ruby eyes!
       pb.ellipse(cx, 10.5, 4.0, 4.3, SK.mid, WHITE, SK.lo);
       pb.poly([[cx - 4, 10], [cx - 3, 4], [cx, 7], [cx + 3, 4], [cx + 4, 10]], DK.dk, DK.hi);
+      pb.rect(cx - 4, 5, 8, 2, GOLD.hi);
+      pb.px(cx - 4, 2, GOLD.hi); pb.px(cx, 2, GL); pb.px(cx + 4, 2, GOLD.hi); pb.px(cx, 3, WHITE);
       pb.px(cx - 2, 10, GL); pb.px(cx + 2, 10, GL);
       pb.px(cx - 1, 13, WHITE); pb.px(cx + 1, 13, WHITE);
-      // Huge crimson-edged runic greatsword!
-      pb.line(cx + 8, 22, cx + 21, 4 + pose * 11, GL, 3);
+      // Wicked crimson-runed claymore with winged gold crossguard & spark motes!
+      pb.line(cx + 8, 22, cx + 21, 4 + pose * 11, GL, 4);
+      pb.line(cx + 8, 22, cx + 21, 4 + pose * 11, parseCol('#ff8aa3'), 2);
       pb.line(cx + 9, 21, cx + 21, 4 + pose * 11, WHITE, 1);
-      pb.rect(cx + 6, 21, 6, 2, GOLD.hi);
-      pb.outline([14, 6, 12, 255]);
+      pb.px(cx + 22, 3 + pose * 11, WHITE);
+      pb.rect(cx + 5, 21, 7, 2, GOLD.hi);
+      pb.outline([18, 6, 14, 255]);
       return { pb, anchorY: 43 };
     }
 
