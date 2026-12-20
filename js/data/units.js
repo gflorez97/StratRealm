@@ -1146,6 +1146,178 @@
       traits: ['cleave', 'charge', 'fear', 'terror', 'fearless', 'large', 'stomp', 'frenzy', 'armorPierce'],
       desc: 'Colossal apex dinosaur crushing armored squares in terrifying blood-frenzy charges.',
       visual: { body: 'carnosaur', glow: '#ff6e24' }
+    },
+
+    // ========================================================
+    //  ORDER OF THE GRAIL (Arthurian Knights, Pegasi & Sun-Grail Lord!)
+    // ========================================================
+    grl_halberd: {
+      id: 'grl_halberd', faction: 'grail', name: 'Citadel Halberdier',
+      role: 'pike', cost: 11, squadSize: 24,
+      hp: 114, armor: 13, shield: 0.34, speed: 60,
+      attack: 21, damageType: 'pierce', cooldown: 1.08, range: 32,
+      radius: 8, scale: 0.98, mass: 1.32, morale: 94,
+      resists: { slash: 0.88, pierce: 0.9 },
+      traits: ['antiLarge', 'disciplined', 'brace'],
+      desc: 'Steadfast white-steel guard bracing halberds & heraldic shields against monsters and cavalry.',
+      visual: { body: 'grail_halberd', glow: '#ffe48a' }
+    },
+    grl_longbow: {
+      id: 'grl_longbow', faction: 'grail', name: 'Realm Longbowman',
+      role: 'ranged', cost: 14, squadSize: 22,
+      hp: 60, armor: 4, shield: 0.0, speed: 70,
+      attack: 23, damageType: 'pierce', cooldown: 1.5, range: 410,
+      projType: 'arrow', projSpeed: 540,
+      radius: 7, scale: 0.95, mass: 0.82, morale: 80,
+      resists: {},
+      traits: ['armorPierce'],
+      desc: 'Yeoman archer firing disciplined volleys behind the shining steel wall.',
+      visual: { body: 'grail_archer', glow: '#ffe48a' }
+    },
+    grl_paladin: {
+      id: 'grl_paladin', faction: 'grail', name: 'Grail Paladin',
+      role: 'infantry', cost: 26, squadSize: 12,
+      hp: 168, armor: 16, shield: 0.38, speed: 74,
+      attack: 35, damageType: 'sacred', cooldown: 0.98, range: 24,
+      radius: 8.8, scale: 1.08, mass: 1.65, morale: 100,
+      resists: { sacred: 0.45, fire: 0.85, arcane: 0.82 },
+      traits: ['disciplined', 'fearless', 'sacredAura', 'charge', 'armorPierce'],
+      desc: 'Blessed Arthurian champion whose shining blade & sacred aura bolster nearby ranks.',
+      visual: { body: 'grail_paladin', glow: '#ffe48a' }
+    },
+    grl_knight: {
+      id: 'grl_knight', faction: 'grail', name: 'Knight of the Realm',
+      role: 'cavalry', cost: 36, squadSize: 10,
+      hp: 210, armor: 17, shield: 0.28, speed: 148,
+      attack: 42, damageType: 'pierce', cooldown: 1.18, range: 32,
+      radius: 13.5, scale: 1.24, mass: 3.6, morale: 96,
+      resists: { slash: 0.85, fire: 0.9 },
+      traits: ['mounted', 'charge', 'disciplined'],
+      desc: 'Heavy barded warhorse lancer hurling infantry skyward on thunderous charges.',
+      visual: { body: 'grail_knight', glow: '#ffe48a' }
+    },
+    grl_damsel: {
+      id: 'grl_damsel', faction: 'grail', name: 'Pegasus Knight',
+      role: 'flying', cost: 56, squadSize: 5,
+      hp: 205, armor: 13, shield: 0.22, speed: 158,
+      attack: 44, damageType: 'sacred', cooldown: 1.22, range: 33,
+      radius: 13.5, scale: 1.32, mass: 2.8, morale: 100,
+      resists: { sacred: 0.35, arcane: 0.78, fire: 0.8 },
+      traits: ['flying', 'mounted', 'charge', 'antiLarge', 'fearless'],
+      desc: 'Winged white steed & royal knight diving straight past pikes onto dragons and casters.',
+      visual: { body: 'grail_pegasus', glow: '#ffe48a' }
+    },
+    grl_champion: {
+      id: 'grl_champion', faction: 'grail', name: 'Sun-Grail Lord',
+      role: 'titan', cost: 245, squadSize: 1,
+      hp: 1720, armor: 18, shield: 0.32, speed: 132,
+      attack: 88, damageType: 'sacred', cooldown: 1.25, range: 44,
+      mana: 115, manaRegen: 10,
+      spells: ['blazing_armor', 'sunburst', 'mass_heal'],
+      radius: 23, scale: 2.25, mass: 12.0, morale: 100,
+      resists: { sacred: 0.25, arcane: 0.7, fire: 0.65, poison: 0.4 },
+      traits: ['mounted', 'charge', 'cleave', 'sacredAura', 'fearless', 'fear', 'large', 'disciplined', 'armorPierce'],
+      desc: 'Golden-crowned high king astride a radiant charger, shattering lines & blessing armies.',
+      visual: { body: 'grail_lord', glow: '#ffe48a' }
+    },
+
+    // ========================================================
+    //  CRIMSON COVENANT (Vampires, Life Drain & Bat Transformations!)
+    // ========================================================
+    vam_thrall: {
+      id: 'vam_thrall', faction: 'vampires', name: 'Blood Thrall',
+      role: 'infantry', cost: 9, squadSize: 28,
+      hp: 84, armor: 5, shield: 0.08, speed: 78,
+      attack: 19, damageType: 'slash', cooldown: 0.94, range: 21,
+      radius: 7.5, scale: 0.96, mass: 0.92, morale: 100,
+      resists: { poison: 0.3, sacred: 1.45, fire: 1.25 },
+      traits: ['lifeDrain', 'fearless', 'agile'],
+      desc: 'Pale night-stalker slashing rapidly to siphon fresh blood from living foes.',
+      visual: { body: 'vamp_thrall', glow: '#ff3b5c' }
+    },
+    vam_crossbow: {
+      id: 'vam_crossbow', faction: 'vampires', name: 'Dusk Arbalest',
+      role: 'ranged', cost: 16, squadSize: 20,
+      hp: 68, armor: 6, shield: 0.0, speed: 66,
+      attack: 25, damageType: 'pierce', cooldown: 1.65, range: 355,
+      projType: 'arrow_red', projSpeed: 560,
+      radius: 7.5, scale: 0.96, mass: 0.9, morale: 92,
+      resists: { poison: 0.4, sacred: 1.4 },
+      traits: ['armorPierce', 'fearless'],
+      desc: 'Gothic hooded crossbowman loosing heavy crimson-tipped bolts through armor.',
+      visual: { body: 'vamp_crossbow', glow: '#ff3b5c' }
+    },
+    vam_noble: {
+      id: 'vam_noble', faction: 'vampires', name: 'Vampire Duelist',
+      role: 'infantry', cost: 30, squadSize: 12,
+      hp: 154, armor: 11, shield: 0.16, speed: 94,
+      attack: 37, damageType: 'slash', cooldown: 0.88, range: 24,
+      radius: 8.5, scale: 1.06, mass: 1.35, morale: 100,
+      resists: { poison: 0.2, arcane: 0.8, sacred: 1.5, fire: 1.3 },
+      traits: ['transform', 'lifeDrain', 'agile', 'charge', 'fearless', 'armorPierce'],
+      transform: {
+        mode: 'bat_swoop',
+        triggerDist: 175,
+        exitDist: 72,
+        formKey: 'alt_vamp_bat',
+        label: 'Shadow Bat',
+        callout: 'BATS!',
+        flying: true,
+        speedMult: 1.62,
+        atkMult: 1.0
+      },
+      desc: 'Aristocratic blood-blade transforming into a flying Shadow Bat over walls to ambush backlines!',
+      visual: { body: 'vamp_noble', glow: '#ff3b5c' }
+    },
+    vam_knight: {
+      id: 'vam_knight', faction: 'vampires', name: 'Blood Knight',
+      role: 'cavalry', cost: 40, squadSize: 10,
+      hp: 212, armor: 15, shield: 0.22, speed: 146,
+      attack: 42, damageType: 'pierce', cooldown: 1.18, range: 32,
+      radius: 13.5, scale: 1.24, mass: 3.6, morale: 100,
+      resists: { poison: 0.2, sacred: 1.45, fire: 1.25 },
+      traits: ['mounted', 'charge', 'lifeDrain', 'fear', 'fearless', 'armorPierce'],
+      desc: 'Crimson-armored vampire lancer riding an undead Nightmare steed in terrifying charges.',
+      visual: { body: 'vamp_knight', glow: '#ff3b5c' }
+    },
+    vam_matron: {
+      id: 'vam_matron', faction: 'vampires', name: 'Nocturne Countess',
+      role: 'mage', cost: 78, squadSize: 2,
+      hp: 136, armor: 6, shield: 0.14, speed: 62,
+      attack: 25, damageType: 'arcane', cooldown: 1.62, range: 340,
+      projType: 'orb_arcane', projSpeed: 460,
+      mana: 130, manaRegen: 10.5,
+      spells: ['blood_swarm', 'soul_drain', 'raise_dead'],
+      radius: 9.5, scale: 1.14, mass: 1.0, morale: 100,
+      resists: { arcane: 0.55, poison: 0.15, sacred: 1.5, fire: 1.3 },
+      traits: ['caster', 'lifeDrain', 'fear', 'fearless'],
+      desc: 'Scarlet-gowned blood sorceress summoning Crimson Bat Storms, Soul Drains & skeletons.',
+      visual: { body: 'vamp_matron', glow: '#ff3b5c' }
+    },
+    vam_count: {
+      id: 'vam_count', faction: 'vampires', name: 'Crimson Count',
+      role: 'titan', cost: 270, squadSize: 1,
+      hp: 1740, armor: 16, shield: 0.20, speed: 92,
+      attack: 86, damageType: 'slash', cooldown: 1.28, range: 44,
+      mana: 110, manaRegen: 10,
+      spells: ['blood_swarm', 'soul_drain'],
+      radius: 24, scale: 2.38, mass: 12.5, morale: 100,
+      resists: { poison: 0.0, arcane: 0.55, sacred: 1.48, fire: 1.25 },
+      traits: ['transform', 'lifeDrain', 'cleave', 'fear', 'fearless', 'large', 'charge', 'armorPierce'],
+      transform: {
+        mode: 'low_hp',
+        hpThreshold: 0.55,
+        formKey: 'alt_vamp_horror',
+        label: 'Dread Bat-Horror',
+        callout: 'AWAKEN!',
+        flying: true,
+        speedMult: 1.38,
+        atkMult: 1.24,
+        healPct: 0.16,
+        addTraits: ['flying', 'terror', 'cleave']
+      },
+      desc: 'Regal Vampire Lord who transforms below 55% HP into a colossal winged Dread Bat-Horror!',
+      visual: { body: 'vamp_count', glow: '#ff3b5c' }
     }
   };
 

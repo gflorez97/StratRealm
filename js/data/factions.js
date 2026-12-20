@@ -545,10 +545,82 @@
         'liz_oracle',
         'liz_rex'
       ]
+    },
+
+    grail: {
+      id: 'grail',
+      name: 'Order of the Grail',
+      shortName: 'Grail',
+      title: 'Arthurian Knights & Shining Steel',
+      emblem: 'chalice',
+      colors: {
+        primary: '#1f4b99',
+        secondary: '#f0c44d',
+        trim: '#f7f4eb',
+        skin: '#dfbe9f',
+        steel: '#dce4f0',
+        glow: '#ffe48a',
+        banner: '#16346b'
+      },
+      strengths: [
+        'Thunderous heavy cavalry & Pegasus Knights throwing lighter ranks sky-high',
+        'Steadfast steel-shielded Citadel halberdiers & longbow volleys',
+        'Sacred healing prayers & Sun-Grail Lord inspiring unshakeable morale'
+      ],
+      weaknesses: [
+        'Expensive elite knights suffer against braced anti-large pike walls',
+        'Relies on forward charges that struggle over narrow bridges',
+        'Heavy plate slows footmen against fast poison skirmishers'
+      ],
+      doctrine: 'Hold steady with Citadel steel & Longbows while Knights of the Realm and Pegasus riders shatter flanks with glorious lance charges.',
+      unitIds: [
+        'grl_halberd',
+        'grl_longbow',
+        'grl_paladin',
+        'grl_knight',
+        'grl_damsel',
+        'grl_champion'
+      ]
+    },
+
+    vampires: {
+      id: 'vampires',
+      name: 'Crimson Covenant',
+      shortName: 'Vampires',
+      title: 'Immortal Counts & Shapeshifters',
+      emblem: 'bat',
+      colors: {
+        primary: '#7d1222',
+        secondary: '#d9cbd4',
+        trim: '#f2e4ea',
+        skin: '#c9bec8',
+        steel: '#5d5669',
+        glow: '#ff3b5c',
+        banner: '#400914'
+      },
+      strengths: [
+        'Vampiric Life Drain heals melee killers mid-fight against living armies',
+        'Shapeshifting nobles soar as bats over obstacles & rivers onto backlines',
+        'Crimson Count awakens into a colossal Winged Dread Bat-Horror below 55% HP'
+      ],
+      weaknesses: [
+        'Sacred radiance, fire & blessed steel sear dark vampire flesh',
+        'Life Drain recovers far less against constructs & soulless undead',
+        'Light armor on thralls & duelists drops quickly to focused volleys'
+      ],
+      doctrine: 'Flood flanks with shapeshifting bats, drain strength in bloody melee, and awaken the Crimson Count into Dread Form to terrorize lines.',
+      unitIds: [
+        'vam_thrall',
+        'vam_crossbow',
+        'vam_noble',
+        'vam_knight',
+        'vam_matron',
+        'vam_count'
+      ]
     }
   };
 
-  const FACTION_ORDER = ['hoplites', 'elves', 'angels', 'dragons', 'giants', 'undead', 'samurai', 'tercios', 'dwarves', 'lizardmen', 'marines', 'mechs', 'jedi', 'xenos', 'eldritch'];
+  const FACTION_ORDER = ['hoplites', 'elves', 'angels', 'grail', 'dragons', 'giants', 'undead', 'vampires', 'samurai', 'tercios', 'dwarves', 'lizardmen', 'marines', 'mechs', 'jedi', 'xenos', 'eldritch'];
 
   M.data = M.data || {};
   M.data.FACTIONS = FACTIONS;

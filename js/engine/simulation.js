@@ -209,12 +209,20 @@
         hp: maxHp,
         maxHp,
         atkVal: def.attack * (mod ? mod.atkMult : 1) * vetAtk,
+        baseAtkVal: def.attack * (mod ? mod.atkMult : 1) * vetAtk,
         armorVal: (def.armor || 0) + (mod ? mod.armorAdd : 0),
         cdVal: def.cooldown * (mod ? mod.cdMult : 1),
         spdVal: def.speed * (mod ? mod.speedMult : 1),
+        baseSpdVal: def.speed * (mod ? mod.speedMult : 1),
         weight: def.mass || 1.0,
         manaRegenMult: mod ? mod.manaMult : 1,
         vetRank: vr,
+        transformed: false,
+        altSpriteKey: (def.transform && def.transform.formKey) || null,
+        transformCooldown: 0,
+        transformFlash: 0,
+        baseFlying: hasTrait('flying'),
+        extraTraits: [],
         energyShield: baseSh,
         maxEnergyShield: baseSh,
         shieldDelay: 0,
@@ -436,6 +444,8 @@
         if (u.detourTimer > 0) u.detourTimer -= dt;
         if (u.facingLockTimer > 0) u.facingLockTimer -= dt;
         if (u.chargeCooldown > 0) u.chargeCooldown -= dt;
+        if (u.transformCooldown > 0) u.transformCooldown -= dt;
+        if (u.transformFlash > 0) u.transformFlash -= dt;
 
         // Airborne launch & physical knockback tumble (thrown by heavy charges & titan slams!)
         if (u.airZ > 0 || u.airVz > 0) {
@@ -599,9 +609,11 @@
           });
         }
 
-        // Fear/Terror aura eroding nearby enemy morale (toned so lines resist longer!)
-        if (def.traits && (def.traits.indexOf('fear') !== -1 || def.traits.indexOf('terror') !== -1) && (this.frameCounter + i) % 45 === 0) {
-          const isTerror = def.traits.indexOf('terror') !== -1;
+        // Fear/Terror aura eroding nearby enemy morale (also active after Dread Form transformation!)
+        const hasFear = (def.traits && def.traits.indexOf('fear') !== -1) || (u.extraTraits && u.extraTraits.indexOf('fear') !== -1);
+        const hasTerror = (def.traits && def.traits.indexOf('terror') !== -1) || (u.extraTraits && u.extraTraits.indexOf('terror') !== -1);
+        if ((hasFear || hasTerror) && (this.frameCounter + i) % 45 === 0) {
+          const isTerror = hasTerror;
           const auraR = isTerror ? 125 : 78;
           const drain = isTerror ? 3.8 : 1.8;
           this.grid.queryRadius(u.x, u.y, auraR, (idx) => {
@@ -628,6 +640,21 @@
           if (target !== prevTarget) u.inRangeLocked = false;
           u.targetId = target ? target.id : -1;
           u.retargetTimer = (def.range > 80 ? 0.55 : 0.48) + this.rng() * 0.42;
+        }
+
+        // Dynamic Unit Transformation logic (e.g., Vampires <-> Bat / Dread Bat-Horror Form!)
+        if (def.transform && u.transformCooldown <= 0) {
+          const tf = def.transform;
+          if (tf.mode === 'low_hp' && !u.transformed && u.hp / u.maxHp <= (tf.hpThreshold || 0.55)) {
+            this._setTransformed(u, true, tf);
+          } else if (tf.mode === 'bat_swoop' && target) {
+            const distToT = Math.hypot(target.x - u.x, target.y - u.y);
+            if (!u.transformed && distToT > (tf.triggerDist || 175)) {
+              this._setTransformed(u, true, tf);
+            } else if (u.transformed && distToT <= (tf.exitDist || 72)) {
+              this._setTransformed(u, false, tf);
+            }
+          }
         }
 
         // Try casting a signature spell!
@@ -1124,7 +1151,7 @@
     _performMelee(attacker, target) {
       const def = attacker.def;
       const traits = def.traits || [];
-      const isCleave = traits.indexOf('cleave') !== -1;
+      const isCleave = traits.indexOf('cleave') !== -1 || (attacker.extraTraits && attacker.extraTraits.indexOf('cleave') !== -1);
       const isCharge = traits.indexOf('charge') !== -1;
       const speed = Math.hypot(attacker.vx, attacker.vy);
 
@@ -1801,6 +1828,20 @@
         attacker.dmgDealt += finalDmg;
       }
 
+      // Vampiric Life Drain (heals attacker on hit — stronger vs living organics!)
+      if (attacker && attacker.alive && attacker.hp !== undefined && attacker.def && attacker.def.traits && attacker.def.traits.indexOf('lifeDrain') !== -1) {
+        const isFoeConstruct = foe.def.traits && foe.def.traits.indexOf('construct') !== -1;
+        const isFoeUndead = foe.def.traits && foe.def.traits.indexOf('undead') !== -1;
+        const drainRate = isFoeConstruct ? 0.06 : isFoeUndead ? 0.12 : 0.24;
+        const heal = finalDmg * drainRate;
+        if (heal >= 0.8 && attacker.hp < attacker.maxHp) {
+          attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
+          if (this.rng() < 0.26) {
+            this._spawnParticle(attacker.x + (this.rng() - 0.5) * 10, attacker.y - 6, 0, -28, '#ff3355', 2.4, 0.34);
+          }
+        }
+      }
+
       if (!foe.fearless) {
         const discMult = (foe.def.traits && foe.def.traits.indexOf('disciplined') !== -1) ? 0.65 : 1.0;
         foe.morale -= (finalDmg / foe.maxHp) * 32 * discMult;
@@ -1973,6 +2014,53 @@
             a.morale -= shock * discMult;
           }
         });
+      }
+    }
+
+    _setTransformed(u, on, tf) {
+      if (u.transformed === on) return;
+      u.transformed = on;
+      u.transformFlash = 0.38;
+      u.transformCooldown = tf.mode === 'bat_swoop' ? 1.15 : 999;
+      u.attackPoseTimer = 0.28;
+      if (on) {
+        u.flying = tf.flying !== undefined ? tf.flying : u.baseFlying;
+        u.spdVal = u.baseSpdVal * (tf.speedMult || 1.0);
+        u.atkVal = u.baseAtkVal * (tf.atkMult || 1.0);
+        if (tf.armorAdd) u.armorVal = (u.def.armor || 0) + tf.armorAdd;
+        if (tf.addTraits) u.extraTraits = tf.addTraits.slice();
+        if (tf.healPct) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * tf.healPct));
+        if (tf.mode === 'low_hp') {
+          this.shockwaves.push({ x: u.x, y: u.y, r: 8, maxR: 92, color: '#ff2b55', life: 0.65, maxLife: 0.65 });
+          this.flashColor = '#ff2b55';
+          this.flashAlpha = Math.max(this.flashAlpha, 0.22);
+          this.events.push({ type: 'roar' });
+          this._pushFeed('☾ ' + u.def.name + ' unleashed ' + (tf.label || 'Dread Form') + '!', '#ff5270', 'titan');
+          this._spawnFloatText(u.x, u.y - u.def.radius - 14, tf.callout || 'AWAKEN!', '#ff5270', 1.05);
+        } else {
+          this.shockwaves.push({ x: u.x, y: u.y, r: 4, maxR: 38, color: '#b83254', life: 0.36, maxLife: 0.36 });
+          if (this.rng() < 0.45) this._spawnFloatText(u.x, u.y - 22, tf.callout || 'BATS!', '#ff6b8a', 0.65);
+        }
+      } else {
+        u.flying = u.baseFlying;
+        u.spdVal = u.baseSpdVal;
+        u.atkVal = u.baseAtkVal;
+        u.extraTraits = [];
+        this.shockwaves.push({ x: u.x, y: u.y, r: 4, maxR: 30, color: '#7a1936', life: 0.28, maxLife: 0.28 });
+      }
+      // Swirling crimson & midnight bat-smoke burst!
+      const pCount = tf.mode === 'low_hp' ? 24 : 11;
+      for (let k = 0; k < pCount; k++) {
+        const a = (k / pCount) * Math.PI * 2 + this.rng() * 0.4;
+        const spd = 35 + this.rng() * (tf.mode === 'low_hp' ? 110 : 58);
+        this._spawnParticle(
+          u.x, u.y - 10,
+          Math.cos(a) * spd, Math.sin(a) * spd - 18,
+          k % 3 === 0 ? '#ff335c' : (k % 3 === 1 ? '#361428' : '#b84cf5'),
+          tf.mode === 'low_hp' ? 4.4 : 3.0,
+          0.45 + this.rng() * 0.28,
+          k % 3 === 1
+        );
       }
     }
 

@@ -543,6 +543,24 @@
       burnDuration: 2.0,
       shake: 7,
       sound: 'explosion'
+    },
+    blood_swarm: {
+      id: 'blood_swarm',
+      name: 'Crimson Bat Storm',
+      type: 'storm',
+      damageType: 'arcane',
+      damage: 24,
+      radius: 122,
+      range: 520,
+      ticks: 4,
+      duration: 3.4,
+      cost: 28,
+      cooldown: 7.5,
+      castTime: 0.72,
+      color: '#ff2b55',
+      secondary: '#4a1026',
+      shake: 5,
+      sound: 'necro'
     }
   };
 

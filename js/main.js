@@ -45,7 +45,7 @@
         seed: 2026
       };
 
-      // Pre-bake all 90 unit miniatures for zero stutter when titans clash
+      // Pre-bake all 102 unit miniatures + transformation forms for zero stutter when titans clash
       M.sprites.warmAllSprites();
 
       this.ui = new M.UIController(this);

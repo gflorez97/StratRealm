@@ -1,6 +1,6 @@
 # StratRealm
 
-A zero-build, browser-based autonomous **Fantasy × Historical × Sci-Fi × Cosmic Horror** battle simulator inspired by *Dominions*, featuring **handcrafted 3-pose pixel-art sprites**, **15 iconic realms (`90` units)**, **8 battle environments** (including *Neon Megacity* & *Steel Orbital Deck*), **regenerating energy shields**, **retro pixel-art unit cards**, **equal gold-budget army balancing**, and multiple modes: **Gauntlet Run (roguelike)**, **Custom Battle**, **Duel Arena**, and **Saved Armies**.
+A zero-build, browser-based autonomous **Fantasy × Historical × Sci-Fi × Cosmic Horror** battle simulator inspired by *Dominions*, featuring **handcrafted 3-pose pixel-art sprites**, **17 iconic realms (`102` units)**, **unit transformations (Vampires ↔ Bats / Dread Bat-Horror)**, **8 battle environments** (including *Neon Megacity* & *Steel Orbital Deck*), **regenerating energy shields**, **retro pixel-art unit cards**, **momentum-based charge physics**, and **equal gold-budget army balancing**.
 
 ## Game Modes
 
@@ -22,7 +22,7 @@ Play directly in your browser on **GitHub Pages**: [https://gflorez97.github.io/
   py -m http.server 8080
   ```
 
-## Realms (`15 × 6 = 90` units)
+## Realms (`17 × 6 = 102` units)
 
 | Realm | Era | Theme & Signature Units |
 | :--- | :--- | :--- |
@@ -41,6 +41,8 @@ Play directly in your browser on **GitHub Pages**: [https://gflorez97.github.io/
 | **Spanish Tercios** | Historical | Extra-long Tercio Pikemen, Arquebusiers, steel-buckler Rodeleros, Caballero Lancers, **Royal Culverin**, Battle Confessors |
 | **Starlight Order** | Sci-Fi | Plasma-blade Initiate Blades, twin-saber Sentinels, Consulars, Starwing Knights, **Grandmaster Prime**, Master Sages |
 | **Saurian Dominion** | Fantasy / Primal | Venom Skink Skirmishers, Saurus Warriors, Raptor Riders, Sky-Wing Skinks, **Apex Carnosaur**, Sun-Scale Priests |
+| **Order of the Grail** | Fantasy / Arthurian | Citadel Halberdiers, Realm Longbows, Grail Paladins, heavy **Knights of the Realm**, flying **Pegasus Knights**, **Sun-Grail Lord** |
+| **Crimson Covenant** | Gothic / Horror | Life-draining Blood Thralls, Dusk Arbalests, **bat-shifting Vampire Duelists**, Blood Knights, Nocturne Countesses, transforming **Crimson Count** |
 
 ## Battle Scales (Equal Gold Budgets)
 
@@ -72,11 +74,11 @@ js/
     utils.js                # Seeded PRNG, noise, math, spatial hash grid
     constants.js            # World size, damage types, budget scales, orders/formations
   data/
-    factions.js             # 15 realms, colors, strengths/weaknesses
-    units.js                # 90 balanced units with costs, resists, traits & visual specs
-    spells.js               # 30 active spells / 31 defined (Solar Beam, Meteor Strike, EMP Pulse...)
+    factions.js             # 17 realms, colors, strengths/weaknesses
+    units.js                # 102 balanced units with costs, weights, transforms, traits & visual specs
+    spells.js               # 31 active spells / 32 defined (Solar Beam, Meteor Strike, Crimson Bat Storm...)
     biomes.js               # 8 battle environments
-    presets.js              # Weighted equal-budget army generator & 12 matchup presets
+    presets.js              # Weighted equal-budget army generator & 14 matchup presets
   audio/
     sound.js                # Procedural Web Audio warhorn, clashes, weapons, roar & spells
   render/

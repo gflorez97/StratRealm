@@ -174,6 +174,27 @@
       { unitId: 'liz_skink',  fx: 0.42, fy: 0.44, formation: 'loose', order: 'skirmish', weight: 0.07 },
       { unitId: 'liz_skink',  fx: 0.42, fy: 0.64, formation: 'loose', order: 'skirmish', weight: 0.07 },
       { unitId: 'liz_oracle', fx: 0.24, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.08 }
+    ],
+    grail: [
+      { unitId: 'grl_halberd',  fx: 0.84, fy: 0.34, formation: 'box',   order: 'hold',     weight: 0.15 },
+      { unitId: 'grl_halberd',  fx: 0.84, fy: 0.66, formation: 'box',   order: 'hold',     weight: 0.15 },
+      { unitId: 'grl_paladin',  fx: 0.72, fy: 0.50, formation: 'line',  order: 'advance',  weight: 0.13 },
+      { unitId: 'grl_knight',   fx: 0.60, fy: 0.18, formation: 'wedge', order: 'flankN',   weight: 0.12 },
+      { unitId: 'grl_knight',   fx: 0.60, fy: 0.82, formation: 'wedge', order: 'flankS',   weight: 0.12 },
+      { unitId: 'grl_damsel',   fx: 0.54, fy: 0.30, formation: 'wedge', order: 'charge',   weight: 0.11 },
+      { unitId: 'grl_champion', fx: 0.76, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.10 },
+      { unitId: 'grl_longbow',  fx: 0.38, fy: 0.50, formation: 'loose', order: 'skirmish', weight: 0.12 }
+    ],
+    vampires: [
+      { unitId: 'vam_thrall',   fx: 0.86, fy: 0.30, formation: 'loose', order: 'charge',   weight: 0.14 },
+      { unitId: 'vam_thrall',   fx: 0.86, fy: 0.70, formation: 'loose', order: 'charge',   weight: 0.14 },
+      { unitId: 'vam_noble',    fx: 0.72, fy: 0.24, formation: 'wedge', order: 'flankN',   weight: 0.10 },
+      { unitId: 'vam_noble',    fx: 0.72, fy: 0.76, formation: 'wedge', order: 'flankS',   weight: 0.10 },
+      { unitId: 'vam_knight',   fx: 0.60, fy: 0.16, formation: 'wedge', order: 'flankN',   weight: 0.10 },
+      { unitId: 'vam_knight',   fx: 0.60, fy: 0.84, formation: 'wedge', order: 'flankS',   weight: 0.10 },
+      { unitId: 'vam_count',    fx: 0.76, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.12 },
+      { unitId: 'vam_crossbow', fx: 0.42, fy: 0.50, formation: 'loose', order: 'skirmish', weight: 0.12 },
+      { unitId: 'vam_matron',   fx: 0.22, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.08 }
     ]
   };
 
@@ -313,6 +334,24 @@
       desc: 'Shogunate steel and Chain Lightning battle jungle dinosaurs in the Deepwood!',
       leftFaction: 'samurai',
       rightFaction: 'lizardmen',
+      biome: 'steppe',
+      scale: 'standard'
+    },
+    {
+      id: 'grail_vs_vampires',
+      name: 'Dawn of the Grail',
+      desc: 'Shining Arthurian Knights & Pegasi clash with shapeshifting Vampires & the Crimson Count!',
+      leftFaction: 'grail',
+      rightFaction: 'vampires',
+      biome: 'deepwood',
+      scale: 'standard'
+    },
+    {
+      id: 'grail_vs_dragons',
+      name: 'Knights vs Dragons',
+      desc: 'Heavy white-gold cavalry charges & Pegasus Knights duel Elder Fire Dragons!',
+      leftFaction: 'grail',
+      rightFaction: 'dragons',
       biome: 'steppe',
       scale: 'standard'
     },

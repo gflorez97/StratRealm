@@ -255,7 +255,7 @@
             ? Math.abs(Math.sin(u.animTime * 8.5)) * -3.5
             : Math.sin(u.animTime * 2.1) * -0.9) - (u.airZ || 0);
 
-        const sp = M.sprites.getSprite(u.unitId, pose, u.facing);
+        const sp = M.sprites.getSprite((u.transformed && u.altSpriteKey) ? u.altSpriteKey : u.unitId, pose, u.facing);
 
         // Selected unit halo ring
         if (u.id === selectedId) {
@@ -280,6 +280,13 @@
           ctx.lineWidth = 1.8;
           ctx.beginPath();
           ctx.arc(u.x, u.y - 6 + bob, u.def.radius + 5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        if ((u.transformFlash || 0) > 0) {
+          ctx.strokeStyle = rgba('#ff3b5c', Math.min(0.95, u.transformFlash * 2.5));
+          ctx.lineWidth = 3.0;
+          ctx.beginPath();
+          ctx.arc(u.x, u.y - 8 + bob, u.def.radius + 10, 0, Math.PI * 2);
           ctx.stroke();
         }
 

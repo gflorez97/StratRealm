@@ -1,8 +1,8 @@
 /* ============================================================
    StratRealm — Handcrafted Pixel-Art Sprite Engine
    Renders crisp, outlined, multi-tone pixel-art miniatures for
-   all 66 units across 11 realms with 2 animated poses
-   and left/right mirrors. Zero external image dependencies!
+   all 102 units across 17 realms (+ alt transformation forms!)
+   with 3 animated poses and left/right mirrors. Zero external assets!
    ============================================================ */
 (function (M) {
   'use strict';
@@ -242,23 +242,27 @@
     pb.px(Math.round(ox - spread + 3 * sc), Math.round(oy - 3 * sc), tip);
   }
 
-  function drawBatWingPx(pb, ox, oy, memHex, veinHex, flap, sc) {
+  function drawBatWingPx(pb, ox, oy, memHex, veinHex, flap, sc, dir) {
+    const d = dir === 1 ? 1 : -1;
     const mem = ramp(memHex);
     const vein = parseCol(veinHex);
     const up = flap ? 4 * sc : 0;
     const pts = [
       [ox, oy],
-      [ox - 5 * sc, oy - 13 * sc + up],
-      [ox - 16 * sc, oy - 9 * sc + up],
-      [ox - 14 * sc, oy - 2 * sc + up * 0.5],
-      [ox - 11 * sc, oy + 3 * sc],
-      [ox - 6 * sc, oy + 1 * sc],
-      [ox - 2 * sc, oy + 4 * sc]
+      [ox + d * 5 * sc, oy - 13 * sc + up],
+      [ox + d * 16 * sc, oy - 9 * sc + up],
+      [ox + d * 14 * sc, oy - 2 * sc + up * 0.5],
+      [ox + d * 11 * sc, oy + 3 * sc],
+      [ox + d * 6 * sc, oy + 1 * sc],
+      [ox + d * 2 * sc, oy + 4 * sc]
     ];
     pb.poly(pts, mem.mid, mem.hi, mem.dk);
-    pb.line(ox, oy, ox - 5 * sc, oy - 13 * sc + up, vein);
-    pb.line(ox - 5 * sc, oy - 13 * sc + up, ox - 16 * sc, oy - 9 * sc + up, vein);
-    pb.line(ox - 5 * sc, oy - 12 * sc + up, ox - 11 * sc, oy + 2 * sc, mem.dk);
+    pb.line(ox, oy, ox + d * 5 * sc, oy - 13 * sc + up, vein);
+    pb.line(ox + d * 5 * sc, oy - 13 * sc + up, ox + d * 16 * sc, oy - 9 * sc + up, vein);
+    pb.line(ox + d * 5 * sc, oy - 12 * sc + up, ox + d * 11 * sc, oy + 2 * sc, mem.dk);
+    pb.line(ox + d * 5 * sc, oy - 12 * sc + up, ox + d * 6 * sc, oy + 1 * sc, mem.dk);
+    // tiny wing-thumb claw
+    pb.px(Math.round(ox + d * 5 * sc), Math.round(oy - 14 * sc + up), WHITE);
   }
 
   function drawWeaponPx(pb, wType, cx, cy, pose, P, S, G, st) {
@@ -270,10 +274,13 @@
       const head = wType === 'lance' ? GOLD.hi : STEEL.hi;
       pb.px(tx, ty, head); pb.px(tx + 1, ty - 1, WHITE); pb.px(tx, ty - 1, STEEL.mid);
     } else if (wType === 'sun_halberd') {
+      // Sleek gilded steel halberd: spear spike + curved axe blade + gold ferrule
       pb.line(cx - 4 + push, cy + 5, cx + 10 + push, cy - 9, WOOD.hi);
-      pb.rect(cx + 8 + push, cy - 11, 4, 4, GOLD.hi);
-      pb.px(cx + 11 + push, cy - 11, WHITE);
-      pb.px(cx + 10 + push, cy - 7, GOLD.lo);
+      pb.px(cx + 8 + push, cy - 7, GOLD.hi);
+      pb.line(cx + 9 + push, cy - 8, cx + 12 + push, cy - 11, STEEL.hi);
+      pb.px(cx + 12 + push, cy - 12, WHITE);
+      pb.poly([[cx + 8 + push, cy - 8], [cx + 12 + push, cy - 6], [cx + 11 + push, cy - 3], [cx + 7 + push, cy - 6]], STEEL.mid, WHITE, STEEL.dk);
+      pb.px(cx + 11 + push, cy - 5, GOLD.hi);
     } else if (wType === 'gladius' || wType === 'flame_sword' || wType === 'hell_blade') {
       const isFire = wType === 'flame_sword' || wType === 'hell_blade';
       const blade = isFire ? parseCol(G || '#ff8224') : STEEL.hi;
@@ -648,51 +655,56 @@
     return { pb, anchorY: h - 5 };
   }
 
-  /* ---- 5. Six-Winged Archangel Seraph (50×48 grid) ---- */
+  /* ---- 5. Six-Winged Archangel Seraph (54×50 grid — radiant triple-tier wings & sunburst halo!) ---- */
   function paintSeraph(fCol, pose) {
-    const pb = new PixelBuf(50, 48);
-    const cx = 25, cy = 26;
-    const P = ramp(fCol.primary);
+    const pb = new PixelBuf(54, 50);
+    const cx = 27, cy = 27;
     const G = GOLD;
+    const wingShd = parseCol('#9bb0c9');
 
-    // Three magnificent pairs of feathered pixel wings (with crisp sky-gold separation!)
-    const wingShd = parseCol('#9db1c9');
-    drawAngelWingPx(pb, cx - 2, cy - 1, pose === 1, true, 1.38);
-    pb.line(cx - 3, cy - 3, cx - 15, cy - 12 + (pose ? 5 : 0), wingShd);
-    drawAngelWingPx(pb, cx - 4, cy + 7, pose === 0, true, 1.15);
-    pb.line(cx - 5, cy + 5, cx - 15, cy - 2 + (pose ? 0 : 4), wingShd);
-    drawAngelWingPx(pb, cx - 1, cy - 8, pose === 1, false, 1.05);
-    // Right mirror wing accents
-    pb.poly([[cx + 3, cy - 6], [cx + 12, cy - 16 + pose * 2], [cx + 16, cy - 9 + pose * 2], [cx + 6, cy - 1]], parseCol('#e8eff7'), WHITE, wingShd);
-    pb.line(cx + 5, cy - 4, cx + 13, cy - 11 + pose * 2, GOLD.mid);
+    // Radiant Golden Sunburst Rays behind shoulders
+    for (let r = -3; r <= 3; r++) {
+      const a = -Math.PI * 0.5 + r * 0.34;
+      pb.line(cx, 15, cx + Math.cos(a) * 18, 15 + Math.sin(a) * 14, r % 2 === 0 ? parseCol('#ffe88a') : G.mid);
+    }
 
-    // Radiant white-gold flowing robes & sculpted armor with internal fold shading
-    pb.poly([[cx - 7, 16], [cx + 7, 16], [cx + 10, 40], [cx - 10, 40]], parseCol('#e3dfd5'), WHITE, parseCol('#a6b0bf'));
-    // inner pleated robe shadow lines + gilded armor chestplate
-    pb.line(cx - 5, 27, cx - 7, 39, parseCol('#9ea8b8'));
-    pb.line(cx + 5, 27, cx + 7, 39, parseCol('#9ea8b8'));
-    pb.shadedBox(cx - 5, 16, 10, 8, GOLD);
-    pb.rect(cx - 2, 16, 4, 24, G.mid);
-    pb.rect(cx - 1, 16, 2, 24, G.hi);
-    // Shoulder plates & ornate azure tabard belt
-    pb.disc(cx - 7, 18, 3.8, G.mid, G.hi);
-    pb.disc(cx + 7, 18, 3.8, G.mid, G.hi);
-    pb.rect(cx - 6, 24, 12, 3, parseCol('#1f5fa0'));
-    pb.rect(cx - 2, 24, 4, 3, G.hi);
+    // Three magnificent staggered pairs of feathered wings!
+    drawAngelWingPx(pb, cx - 2, cy - 2, pose === 1, true, 1.52);
+    pb.line(cx - 4, cy - 4, cx - 18, cy - 15 + (pose ? 5 : 0), wingShd);
+    drawAngelWingPx(pb, cx - 4, cy + 7, pose === 0, true, 1.24);
+    pb.line(cx - 5, cy + 5, cx - 16, cy - 2 + (pose ? 0 : 4), wingShd);
+    drawAngelWingPx(pb, cx - 1, cy - 9, pose === 1, false, 1.12);
+    // Secondary foreground right feather tips
+    pb.poly([[cx + 3, cy - 7], [cx + 14, cy - 19 + pose * 2], [cx + 18, cy - 10 + pose * 2], [cx + 7, cy - 1]], parseCol('#edf3f9'), WHITE, wingShd);
+    pb.line(cx + 6, cy - 5, cx + 15, cy - 13 + pose * 2, G.hi);
+    pb.poly([[cx + 4, cy + 2], [cx + 14, cy - 5 + pose * 2], [cx + 16, cy + 3], [cx + 6, cy + 7]], parseCol('#f5f0e1'), WHITE, G.mid);
 
-    // Flaming Golden Sun Greatsword!
-    pb.line(cx + 8, 22, cx + 21, 9 + pose * 3, parseCol('#ffcf4a'), 3);
-    pb.line(cx + 9, 21, cx + 21, 9 + pose * 3, WHITE, 1);
-    pb.rect(cx + 5, 21, 6, 2, G.hi);
+    // Radiant white-gold flowing robes & sculpted breastplate
+    pb.poly([[cx - 8, 17], [cx + 8, 17], [cx + 11, 42], [cx - 11, 42]], parseCol('#e5e1d6'), WHITE, parseCol('#9da8ba'));
+    pb.line(cx - 6, 28, cx - 8, 41, parseCol('#97a3b5'));
+    pb.line(cx + 6, 28, cx + 8, 41, parseCol('#97a3b5'));
+    pb.shadedBox(cx - 6, 16, 12, 9, GOLD);
+    pb.rect(cx - 2, 16, 4, 26, G.mid);
+    pb.rect(cx - 1, 16, 2, 26, G.hi);
+    pb.disc(cx - 8, 18, 4.0, G.mid, G.hi);
+    pb.disc(cx + 8, 18, 4.0, G.mid, G.hi);
+    pb.rect(cx - 7, 25, 14, 3, parseCol('#1d5da3'));
+    pb.rect(cx - 2, 25, 4, 3, G.hi);
 
-    // Head, Halo Ring & Sun Crown
-    pb.ellipse(cx, 12, 4.4, 4.4, parseCol('#fff0d6'), WHITE, parseCol('#d9be9c'));
-    pb.ellipse(cx, 6, 7.2, 2.2, G.hi);
-    pb.ellipse(cx, 6, 4.6, 1.0, WHITE);
-    pb.px(cx - 3, 7, G.hi); pb.px(cx, 4, WHITE); pb.px(cx + 3, 7, G.hi);
+    // Blazing Flaming Sun Greatsword!
+    pb.line(cx + 8, 23, cx + 23, 8 + pose * 3, parseCol('#ffae24'), 4);
+    pb.line(cx + 9, 22, cx + 23, 8 + pose * 3, parseCol('#ffe885'), 2);
+    pb.line(cx + 10, 21, cx + 23, 8 + pose * 3, WHITE, 1);
+    pb.rect(cx + 5, 22, 7, 2, G.hi);
+
+    // Head, Double Halo Ring & Sun Crown
+    pb.ellipse(cx, 12, 4.6, 4.6, parseCol('#fff0d6'), WHITE, parseCol('#d9be9c'));
+    pb.ellipse(cx, 5.5, 8.0, 2.4, G.hi);
+    pb.ellipse(cx, 5.5, 5.2, 1.1, WHITE);
+    pb.px(cx - 3, 6, G.hi); pb.px(cx, 3, WHITE); pb.px(cx + 3, 6, G.hi);
 
     pb.outline([36, 24, 12, 255]);
-    return { pb, anchorY: 42 };
+    return { pb, anchorY: 44 };
   }
 
   /* ---- 6. Giants: Rime Jotun, Ancient Treant, Bone Colossus (44×44) ---- */
@@ -702,60 +714,75 @@
     const cx = 22;
 
     if (v.body === 'treant') {
+      // Towering gnarled Ancient Treant (50×48 — mossy root feet, hollow spirit face, blooming antlers!)
       const bk = BARK;
-      // Gnarled root legs
-      pb.rect(cx - 9, 30, 6, 11, bk.lo);
-      pb.rect(cx + 3, 30, 6, 11, bk.mid);
-      // Thick mossy bark trunk with vertical bark grain ridges
-      pb.poly([[cx - 10, 14], [cx + 10, 14], [cx + 12, 32], [cx - 12, 32]], bk.mid, bk.hi, bk.dk);
-      pb.line(cx - 6, 15, cx - 7, 30, bk.dk);
-      pb.line(cx + 1, 16, cx + 1, 31, bk.dk);
-      pb.line(cx + 6, 15, cx + 7, 30, bk.dk);
-      pb.rect(cx - 9, 27, 4, 2, parseCol('#5ca63e'));
-      pb.rect(cx + 5, 25, 3, 2, parseCol('#5ca63e'));
-      // Glowing spirit eyes & bark runes
-      pb.rect(cx - 4, 21, 2, 2, parseCol('#aaff7a'));
-      pb.rect(cx + 2, 21, 2, 2, parseCol('#aaff7a'));
-      // Lush 3-shade emerald leaf crown + hanging moss vines!
-      const lf = ramp('#2f7d36');
-      pb.disc(cx - 8, 13, 8.2, lf.mid, lf.hi);
-      pb.disc(cx + 8, 14, 7.6, lf.lo, lf.mid);
-      pb.disc(cx, 9, 9.6, lf.mid, parseCol('#8af569'));
-      pb.px(cx - 4, 5, parseCol('#d9ff9e')); pb.px(cx + 3, 7, parseCol('#aaff7a'));
-      pb.px(cx - 11, 14, parseCol('#8af569')); pb.px(cx + 6, 16, parseCol('#1c4d21'));
-      pb.line(cx - 12, 18, cx - 12, 22, lf.mid);
-      pb.line(cx + 11, 19, cx + 11, 23, lf.lo);
-      // Branch club arm
-      pb.line(cx + 9, 20, cx + 18, 28 - pose * 6, bk.mid, 3);
-      pb.disc(cx + 18, 28 - pose * 6, 3.2, lf.hi);
+      const pb2 = new PixelBuf(50, 48);
+      const c2 = 25;
+      const lf = ramp('#2d7d36');
+      // Gnarled spreading root legs
+      pb2.poly([[c2 - 12, 33], [c2 - 5, 31], [c2 - 3, 44], [c2 - 13, 44]], bk.lo, bk.mid, bk.dk);
+      pb2.poly([[c2 + 5, 31], [c2 + 12, 33], [c2 + 14, 44], [c2 + 3, 44]], bk.mid, bk.hi, bk.dk);
+      // Thick twisted bark trunk with vertical crevices & mossy ledges
+      pb2.poly([[c2 - 12, 16], [c2 + 12, 16], [c2 + 14, 34], [c2 - 14, 34]], bk.mid, bk.hi, bk.dk);
+      pb2.line(c2 - 7, 17, c2 - 9, 32, bk.dk, 1);
+      pb2.line(c2 + 2, 18, c2 + 1, 33, bk.dk, 1);
+      pb2.line(c2 + 8, 17, c2 + 9, 32, bk.dk, 1);
+      // Expressive hollow spirit eyes & glowing bark mouth!
+      pb2.rect(c2 - 6, 22, 4, 3, EYE_DARK); pb2.rect(c2 - 5, 23, 2, 1, parseCol('#aaff7a'));
+      pb2.rect(c2 + 2, 22, 4, 3, EYE_DARK); pb2.rect(c2 + 3, 23, 2, 1, parseCol('#aaff7a'));
+      pb2.rect(c2 - 3, 27, 6, 2, EYE_DARK);
+      // Branch antlers & lush 4-tone dappled foliage crown + blossoms!
+      pb2.line(c2 - 9, 16, c2 - 18, 6, bk.hi, 2);
+      pb2.line(c2 + 9, 16, c2 + 18, 5, bk.hi, 2);
+      pb2.disc(c2 - 11, 13, 9.0, lf.mid, lf.hi);
+      pb2.disc(c2 + 11, 14, 8.4, lf.lo, lf.mid);
+      pb2.disc(c2, 9, 10.6, lf.mid, parseCol('#8af569'));
+      pb2.px(c2 - 5, 5, parseCol('#d9ff9e')); pb2.px(c2 + 4, 6, parseCol('#aaff7a'));
+      pb2.px(c2 - 12, 10, parseCol('#ffe88a')); pb2.px(c2 + 10, 11, parseCol('#ffe88a'));
+      pb2.line(c2 - 14, 18, c2 - 14, 24, lf.mid);
+      pb2.line(c2 + 13, 19, c2 + 13, 26, lf.lo);
+      // Huge knotted smashing bough arm!
+      pb2.line(c2 + 11, 22, c2 + 22, 29 - pose * 8, bk.mid, 4);
+      pb2.disc(c2 + 22, 29 - pose * 8, 4.0, lf.hi, parseCol('#d9ff9e'));
+      pb2.outline([18, 13, 18, 255]);
+      return { pb: pb2, anchorY: 44 };
     } else if (v.body === 'colossus') {
+      // Towering Royal Ushabti Bone Colossus (50×48 — glowing jade ribs & ornate pharaoh collar!)
       const ob = OBSIDIAN;
-      pb.rect(cx - 8, 30, 6, 11, ob.dk);
-      pb.rect(cx + 2, 30, 6, 11, ob.mid);
-      // gilded knee guards & lapis loincloth
-      pb.rect(cx - 8, 33, 6, 2, GOLD.mid);
-      pb.rect(cx + 2, 33, 6, 2, GOLD.hi);
-      pb.shadedBox(cx - 10, 14, 20, 17, ob);
-      pb.rect(cx - 3, 27, 6, 8, parseCol('#1f4d78'));
-      pb.rect(cx - 1, 27, 2, 8, GOLD.hi);
-      // Royal Gold Pectoral Collar & Jade Core Rune + shoulder plates
-      pb.disc(cx - 10, 16, 3.6, GOLD.mid, GOLD.hi);
-      pb.disc(cx + 10, 16, 3.6, GOLD.mid, GOLD.hi);
-      pb.rect(cx - 8, 15, 16, 5, GOLD.mid);
-      pb.rect(cx - 7, 17, 14, 1, parseCol('#1f4d78'));
-      pb.rect(cx - 7, 19, 14, 1, GOLD.hi);
-      pb.disc(cx, 23, 2.8, parseCol('#3bf0b4'), WHITE);
-      pb.line(cx - 5, 23, cx - 3, 23, parseCol('#3bf0b4'));
-      pb.line(cx + 3, 23, cx + 5, 23, parseCol('#3bf0b4'));
-      // Ushabti Head + Blue-Gold Nemes Headdress
-      pb.poly([[cx - 9, 14], [cx - 6, 4], [cx + 6, 4], [cx + 9, 14]], GOLD.mid, GOLD.hi, GOLD.lo);
-      pb.rect(cx - 7, 8, 14, 2, parseCol('#1f4d78'));
-      pb.ellipse(cx, 10, 4, 3.8, ob.mid);
-      pb.rect(cx - 2, 9, 2, 1, parseCol('#3bf0b4'));
-      pb.rect(cx + 1, 9, 2, 1, parseCol('#3bf0b4'));
-      // Giant Gilded Khopesh Blade!
-      pb.line(cx + 10, 22, cx + 19, 10 + pose * 8, GOLD.hi, 3);
-      pb.px(cx + 20, 9 + pose * 8, WHITE);
+      const pb2 = new PixelBuf(50, 48);
+      const c2 = 25;
+      const JD = parseCol('#3bf0b4');
+      pb2.rect(c2 - 9, 32, 7, 12, ob.dk);
+      pb2.rect(c2 + 2, 32, 7, 12, ob.mid);
+      pb2.rect(c2 - 9, 35, 7, 3, GOLD.mid);
+      pb2.rect(c2 + 2, 35, 7, 3, GOLD.hi);
+      pb2.shadedBox(c2 - 11, 15, 22, 18, ob);
+      // Royal lapis tabard & gilded waist belt
+      pb2.rect(c2 - 4, 29, 8, 10, parseCol('#1f4d78'));
+      pb2.rect(c2 - 2, 29, 4, 10, GOLD.hi);
+      // Towering golden shoulder plates with floating jade ankhs!
+      pb2.disc(c2 - 12, 17, 4.4, GOLD.mid, GOLD.hi);
+      pb2.disc(c2 + 12, 17, 4.4, GOLD.mid, GOLD.hi);
+      pb2.rect(c2 - 9, 15, 18, 6, GOLD.mid);
+      pb2.rect(c2 - 8, 17, 16, 2, parseCol('#1f4d78'));
+      pb2.rect(c2 - 8, 20, 16, 1, GOLD.hi);
+      // Exposed glowing jade rib-core!
+      pb2.disc(c2, 25, 3.6, JD, WHITE);
+      pb2.line(c2 - 7, 25, c2 - 4, 25, JD, 2);
+      pb2.line(c2 + 4, 25, c2 + 7, 25, JD, 2);
+      // Taller ornate striped Pharaoh Nemes hood & glowing eyes
+      pb2.poly([[c2 - 11, 15], [c2 - 8, 3], [c2 + 8, 3], [c2 + 11, 15]], GOLD.mid, GOLD.hi, GOLD.lo);
+      pb2.rect(c2 - 8, 7, 16, 2, parseCol('#1f4d78'));
+      pb2.rect(c2 - 9, 11, 18, 1, parseCol('#1f4d78'));
+      pb2.ellipse(c2, 10, 4.4, 4.2, ob.mid);
+      pb2.rect(c2 - 3, 9, 2, 2, JD); pb2.rect(c2 + 1, 9, 2, 2, JD);
+      pb2.px(c2, 5, JD);
+      // Giant curved gilded jade-edged Khopesh!
+      pb2.line(c2 + 11, 24, c2 + 22, 10 + pose * 9, GOLD.hi, 4);
+      pb2.line(c2 + 13, 22, c2 + 22, 10 + pose * 9, JD, 1);
+      pb2.px(c2 + 23, 9 + pose * 9, WHITE);
+      pb2.outline([18, 13, 18, 255]);
+      return { pb: pb2, anchorY: 44 };
     } else {
       // Rime Jotun Frost Giant — sculpted musculature, fur mantle, leather straps & iron buckle!
       const frost = ramp('#8dc6e6');
@@ -807,46 +834,91 @@
     return { pb, anchorY: 41 };
   }
 
-  /* ---- 7. Space Marines (Cobalt Power Armor, Bolt Rifles, Jump-Packs & Dreadnought) ---- */
+  /* ---- 7. Space Marines (Cobalt Power Armor, Bolt Rifles, Jump-Packs & EPIC Dreadnought!) ---- */
   function paintMarine(def, fCol, pose) {
     const v = def.visual || {};
     if (v.body === 'dreadnought') {
-      // Towering boxy bipedal War-Walker (44×44)
-      const pb = new PixelBuf(44, 44);
-      const cx = 22;
-      const B = ramp('#255299');
+      // Towering Heavy Armored Iron Dreadnought War-Walker (54×50 — banner, rotary cannon, pistons & power claw!)
+      const pb = new PixelBuf(54, 50);
+      const cx = 27;
+      const B = ramp('#23519e');
+      const B_DK = ramp('#163161');
       const G = GOLD;
       const S = STEEL;
       const CY = parseCol('#5ce6ff');
-      // Heavy piston legs & armored feet
-      pb.shadedBox(cx - 10, 29, 7, 10, S);
-      pb.shadedBox(cx + 3, 29, 7, 10, S);
-      pb.rect(cx - 11, 38, 9, 3, B.lo);
-      pb.rect(cx + 2, 38, 9, 3, B.lo);
-      // Iconic bulky sarcophagus chassis!
-      pb.shadedBox(cx - 11, 12, 22, 18, B);
-      // Gold trim, chest aquila & missile rack on top
-      pb.rect(cx - 9, 14, 18, 2, G.hi);
-      pb.rect(cx - 9, 26, 18, 2, G.mid);
-      pb.rect(cx - 7, 8, 14, 4, S.mid);
-      pb.px(cx - 5, 9, parseCol('#ff6a24')); pb.px(cx - 2, 9, parseCol('#ff6a24'));
-      pb.px(cx + 2, 9, parseCol('#ff6a24')); pb.px(cx + 5, 9, parseCol('#ff6a24'));
-      // Glowing recessed visor slit
-      pb.rect(cx - 5, 19, 10, 3, EYE_DARK);
-      pb.rect(cx - 4, 20, 8, 1, CY);
-      // Shoulder autocannon arm (right) + muzzle flash!
-      pb.shadedBox(cx + 11, 14, 6, 10, B);
-      pb.rect(cx + 17, 16, 6, 2, S.hi);
-      pb.rect(cx + 17, 20, 6, 2, S.mid);
+      const RD = ramp('#b8242c');
+      const st = pose ? 1 : 0;
+
+      // Flowing heraldic cobalt-and-gold back banner rising above hull!
+      pb.line(cx - 10, 14, cx - 10, 1, S.hi, 1);
+      pb.poly([[cx - 10, 1], [cx - 21 - pose, 2], [cx - 19, 8], [cx - 22 - pose, 13], [cx - 10, 12]], B.mid, B.hi, B_DK.dk);
+      pb.rect(cx - 17, 4, 4, 4, G.hi);
+      pb.px(cx - 15, 6, WHITE);
+
+      // Twin tall armored exhaust smokestacks venting hot haze
+      pb.shadedBox(cx - 5, 6, 4, 8, S);
+      pb.shadedBox(cx + 4, 6, 4, 8, S);
+      pb.disc(cx - 3, 4 - st, 2.0, parseCol('#d9dfe6'), WHITE);
+      pb.disc(cx + 6, 4, 1.8, parseCol('#b8c4d4'));
+
+      // Heavy reverse-joint articulated piston legs & wide clawed steel feet
+      pb.shadedBox(cx - 12, 31, 8, 9, S);
+      pb.shadedBox(cx + 4, 31, 8, 9, S);
+      pb.shadedBox(cx - 13, 35, 10, 6, B);
+      pb.shadedBox(cx + 3, 35, 10, 6, B);
+      pb.rect(cx - 12, 36, 8, 2, G.hi);
+      pb.rect(cx + 4, 36, 8, 2, G.hi);
+      pb.rect(cx - 14, 41, 12, 4, S.lo);
+      pb.rect(cx + 2, 41, 12, 4, S.lo);
+      pb.px(cx - 14, 44, WHITE); pb.px(cx - 4, 44, WHITE);
+      pb.px(cx + 2, 44, WHITE); pb.px(cx + 12, 44, WHITE);
+
+      // Iconic Heavy Armored Sarcophagus Chassis (layered cobalt plates + gold gothic frame!)
+      pb.poly([[cx - 14, 13], [cx + 14, 13], [cx + 13, 31], [cx - 13, 31]], B.mid, B.hi, B_DK.dk);
+      pb.rect(cx - 12, 13, 24, 2, G.hi);
+      pb.rect(cx - 12, 29, 24, 2, G.mid);
+      pb.rect(cx - 13, 14, 2, 16, G.mid);
+      pb.rect(cx + 11, 14, 2, 16, G.lo);
+      // Angled shoulder armored missile pod (top right)
+      pb.shadedBox(cx + 8, 7, 10, 7, S);
+      pb.rect(cx + 9, 8, 8, 5, EYE_DARK);
+      pb.px(cx + 10, 9, RD.hi); pb.px(cx + 13, 9, RD.hi); pb.px(cx + 15, 9, RD.hi);
+      pb.px(cx + 10, 11, RD.hi); pb.px(cx + 13, 11, RD.hi); pb.px(cx + 15, 11, RD.hi);
+
+      // Recessed sarcophagus visor helmet & golden chest Aquila wings!
+      pb.shadedBox(cx - 7, 16, 14, 8, S);
+      pb.rect(cx - 5, 18, 10, 3, EYE_DARK);
+      pb.rect(cx - 4, 19, 8, 1, CY);
+      pb.px(cx, 19, WHITE);
+      // Aquila emblem
+      pb.line(cx - 9, 25, cx - 2, 27, G.hi, 1);
+      pb.line(cx + 9, 25, cx + 2, 27, G.hi, 1);
+      pb.disc(cx, 26, 2.0, G.hi, WHITE);
+      // Parchment purity seals dangling from chassis!
+      pb.rect(cx - 8, 28, 2, 5, WHITE);
+      pb.px(cx - 8, 28, RD.hi);
+
+      // Right Arm: Massive Multi-Barrel Rotary Gatling Autocannon + Brass Ammo Belt!
+      pb.shadedBox(cx + 12, 16, 7, 10, B);
+      pb.rect(cx + 13, 16, 5, 2, G.hi);
+      pb.rect(cx + 19, 17, 9, 2, S.hi);
+      pb.rect(cx + 19, 20, 9, 2, S.mid);
+      pb.rect(cx + 19, 23, 8, 2, S.lo);
+      pb.rect(cx + 23, 16, 2, 9, EYE_DARK); // barrel clamp ring
+      pb.line(cx + 13, 26, cx + 19, 27, G.mid, 2); // brass ammo feed!
       if (pose) {
-        pb.disc(cx + 23, 18, 2.2, parseCol('#ffaa33'), WHITE);
+        pb.disc(cx + 28, 20, 3.2, parseCol('#ff9d24'), WHITE);
+        pb.px(cx + 31, 20, parseCol('#ffe885'));
       }
-      // Left hydraulic crushing claw
-      pb.shadedBox(cx - 17, 14, 6, 11, B);
-      pb.line(cx - 16, 25, cx - 19, 30, S.hi, 2);
-      pb.line(cx - 13, 25, cx - 11, 30, S.hi, 2);
-      pb.outline([14, 16, 24, 255]);
-      return { pb, anchorY: 41 };
+
+      // Left Arm: Huge Power-Fist Hydraulic Siege Claw glowing Cyan!
+      pb.shadedBox(cx - 21, 16, 8, 12, B);
+      pb.rect(cx - 20, 17, 6, 2, G.hi);
+      pb.line(cx - 19, 28, cx - 22, 34, S.hi, 2);
+      pb.line(cx - 16, 28, cx - 14, 34, S.hi, 2);
+      pb.line(cx - 19, 28, cx - 17, 35, CY, 1);
+      pb.outline([12, 14, 24, 255]);
+      return { pb, anchorY: 45 };
     }
 
     const pb = new PixelBuf(28, 28);
@@ -974,10 +1046,12 @@
       // COLOSSUS TITAN-X (54×50 — iconic giant pearl-white, crimson & gold Gundam/Pacific Rim centerpiece!)
       const pb = new PixelBuf(54, 50);
       const cx = 27;
-      // Winged flight/stabilizer backpack!
+      // Winged flight/stabilizer backpack with roaring cyan jet thrusters!
       pb.poly([[cx - 6, 15], [cx - 21, 5 - pose * 2], [cx - 23, 12], [cx - 9, 23]], W.mid, WHITE, S.lo);
       pb.line(cx - 10, 12, cx - 20, 7 - pose * 2, R.mid, 2);
       pb.poly([[cx + 6, 15], [cx + 20, 6 - pose * 2], [cx + 22, 13], [cx + 9, 22]], W.lo, W.mid, S.dk);
+      pb.poly([[cx - 20, 13], [cx - 25 - pose * 2, 18], [cx - 17, 19]], CY, WHITE);
+      pb.poly([[cx + 19, 14], [cx + 24 + pose * 2, 18], [cx + 16, 19]], CY, WHITE);
       // Heavy articulated armored legs with red knee plates
       pb.shadedBox(cx - 11, 29, 8, 15, W);
       pb.shadedBox(cx + 3, 29, 8, 15, W);
@@ -1047,31 +1121,61 @@
     const SL = ramp('#6c5691');
 
     if (v.body === 'xeno_queen') {
-      // Towering crested Hive Queen (54×48)
-      const pb = new PixelBuf(54, 48);
-      const cx = 25;
-      // Sweeping barbed whip tail
-      pb.poly([[cx - 6, 30], [cx - 21, 37], [cx - 24, 24 + pose * 2], [cx - 18, 29], [cx - 8, 22]], CH.mid, SL.hi, CH.dk);
-      pb.px(cx - 24, 23 + pose * 2, AC_HI);
-      // Tall digitigrade hind legs
-      pb.rect(cx - 8, 30, 5, 13, CH.lo);
-      pb.rect(cx + 2, 30, 5, 13, CH.mid);
-      // Ribbed chitin torso & twin dorsal spine pipes
-      pb.ellipse(cx, 25, 10, 9, CH.mid, SL.hi, CH.dk);
-      pb.line(cx - 6, 17, cx - 13, 9, SL.mid, 2);
-      pb.line(cx - 2, 16, cx - 9, 7, SL.hi, 2);
-      // Twin pairs of razor scythe arms!
-      pb.line(cx + 7, 23, cx + 19, 14 + pose * 4, SL.hi, 2);
-      pb.px(cx + 20, 13 + pose * 4, AC_HI);
-      pb.line(cx + 7, 28, cx + 17, 30 - pose * 3, SL.mid, 2);
-      // Iconic huge flared swept-back alien crest crown!
-      pb.poly([[cx + 4, 13], [cx - 13, 3], [cx - 18, 9], [cx - 4, 17]], CH.mid, SL.hi, CH.dk);
-      pb.line(cx - 13, 3, cx + 4, 13, AC);
-      pb.ellipse(cx + 8, 12, 8.5, 4.2, CH.mid, SL.hi, CH.dk);
-      // Glowing bio-acid snarling jaws
-      pb.rect(cx + 12, 13, 7, 2, pose ? AC_HI : AC);
-      pb.outline([12, 10, 16, 255]);
-      return { pb, anchorY: 44 };
+      // Towering Bio-Mechanical Nightmare HIVE QUEEN (62×54 — massive flared crown, curved bio-pipes, dual scythes & scorpion whip tail!)
+      const pb = new PixelBuf(62, 54);
+      const cx = 29;
+      const DK = ramp('#281c3b');
+
+      // Dramatic S-curved razor-barbed scorpion whip tail!
+      pb.poly([
+        [cx - 8, 33], [cx - 21, 41], [cx - 27, 28 + pose * 2], [cx - 25, 16],
+        [cx - 20, 21 + pose * 2], [cx - 22, 31], [cx - 10, 27]
+      ], CH.mid, SL.hi, DK.dk);
+      pb.poly([[cx - 26, 17], [cx - 21, 9], [cx - 20, 18]], AC, AC_HI, CH.dk);
+
+      // Four towering curved dorsal alien bio-chimney tubes glowing acid lime!
+      pb.line(cx - 8, 22, cx - 18, 9, SL.mid, 3);
+      pb.line(cx - 4, 20, cx - 14, 6, SL.hi, 3);
+      pb.line(cx, 20, cx - 8, 6, CH.mid, 2);
+      pb.px(cx - 18, 8, AC_HI); pb.px(cx - 14, 5, AC_HI); pb.px(cx - 8, 5, AC);
+
+      // Articulated hunched digitigrade hind legs & razor spur knees!
+      pb.poly([[cx - 11, 32], [cx - 4, 32], [cx - 8, 42], [cx - 14, 49], [cx - 10, 49], [cx - 4, 42]], CH.lo, SL.mid, DK.dk);
+      pb.poly([[cx + 1, 32], [cx + 8, 32], [cx + 7, 41], [cx + 10, 49], [cx + 5, 49], [cx + 2, 41]], CH.mid, SL.hi, DK.dk);
+      pb.px(cx - 14, 49, AC); pb.px(cx + 10, 49, AC);
+
+      // Segmented glossy ribbed abdomen & chest carapace
+      pb.ellipse(cx - 2, 29, 12.5, 9.5, CH.mid, SL.hi, DK.dk);
+      for (let r = -2; r <= 2; r++) {
+        pb.line(cx - 9 + r * 3.5, 22, cx - 6 + r * 3.5, 36, DK.dk);
+        pb.px(cx - 7 + r * 3.5, 24, SL.hi);
+      }
+      pb.ellipse(cx + 4, 22, 8.5, 6.0, CH.mid, SL.hi, DK.dk);
+
+      // TWO HUGE pairs of hooked 2-jointed mantis scythe arms dripping acid lime!
+      pb.line(cx + 7, 22, cx + 17, 15, SL.hi, 3);
+      pb.line(cx + 17, 15, cx + 27, 22 + pose * 5, AC, 2);
+      pb.px(cx + 28, 22 + pose * 5, AC_HI);
+      pb.line(cx + 8, 28, cx + 18, 29, SL.mid, 3);
+      pb.line(cx + 18, 29, cx + 25, 37 - pose * 4, AC, 2);
+      pb.px(cx + 26, 37 - pose * 4, AC_HI);
+
+      // ICONIC MASSIVE SWEPT-BACK RIBBED ALIEN CREST CROWN!
+      pb.poly([
+        [cx + 10, 14], [cx - 4, 2], [cx - 18, 1], [cx - 23, 8], [cx - 15, 16], [cx + 1, 17]
+      ], CH.mid, SL.hi, DK.dk);
+      // Glowing bio-rib ridges across crown!
+      pb.line(cx + 5, 12, cx - 17, 4, AC);
+      pb.line(cx + 2, 14, cx - 19, 9, SL.hi);
+      pb.line(cx - 2, 16, cx - 14, 13, AC);
+      // Elongated glossy skull & roaring inner acid-dripping jaw!
+      pb.ellipse(cx + 12, 13, 10, 4.4, CH.mid, SL.hi, DK.dk);
+      pb.rect(cx + 14, 14, 9, 3, EYE_DARK);
+      pb.line(cx + 15, 15, cx + 23, 15, pose ? AC_HI : AC);
+      pb.px(cx + 20, 18, AC_HI); pb.px(cx + 22, 19, AC); // dripping acid saliva!
+      pb.px(cx + 17, 11, SL.hi); pb.px(cx + 15, 10, WHITE); // glossy dome glint!
+      pb.outline([10, 8, 16, 255]);
+      return { pb, anchorY: 50 };
     }
 
     if (v.body === 'xeno_stalker') {
@@ -1148,36 +1252,45 @@
     }
 
     if (v.body === 'dwarf_colossus') {
-      // Riveted Brass Forge Colossus Steam-Walker (48×46)
-      const pb = new PixelBuf(48, 46);
-      const cx = 24;
-      // Twin smokestacks puffing white steam!
-      pb.rect(cx - 12, 6, 4, 10, S.mid);
-      pb.rect(cx + 8, 6, 4, 10, S.mid);
-      pb.disc(cx - 10, 4 - pose, 2.8, parseCol('#e8e4dc'), WHITE);
-      pb.disc(cx + 10, 3, 2.5, parseCol('#dce3ed'));
+      // Riveted Brass Forge Colossus Steam-Walker (52×50 — shoulder mortars, glowing furnace & copper pipes!)
+      const pb = new PixelBuf(52, 50);
+      const cx = 26;
+      // Twin tall smokestacks + shoulder mortar cannons!
+      pb.rect(cx - 14, 5, 4, 12, S.mid);
+      pb.rect(cx + 10, 5, 4, 12, S.mid);
+      pb.disc(cx - 12, 3 - pose, 3.2, parseCol('#e8e4dc'), WHITE);
+      pb.disc(cx + 12, 3, 2.8, parseCol('#d8e0eb'));
+      pb.shadedBox(cx - 19, 10, 7, 7, S);
+      pb.shadedBox(cx + 12, 10, 7, 7, S);
+      pb.px(cx - 16, 11, parseCol('#ff8224')); pb.px(cx + 15, 11, parseCol('#ff8224'));
       // Stout brass piston legs
-      pb.shadedBox(cx - 10, 30, 8, 12, S);
-      pb.shadedBox(cx + 2, 30, 8, 12, S);
-      pb.rect(cx - 11, 39, 10, 3, BR.lo);
-      pb.rect(cx + 1, 39, 10, 3, BR.lo);
-      // Barrel-chested riveted brass boiler chassis!
-      pb.shadedBox(cx - 12, 13, 24, 18, BR);
-      pb.rect(cx - 10, 15, 20, 3, T.mid);
-      // Glowing molten furnace grate belly!
-      pb.rect(cx - 6, 20, 12, 7, EYE_DARK);
-      pb.rect(cx - 5, 21, 10, 5, parseCol('#ff6a1f'));
-      pb.line(cx - 2, 20, cx - 2, 27, BR.dk);
-      pb.line(cx + 2, 20, cx + 2, 27, BR.dk);
+      pb.shadedBox(cx - 11, 31, 9, 12, S);
+      pb.shadedBox(cx + 2, 31, 9, 12, S);
+      pb.rect(cx - 12, 41, 11, 4, BR.lo);
+      pb.rect(cx + 1, 41, 11, 4, BR.lo);
+      // Domed riveted brass boiler chassis + teal dwarf heraldry strip!
+      pb.poly([[cx - 14, 15], [cx + 14, 15], [cx + 15, 33], [cx - 15, 33]], BR.mid, BR.hi, BR.dk);
+      pb.ellipse(cx, 15, 12, 5.5, BR.mid, BR.hi, BR.lo);
+      pb.rect(cx - 12, 16, 24, 3, T.mid);
+      // Glowing molten furnace rib-grate belly!
+      pb.rect(cx - 7, 21, 14, 8, EYE_DARK);
+      pb.rect(cx - 6, 22, 12, 6, parseCol('#ff5e14'));
+      pb.rect(cx - 4, 24, 8, 3, parseCol('#ffe066'));
+      pb.line(cx - 3, 21, cx - 3, 29, BR.dk);
+      pb.line(cx, 21, cx, 29, BR.dk);
+      pb.line(cx + 3, 21, cx + 3, 29, BR.dk);
       // Glowing dome visor head
-      pb.ellipse(cx, 12, 5.2, 4.0, BR.mid, BR.hi);
-      pb.rect(cx - 3, 11, 6, 2, GL);
-      // Huge Piston Hammer Arm
-      pb.shadedBox(cx + 12, 16, 6, 9, S);
-      pb.rect(cx + 15, 19 + pose * 4, 9, 6, S.hi);
-      pb.px(cx + 22, 20 + pose * 4, GL);
+      pb.ellipse(cx, 12, 5.5, 4.2, BR.mid, BR.hi);
+      pb.rect(cx - 4, 11, 8, 2, GL);
+      // Left glowing rune buckler + Right Huge Steam-Piston Hammer!
+      pb.shadedBox(cx - 21, 19, 7, 13, T);
+      pb.rect(cx - 19, 23, 3, 5, GL);
+      pb.shadedBox(cx + 14, 18, 6, 10, S);
+      pb.rect(cx + 17, 19 + pose * 5, 10, 7, S.hi);
+      pb.rect(cx + 17, 19 + pose * 5, 10, 2, WHITE);
+      pb.px(cx + 25, 22 + pose * 5, parseCol('#ff9224'));
       pb.outline([20, 15, 12, 255]);
-      return { pb, anchorY: 43 };
+      return { pb, anchorY: 46 };
     }
 
     // Stout short Dwarf infantry / rifle / flamer / runesmith (26×26)
@@ -1226,32 +1339,40 @@
     const FL = ramp('#5f7d8f');
 
     if (v.body === 'eld_sleeper') {
-      // COLOSSAL WINGED TENTACLE-FACED DEEP SLEEPER (56×50!)
-      const pb = new PixelBuf(56, 50);
-      const cx = 28;
-      // Massive Eldritch Indigo Bat Wings
-      drawBatWingPx(pb, cx - 4, 21, '#261442', '#c442f5', pose === 1, 1.48);
-      drawBatWingPx(pb, cx + 4, 21, '#1d0f33', '#5cf2d6', pose === 0, 1.25);
-      // Towering muscular sea-god body
-      pb.rect(cx - 10, 32, 7, 13, FL.lo);
-      pb.rect(cx + 3, 32, 7, 13, FL.mid);
-      pb.ellipse(cx, 25, 13, 11, FL.mid, FL.hi, FL.dk);
-      // Glowing arcane star-glyph on chest
-      pb.disc(cx, 24, 3.2, MG, TL);
-      // Huge winged clawed arms
-      pb.line(cx + 11, 22, cx + 22, 30 - pose * 4, FL.hi, 3);
-      pb.line(cx - 11, 22, cx - 22, 28 + pose * 3, FL.mid, 3);
-      // Iconic Bulbous Head + 6 Writhing Face Tentacles!!
-      pb.ellipse(cx, 12, 7.5, 6.2, FL.mid, FL.hi, FL.dk);
-      for (let t = -2; t <= 2; t++) {
-        pb.line(cx + t * 2.2, 16, cx + t * 3.0 + (pose ? 1 : -1), 25 + Math.abs(t), FL.hi, 2);
+      // COLOSSAL WINGED TENTACLE-FACED DEEP SLEEPER (74×56 — symmetrical spread wings, arcane halo portal & curved tentacles!)
+      const pb = new PixelBuf(74, 56);
+      const cx = 37;
+      // Glowing cosmic rift ring hovering behind the godling!
+      pb.ellipse(cx, 19, 17, 15, parseCol('#3b1866'));
+      pb.ellipse(cx, 19, 14, 12, parseCol('#120a24'));
+      pb.px(cx - 14, 13, TL); pb.px(cx + 13, 12, MG); pb.px(cx - 11, 26, MG); pb.px(cx + 12, 27, TL);
+      // Symmetrical Eldritch Indigo Bat Wings with starfield specks
+      drawBatWingPx(pb, cx - 7, 23, '#241242', '#c442f5', pose === 1, 1.46, -1);
+      drawBatWingPx(pb, cx + 7, 23, '#1b0d33', '#5cf2d6', pose === 1, 1.46, 1);
+      // Towering muscular sea-god body & ribbed deep-sea armor
+      pb.rect(cx - 11, 35, 8, 14, FL.lo);
+      pb.rect(cx + 3, 35, 8, 14, FL.mid);
+      pb.ellipse(cx, 28, 14, 11.5, FL.mid, FL.hi, FL.dk);
+      pb.line(cx - 8, 23, cx + 8, 23, FL.dk);
+      pb.line(cx - 7, 30, cx + 7, 30, FL.dk);
+      pb.disc(cx, 26, 3.6, MG, TL);
+      pb.px(cx, 26, WHITE);
+      // Huge clawed arms
+      pb.line(cx + 12, 24, cx + 24, 33 - pose * 5, FL.hi, 3);
+      pb.px(cx + 25, 34 - pose * 5, TL);
+      pb.line(cx - 12, 24, cx - 24, 31 + pose * 3, FL.mid, 3);
+      // Bulbous eldritch skull + 6 sinuous writhing tentacles!
+      pb.ellipse(cx, 13, 8.2, 6.8, FL.mid, FL.hi, FL.dk);
+      for (let t = -2.5; t <= 2.5; t += 1) {
+        const sway = (pose ? 1.5 : -1.5) * (Math.abs(t) % 2 === 0 ? 1 : -1);
+        pb.line(cx + t * 2.1, 18, cx + t * 3.1 + sway, 27 + Math.abs(t), FL.hi, 2);
+        pb.px(Math.round(cx + t * 3.1 + sway), Math.round(27 + Math.abs(t)), TL);
       }
-      // 3 blazing cyan/magenta cosmic eyes!
-      pb.rect(cx - 4, 11, 2, 2, TL);
-      pb.rect(cx + 2, 11, 2, 2, TL);
-      pb.px(cx, 8, MG);
+      pb.rect(cx - 4, 12, 2, 2, TL);
+      pb.rect(cx + 2, 12, 2, 2, TL);
+      pb.px(cx, 9, MG); pb.px(cx, 8, WHITE);
       pb.outline([14, 8, 22, 255]);
-      return { pb, anchorY: 46 };
+      return { pb, anchorY: 50 };
     }
 
     if (v.body === 'eld_eye') {
@@ -1320,42 +1441,52 @@
     const st = pose ? 1 : 0;
 
     if (v.body === 'oni') {
-      // Towering crimson horned folklore Oni Titan swinging spiked kanabo (48×46)
-      const pb = new PixelBuf(48, 46);
-      const cx = 24;
+      // Towering Crimson Horned Shogun Oni Titan (52×50 — ornate sode armor, glowing cracks & flaming kanabo!)
+      const pb = new PixelBuf(52, 50);
+      const cx = 26;
       const ONI = ramp('#b8242c');
       const PELT = ramp('#e3a734');
-      // Thick legs & tiger-pelt loincloth
-      pb.rect(cx - 9, 31, 6, 12, ONI.lo);
-      pb.rect(cx + 3, 31, 6, 12, ONI.mid);
-      pb.shadedBox(cx - 10, 26, 20, 7, PELT);
-      pb.px(cx - 6, 28, EYE_DARK); pb.px(cx - 1, 30, EYE_DARK); pb.px(cx + 5, 29, EYE_DARK);
-      // Huge barrel torso & gold shoulder plates
-      pb.ellipse(cx, 20, 11.5, 9.5, ONI.mid, ONI.hi, ONI.dk);
-      pb.shadedBox(cx - 13, 14, 6, 6, P);
-      pb.shadedBox(cx + 7, 14, 6, 6, P);
-      // Fierce horned Oni head + tusks
-      pb.ellipse(cx, 10, 6.2, 5.2, ONI.mid, ONI.hi, ONI.dk);
-      pb.poly([[cx - 4, 6], [cx - 6, 0], [cx - 2, 5]], GOLD.hi, WHITE);
-      pb.poly([[cx + 4, 6], [cx + 6, 0], [cx + 2, 5]], GOLD.hi, WHITE);
-      pb.rect(cx - 3, 9, 2, 2, WHITE);
-      pb.rect(cx + 1, 9, 2, 2, WHITE);
+      // Waving crimson back sash ribbons
+      pb.poly([[cx - 9, 20], [cx - 21 - pose, 16], [cx - 19, 22], [cx - 9, 26]], P.mid, P.hi, P.dk);
+      pb.poly([[cx + 9, 20], [cx + 21 + pose, 17], [cx + 19, 23], [cx + 9, 26]], P.lo, P.mid, P.dk);
+      // Thick muscular legs & golden shin guards + tiger-pelt loincloth
+      pb.rect(cx - 10, 32, 7, 13, ONI.lo);
+      pb.rect(cx + 3, 32, 7, 13, ONI.mid);
+      pb.rect(cx - 10, 38, 7, 3, GOLD.mid);
+      pb.rect(cx + 3, 38, 7, 3, GOLD.hi);
+      pb.shadedBox(cx - 11, 27, 22, 7, PELT);
+      pb.px(cx - 7, 29, EYE_DARK); pb.px(cx - 2, 31, EYE_DARK); pb.px(cx + 5, 30, EYE_DARK);
+      // Huge barrel chest with glowing hellfire vein fissures!
+      pb.ellipse(cx, 21, 12.5, 10, ONI.mid, ONI.hi, ONI.dk);
+      pb.line(cx - 5, 16, cx - 2, 24, GL);
+      pb.line(cx + 4, 17, cx + 1, 23, parseCol('#ffe37a'));
+      // Ornate gold & lacquer Shogun sode shoulder plates!
+      pb.shadedBox(cx - 16, 13, 8, 8, P);
+      pb.rect(cx - 15, 15, 6, 2, GOLD.hi);
+      pb.shadedBox(cx + 8, 13, 8, 8, P);
+      pb.rect(cx + 9, 15, 6, 2, GOLD.hi);
+      // Wild white mane, curved gold horns & grimacing fanged Oni mask!
+      pb.ellipse(cx, 10, 8.2, 6.2, WHITE, WHITE, parseCol('#d9dfe6'));
+      pb.ellipse(cx, 10.5, 6.4, 5.2, ONI.mid, ONI.hi, ONI.dk);
+      pb.poly([[cx - 4, 6], [cx - 7, 0], [cx - 2, 5]], GOLD.hi, WHITE);
+      pb.poly([[cx + 4, 6], [cx + 7, 0], [cx + 2, 5]], GOLD.hi, WHITE);
+      pb.rect(cx - 3, 9, 2, 2, parseCol('#ffe37a'));
+      pb.rect(cx + 1, 9, 2, 2, parseCol('#ffe37a'));
       pb.px(cx - 2, 13, WHITE); pb.px(cx + 2, 13, WHITE);
-      // Massive spiked iron kanabo club!
-      pb.line(cx + 10, 22, cx + 21, 8 + pose * 10, S.mid, 4);
-      pb.line(cx + 13, 18, cx + 20, 9 + pose * 10, S.hi, 2);
-      pb.px(cx + 18, 12 + pose * 8, GOLD.hi);
-      pb.px(cx + 22, 10 + pose * 9, GL);
+      // Massive spiked flaming iron kanabo club!
+      pb.line(cx + 11, 24, cx + 24, 6 + pose * 10, S.mid, 5);
+      pb.line(cx + 14, 20, cx + 23, 7 + pose * 10, S.hi, 2);
+      pb.disc(cx + 23, 7 + pose * 10, 3.0, GL, parseCol('#ffe37a'));
       pb.outline([22, 10, 12, 255]);
-      return { pb, anchorY: 43 };
+      return { pb, anchorY: 46 };
     }
 
     if (v.body === 'tengu') {
-      const pb = new PixelBuf(34, 30);
-      const cx = 17;
-      // Dark crow-feathered Tengu wings
-      drawBatWingPx(pb, cx - 2, 15, '#20222e', '#58627a', pose === 1, 1.05);
-      drawBatWingPx(pb, cx + 3, 15, '#191a26', '#6cf2e0', pose === 0, 0.85);
+      const pb = new PixelBuf(44, 30);
+      const cx = 22;
+      // Symmetrical dark crow-feathered Tengu wings
+      drawBatWingPx(pb, cx - 4, 15, '#20222e', '#58627a', pose === 1, 0.92, -1);
+      drawBatWingPx(pb, cx + 4, 15, '#191a26', '#6cf2e0', pose === 1, 0.92, 1);
       // Agile kimono legs
       pb.rect(cx - 4 - st, 21, 3, 5, S.dk);
       pb.rect(cx + 1 + st, 21, 3, 5, S.lo);
@@ -1519,23 +1650,26 @@
     const st = pose ? 1 : 0;
 
     if (v.body === 'jedi_master') {
-      // Radiant hooded Grandmaster Prime (38×34)
-      const pb = new PixelBuf(38, 34);
-      const cx = 18;
-      // Flowing twilight cloak
-      pb.poly([[cx - 9, 12], [cx + 6, 12], [cx + 11, 31], [cx - 12, 31]], CLOAK.mid, CLOAK.hi, CLOAK.dk);
-      // Warm tunic inside
-      pb.poly([[cx - 4, 12], [cx + 4, 12], [cx + 5, 30], [cx - 5, 30]], ROBE.mid, ROBE.hi, ROBE.lo);
-      pb.rect(cx - 5, 20, 10, 2, GOLD.mid);
+      // Heroic Radiant Hooded Grandmaster Prime (44×40 — sweeping cloak, Force halo & blazing saber arc!)
+      const pb = new PixelBuf(44, 40);
+      const cx = 21;
+      // Glowing cyan Force aura arc behind shoulders!
+      pb.ellipse(cx, 17, 11, 12, parseCol('#1c4466'));
+      pb.ellipse(cx, 17, 8, 9, parseCol('#0c1828'));
+      // Sweeping twilight cloak + golden shoulder mantle!
+      pb.poly([[cx - 10, 13], [cx + 8, 13], [cx + 14, 36], [cx - 15, 36]], CLOAK.mid, CLOAK.hi, CLOAK.dk);
+      pb.rect(cx - 8, 13, 16, 3, GOLD.hi);
+      pb.poly([[cx - 5, 13], [cx + 5, 13], [cx + 6, 35], [cx - 6, 35]], ROBE.mid, ROBE.hi, ROBE.lo);
+      pb.rect(cx - 6, 22, 12, 2, GOLD.mid);
       // Hood & glowing eyes
-      pb.ellipse(cx, 9.2, 4.8, 4.5, CLOAK.mid, CLOAK.hi, CLOAK.dk);
+      pb.ellipse(cx, 9.5, 5.2, 4.8, CLOAK.mid, CLOAK.hi, CLOAK.dk);
       pb.rect(cx - 2, 8, 4, 3, SK.mid);
       pb.px(cx - 1, 9, parseCol(saberCol)); pb.px(cx + 1, 9, parseCol(saberCol));
-      // Hilt + sweeping radiant plasma blade!
-      pb.rect(cx + 4, 18, 3, 2, GOLD.hi);
-      drawSaberPx(pb, cx + 6, 17, cx + 17, 4 + pose * 10, saberCol);
+      // Ornate gold hilt + long blazing plasma saber!
+      pb.rect(cx + 5, 20, 4, 2, GOLD.hi);
+      drawSaberPx(pb, cx + 7, 19, cx + 21, 3 + pose * 13, saberCol);
       pb.outline([12, 16, 26, 255]);
-      return { pb, anchorY: 32 };
+      return { pb, anchorY: 37 };
     }
 
     const pb = new PixelBuf(32, 28);
@@ -1611,9 +1745,12 @@
       pb.rect(24, 18, 4, 12, GOLD_T.mid);
       // Tiny clawed T-Rex forearms
       pb.line(38, 27, 43, 30, BODY.hi, 2);
-      // HUGE roaring T-Rex skull & toothy jaws!!
-      pb.poly([[35, 11], [54, 10], [54, 18], [38, 20]], BODY.mid, CREST.hi, BODY.dk);
-      pb.poly([[38, 21], [52, 21 + pose * 3], [50, 25 + pose * 3], [38, 24]], BODY.lo, BODY.mid);
+      // HUGE roaring T-Rex skull, glowing inner throat & curved toothy jaws!
+      pb.poly([[35, 11], [54, 10], [56, 14], [54, 18], [38, 20]], BODY.mid, CREST.hi, BODY.dk);
+      pb.poly([[38, 21], [52, 21 + pose * 3], [50, 26 + pose * 3], [38, 25]], BODY.lo, BODY.mid);
+      pb.rect(40, 18, 12, 3 + pose * 2, parseCol('#8c1a24'));
+      // Golden Mayan crown crest on brow!
+      pb.poly([[36, 11], [39, 5], [42, 10]], GOLD_T.hi, WHITE);
       // Bright white razor teeth!
       for (let tx = 41; tx <= 51; tx += 3) {
         pb.px(tx, 18, WHITE);
@@ -1697,7 +1834,293 @@
     return { pb, anchorY: 26 };
   }
 
+  /* ---- 16. Order of the Grail (Arthurian Knights, Pegasus Riders & Sun-Grail Lord!) ---- */
+  function paintGrail(def, fCol, pose) {
+    const v = def.visual || {};
+    const B = ramp(fCol.primary);    // royal cobalt blue
+    const G = ramp(fCol.secondary);  // sun gold
+    const W = ramp('#f4f2eb');       // shining white-silver
+    const S = ramp(fCol.steel);      // polished steel
+    const SK = ramp(fCol.skin);
+    const st = pose ? 2 : 0;
+
+    if (v.body === 'grail_lord') {
+      // Radiant Crowned Sun-Grail High King astride a gleaming golden barded charger! (52×48)
+      const pb = new PixelBuf(52, 48);
+      // Flowing royal cobalt-and-gold back war-banner!
+      pb.line(18, 22, 12, 2, S.hi, 2);
+      pb.poly([[12, 2], [2, 4 + pose], [5, 11], [1, 16 + pose], [12, 14]], B.mid, B.hi, B.dk);
+      pb.rect(6, 6, 4, 4, G.hi); pb.px(8, 8, WHITE);
+      // Heavy white warhorse legs & golden hooves
+      pb.line(14, 30, 10 - st, 44, W.lo, 3);
+      pb.line(21, 31, 19 + st, 44, W.mid, 3);
+      pb.line(31, 31, 29 - st, 44, W.mid, 3);
+      pb.line(36, 30, 41 + st, 44, W.hi, 3);
+      // Golden barded horse chassis & flowing white tail
+      pb.poly([[13, 27], [4, 34 - pose], [7, 38]], W.lo, WHITE);
+      pb.ellipse(26, 28, 13.5, 6.8, W.mid, WHITE, W.lo);
+      pb.rect(15, 25, 22, 8, B.mid);
+      pb.rect(15, 31, 22, 2, G.hi);
+      pb.rect(24, 26, 4, 5, G.hi); // golden chalice crest on barding!
+      // Warhorse armored head & golden chamfron
+      pb.poly([[34, 26], [40, 15], [47, 19], [41, 28]], W.mid, WHITE, W.lo);
+      pb.line(40, 16, 46, 20, G.hi, 2);
+      pb.px(44, 18, WHITE);
+      // Towering Armored Arthurian High King + flowing white cape!
+      pb.poly([[21, 13], [11, 25], [19, 25]], B.lo, B.hi, B.dk);
+      pb.shadedBox(20, 12, 10, 11, S);
+      pb.rect(23, 13, 4, 10, G.hi);
+      pb.disc(20, 14, 3.2, G.mid, WHITE);
+      pb.disc(30, 14, 3.2, G.mid, WHITE);
+      // Crowned great-helm + golden halo sunburst!
+      pb.ellipse(25, 8, 4.0, 4.0, S.mid, WHITE);
+      pb.rect(23, 8, 5, 1, parseCol('#ffe48a'));
+      pb.rect(21, 4, 8, 2, G.hi);
+      pb.px(22, 2, G.hi); pb.px(25, 1, WHITE); pb.px(28, 2, G.hi);
+      // Blazing Golden Greatsword raised high!
+      pb.line(31, 18, 47, 4 + pose * 8, G.hi, 3);
+      pb.line(32, 17, 47, 4 + pose * 8, WHITE, 1);
+      pb.rect(28, 17, 6, 2, G.mid);
+      pb.outline([18, 20, 34, 255]);
+      return { pb, anchorY: 45 };
+    }
+
+    if (v.body === 'grail_pegasus') {
+      // Soaring Winged White Pegasus Knight! (42×36)
+      const pb = new PixelBuf(42, 36);
+      drawAngelWingPx(pb, 20, 17, pose === 1, true, 1.25);
+      // White Pegasus body & flying legs
+      pb.line(12, 22, 7 - st, 29, W.lo, 2);
+      pb.line(25, 22, 31 + st, 28, W.mid, 2);
+      pb.ellipse(20, 20, 9.5, 4.8, W.mid, WHITE, W.lo);
+      pb.poly([[26, 18], [31, 10], [36, 13], [31, 19]], W.mid, WHITE, W.lo);
+      // Royal cobalt knight with shining lance & shield
+      pb.poly([[16, 10], [10, 18], [16, 18]], B.mid, B.hi, B.dk);
+      pb.shadedBox(16, 9, 6, 7, S);
+      pb.rect(18, 10, 2, 6, G.hi);
+      pb.ellipse(19, 6, 2.8, 2.8, S.mid, WHITE);
+      pb.poly([[16, 3], [20, 0], [23, 3]], B.hi, G.hi);
+      pb.line(16, 14, 39, 9 + pose * 2, G.hi, 2);
+      pb.px(40, 8 + pose * 2, WHITE);
+      drawShieldPx(pb, 'kite', 22, 14, B, G);
+      pb.outline([18, 20, 34, 255]);
+      return { pb, anchorY: 31 };
+    }
+
+    if (v.body === 'grail_knight') {
+      // Heavy Shining Barded Warhorse Lancer! (40×34)
+      const pb = new PixelBuf(40, 34);
+      pb.line(11, 21, 7 - st, 30, W.dk, 2);
+      pb.line(16, 21, 14 + st, 30, W.lo, 2);
+      pb.line(24, 21, 22 - st, 30, W.mid, 2);
+      pb.line(28, 21, 32 + st, 30, W.hi, 2);
+      pb.ellipse(20, 19, 10, 5.2, W.mid, WHITE, W.lo);
+      pb.rect(12, 17, 15, 5, B.mid);
+      pb.rect(12, 21, 15, 1, G.hi);
+      pb.poly([[25, 17], [30, 9], [35, 12], [30, 19]], W.mid, WHITE);
+      pb.poly([[15, 10], [9, 18], [15, 18]], B.mid, B.hi, B.dk);
+      pb.shadedBox(15, 9, 6, 7, S);
+      pb.ellipse(18, 6, 2.8, 2.8, S.mid, WHITE);
+      pb.poly([[15, 3], [19, 0], [23, 3]], G.hi, WHITE);
+      // Long jousting lance with cobalt-gold pennant!
+      pb.line(14, 13, 37, 9 + pose * 2, G.mid, 2);
+      pb.poly([[28, 11], [23, 14], [28, 15]], B.hi, G.hi);
+      pb.px(38, 8 + pose * 2, WHITE);
+      drawShieldPx(pb, 'kite', 20, 14, B, G);
+      pb.outline([18, 20, 34, 255]);
+      return { pb, anchorY: 31 };
+    }
+
+    // Halberdier / Longbowman / Grail Paladin (32×28)
+    const pb = new PixelBuf(32, 28);
+    const cx = 15;
+    const isArch = v.body === 'grail_archer';
+    const isPal = v.body === 'grail_paladin';
+    const st1 = pose ? 1 : 0;
+    if (isPal) pb.poly([[cx - 2, 12], [cx - 9 - pose, 23], [cx - 2, 22]], B.mid, B.hi, B.dk);
+    pb.rect(cx - 4 - st1, 20, 3, 5, S.dk);
+    pb.rect(cx + 1 + st1, 20, 3, 5, S.lo);
+    pb.shadedBox(cx - 5, 12, 10, 8, isArch ? B : S);
+    pb.rect(cx - 2, 12, 4, 8, isPal ? G.hi : B.mid);
+    if (isPal) {
+      pb.disc(cx - 5, 13, 2.4, G.mid, WHITE);
+      pb.disc(cx + 5, 13, 2.4, G.mid, WHITE);
+    }
+    pb.disc(cx, 8.8, 3.0, isArch ? SK.mid : S.mid, WHITE);
+    if (isArch) {
+      pb.poly([[cx - 4, 8], [cx, 4], [cx + 4, 8]], B.mid, B.hi);
+      drawWeaponPx(pb, 'longbow', cx + 4, 14, pose, B, G, '#ffe48a');
+    } else if (isPal) {
+      pb.rect(cx - 3, 5, 6, 2, G.hi);
+      pb.px(cx, 3, WHITE);
+      drawWeaponPx(pb, 'flame_sword', cx + 4, 15, pose, B, G, '#ffe48a');
+      drawShieldPx(pb, 'kite', cx + 5, 17, B, G);
+    } else {
+      pb.poly([[cx - 4, 7], [cx, 3], [cx + 4, 7]], S.mid, WHITE);
+      drawWeaponPx(pb, 'sun_halberd', cx + 4, 15, pose, B, G, '#dce4f0');
+      drawShieldPx(pb, 'kite', cx + 5, 17, B, G);
+    }
+    pb.outline([18, 20, 34, 255]);
+    return { pb, anchorY: 26 };
+  }
+
+  /* ---- 17. Crimson Covenant (Vampires, Blood Knights & Transforming Bat / Dread Horror Forms!) ---- */
+  function paintVampire(def, fCol, pose) {
+    const v = def.visual || {};
+    const CR = ramp('#8f1428');     // blood crimson
+    const DK = ramp('#261420');     // midnight obsidian
+    const SK = ramp('#cfc5ce');     // pale vampire skin
+    const SL = ramp('#c9c0d1');     // moonlight silver
+    const GL = parseCol('#ff2b55');
+    const st = pose ? 2 : 0;
+
+    if (v.body === 'alt_vamp_bat') {
+      // Swooping Shadow Bat Swarm Form (46×28 — symmetrical spread bat wings!)
+      const pb = new PixelBuf(46, 28);
+      const cx = 23, cy = 14 + (pose ? -2 : 1);
+      drawBatWingPx(pb, cx - 3, cy, '#421226', '#ff2b55', pose === 1, 1.05, -1);
+      drawBatWingPx(pb, cx + 3, cy, '#2e0b1c', '#d14cf5', pose === 1, 1.05, 1);
+      pb.ellipse(cx, cy + 1, 4.5, 5.2, DK.mid, DK.hi, DK.dk);
+      pb.px(cx - 2, cy - 1, GL); pb.px(cx + 2, cy - 1, GL);
+      pb.px(cx - 1, cy + 2, WHITE); pb.px(cx + 1, cy + 2, WHITE);
+      pb.px(cx - 2, cy - 4, DK.hi); pb.px(cx + 2, cy - 4, DK.hi);
+      // Companion tiny swooping bat silhouettes for swarm feel!
+      pb.line(cx - 19, cy - 9, cx - 16, cy - 7, DK.hi); pb.line(cx - 16, cy - 7, cx - 13, cy - 9, DK.hi);
+      pb.line(cx + 12, cy + 8, cx + 15, cy + 6, DK.hi); pb.line(cx + 15, cy + 6, cx + 18, cy + 8, DK.hi);
+      pb.outline([12, 4, 14, 255]);
+      return { pb, anchorY: 24 };
+    }
+
+    if (v.body === 'alt_vamp_horror') {
+      // COLOSSAL WINGED DREAD BAT-HORROR (74×56 — symmetrical spread wings, glowing scarlet eyes & hooked claws!)
+      const pb = new PixelBuf(74, 56);
+      const cx = 37;
+      drawBatWingPx(pb, cx - 7, 23, '#631026', '#ff3b5c', pose === 1, 1.48, -1);
+      drawBatWingPx(pb, cx + 7, 23, '#470a1c', '#ff3b5c', pose === 1, 1.48, 1);
+      // Muscular obsidian-crimson gargoyle torso & digitigrade claws
+      pb.poly([[cx - 11, 35], [cx - 4, 35], [cx - 9, 50], [cx - 13, 50]], DK.mid, CR.mid, DK.dk);
+      pb.poly([[cx + 3, 35], [cx + 10, 35], [cx + 11, 50], [cx + 6, 50]], DK.mid, CR.hi, DK.dk);
+      pb.ellipse(cx, 27, 11.5, 10.5, DK.mid, CR.mid, DK.dk);
+      // Ribbed blood-lit chest & exposed pulsing crimson heart core!
+      pb.line(cx - 6, 22, cx + 6, 22, CR.lo);
+      pb.line(cx - 5, 31, cx + 5, 31, CR.lo);
+      pb.disc(cx, 26, 3.8, GL, WHITE);
+      // Massive hooked bat claws!
+      pb.line(cx + 10, 24, cx + 22, 15 + pose * 8, DK.hi, 3);
+      pb.px(cx + 23, 14 + pose * 8, GL); pb.px(cx + 24, 17 + pose * 7, WHITE);
+      pb.line(cx - 10, 24, cx - 22, 19 - pose * 4, DK.mid, 3);
+      pb.px(cx - 23, 18 - pose * 4, GL); pb.px(cx - 24, 21 - pose * 4, WHITE);
+      // Fierce horned Bat-Lord skull, blazing scarlet-gold eyes & fanged roaring jaws!
+      pb.ellipse(cx, 13, 7.2, 5.8, DK.mid, CR.hi, DK.dk);
+      pb.poly([[cx - 5, 9], [cx - 10, 2], [cx - 2, 8]], DK.hi, CR.hi);
+      pb.poly([[cx + 5, 9], [cx + 10, 2], [cx + 2, 8]], DK.hi, CR.hi);
+      pb.rect(cx - 4, 11, 3, 2, GL); pb.px(cx - 3, 11, parseCol('#ffe37a'));
+      pb.rect(cx + 1, 11, 3, 2, GL); pb.px(cx + 2, 11, parseCol('#ffe37a'));
+      pb.rect(cx - 3, 15, 6, 2, parseCol('#470514'));
+      pb.px(cx - 2, 15, WHITE); pb.px(cx + 2, 15, WHITE);
+      pb.outline([14, 4, 12, 255]);
+      return { pb, anchorY: 52 };
+    }
+
+    if (v.body === 'vamp_count') {
+      // Regal Towering Gothic High Vampire Count (46×46 — sharp Dracula collar, tapered cape, broad pauldrons & runic greatsword!)
+      const pb = new PixelBuf(46, 46);
+      const cx = 23;
+      // Sleek flared crimson-lined cape tapering inward cleanly toward pointed hem!
+      pb.poly([[cx - 11, 15], [cx - 15 - pose, 24], [cx - 12, 42], [cx - 4, 39], [cx + 4, 39], [cx + 12, 42], [cx + 15 + pose, 24], [cx + 11, 15]], CR.lo, CR.hi, CR.dk);
+      // Iconic jagged Dracula bat-wing high collar framing pale face!
+      pb.poly([[cx - 4, 14], [cx - 13, 4], [cx - 9, 14]], CR.hi, GL, CR.dk);
+      pb.poly([[cx + 4, 14], [cx + 13, 4], [cx + 9, 14]], CR.hi, GL, CR.dk);
+      // Broad armored obsidian pauldrons + hourglass gothic cuirass!
+      pb.disc(cx - 9, 16, 3.6, DK.mid, CR.hi);
+      pb.disc(cx + 9, 16, 3.6, DK.mid, CR.hi);
+      pb.poly([[cx - 8, 15], [cx + 8, 15], [cx + 5, 25], [cx - 5, 25]], DK.mid, DK.hi, DK.dk);
+      pb.rect(cx - 1, 15, 2, 10, CR.hi);
+      pb.rect(cx - 5, 24, 10, 2, GOLD.hi);
+      pb.rect(cx - 5, 26, 10, 14, DK.dk);
+      pb.rect(cx - 1, 26, 2, 14, CR.mid);
+      pb.px(cx - 4, 41, DK.lo); pb.px(cx + 3, 41, DK.lo);
+      // Pale aristocratic head, dark widow's peak hair & piercing ruby eyes!
+      pb.ellipse(cx, 10.5, 4.0, 4.3, SK.mid, WHITE, SK.lo);
+      pb.poly([[cx - 4, 10], [cx - 3, 4], [cx, 7], [cx + 3, 4], [cx + 4, 10]], DK.dk, DK.hi);
+      pb.px(cx - 2, 10, GL); pb.px(cx + 2, 10, GL);
+      pb.px(cx - 1, 13, WHITE); pb.px(cx + 1, 13, WHITE);
+      // Huge crimson-edged runic greatsword!
+      pb.line(cx + 8, 22, cx + 21, 4 + pose * 11, GL, 3);
+      pb.line(cx + 9, 21, cx + 21, 4 + pose * 11, WHITE, 1);
+      pb.rect(cx + 6, 21, 6, 2, GOLD.hi);
+      pb.outline([14, 6, 12, 255]);
+      return { pb, anchorY: 43 };
+    }
+
+    if (v.body === 'vamp_knight') {
+      // Blood Knight on Armored Nightmare Steed! (40×34)
+      const pb = new PixelBuf(40, 34);
+      pb.line(11, 21, 7 - st, 30, DK.dk, 2);
+      pb.line(16, 21, 14 + st, 30, DK.lo, 2);
+      pb.line(24, 21, 22 - st, 30, DK.mid, 2);
+      pb.line(28, 21, 32 + st, 30, DK.hi, 2);
+      pb.ellipse(20, 19, 10, 5.2, DK.mid, CR.lo, DK.dk);
+      pb.rect(12, 17, 15, 5, CR.mid);
+      pb.rect(12, 21, 15, 1, SL.hi);
+      pb.poly([[25, 17], [30, 9], [35, 12], [30, 19]], DK.mid, DK.hi);
+      pb.px(32, 12, GL); // glowing nightmare eye!
+      pb.poly([[15, 10], [8, 18], [15, 18]], CR.mid, CR.hi, CR.dk);
+      pb.shadedBox(15, 9, 6, 7, CR);
+      pb.ellipse(18, 6, 2.8, 2.8, DK.mid, CR.hi);
+      pb.px(20, 6, GL);
+      pb.line(14, 13, 37, 9 + pose * 2, CR.hi, 2);
+      pb.px(38, 8 + pose * 2, WHITE);
+      drawShieldPx(pb, 'kite', 20, 14, DK, CR);
+      pb.outline([14, 4, 12, 255]);
+      return { pb, anchorY: 31 };
+    }
+
+    // Thrall / Dusk Arbalest / Vampire Duelist / Nocturne Countess (30×28)
+    const pb = new PixelBuf(30, 28);
+    const cx = 14;
+    const isXbow = v.body === 'vamp_crossbow';
+    const isNoble = v.body === 'vamp_noble';
+    const isMat = v.body === 'vamp_matron';
+    const st1 = pose ? 1 : 0;
+
+    if (isNoble || isMat) pb.poly([[cx - 2, 12], [cx - 9 - pose, 23], [cx - 1, 22]], CR.mid, CR.hi, CR.dk);
+    if (isMat) {
+      pb.poly([[cx - 5, 12], [cx + 5, 12], [cx + 7, 25], [cx - 7, 25]], CR.mid, CR.hi, DK.dk);
+      pb.rect(cx - 2, 12, 4, 13, DK.mid);
+    } else {
+      pb.rect(cx - 4 - st1, 20, 3, 5, DK.dk);
+      pb.rect(cx + 1 + st1, 20, 3, 5, DK.lo);
+      pb.shadedBox(cx - 4, 12, 8, 8, isNoble ? CR : DK);
+      pb.rect(cx - 4, 17, 8, 1, SL.hi);
+    }
+    pb.disc(cx, 8.8, 3.0, SK.mid, WHITE);
+    pb.px(cx + 2, 8, GL);
+    if (isXbow) {
+      pb.poly([[cx - 4, 9], [cx, 4], [cx + 4, 9]], DK.mid, DK.hi);
+      pb.rect(cx + 2, 14, 11, 2, DARK_WOOD.mid);
+      pb.line(cx + 10, 11, cx + 10, 18, SL.hi);
+      pb.px(cx + 13, 14, GL);
+    } else if (isMat) {
+      pb.rect(cx - 3, 5, 6, 2, SL.hi);
+      pb.line(cx + 5, 22, cx + 6, 7, DK.mid);
+      pb.disc(cx + 6, 6, 2.5, GL, WHITE);
+    } else if (isNoble) {
+      pb.poly([[cx - 4, 8], [cx, 4], [cx + 4, 8]], DK.mid, DK.hi);
+      drawSaberPx(pb, cx + 4, 15, cx + 13, 8 + pose * 5, '#ff3b5c');
+    } else {
+      drawWeaponPx(pb, 'gladius', cx + 4, 15, pose, DK, CR, '#ff3b5c');
+    }
+    pb.outline([14, 4, 12, 255]);
+    return { pb, anchorY: 26 };
+  }
+
   /* ---- Master Sprite Dispatcher ---- */
+  const ALT_FORMS = {
+    alt_vamp_bat: { id: 'alt_vamp_bat', faction: 'vampires', role: 'flying', scale: 1.25, visual: { body: 'alt_vamp_bat', glow: '#ff3b5c' } },
+    alt_vamp_horror: { id: 'alt_vamp_horror', faction: 'vampires', role: 'titan', scale: 2.55, visual: { body: 'alt_vamp_horror', glow: '#ff3b5c' } }
+  };
+
   function buildPixelSprite(def, fCol, pose, facing) {
     const v = def.visual || {};
     let res;
@@ -1716,6 +2139,8 @@
     else if (v.body && (v.body.indexOf('tercio') === 0 || v.body === 'cannon')) res = paintTercio(def, fCol, basePose);
     else if (v.body && v.body.indexOf('jedi') === 0) res = paintJedi(def, fCol, basePose);
     else if (v.body && (v.body === 'skink' || v.body.indexOf('saurus') === 0 || v.body === 'raptor_rider' || v.body === 'pterosaur' || v.body === 'carnosaur')) res = paintLizard(def, fCol, basePose);
+    else if (v.body && v.body.indexOf('grail_') === 0) res = paintGrail(def, fCol, basePose);
+    else if (v.body && (v.body.indexOf('vamp_') === 0 || v.body.indexOf('alt_vamp_') === 0)) res = paintVampire(def, fCol, basePose);
     else res = paintHumanoid(def, fCol, basePose);
 
     // Subtle pixel rim sheen along upper silhouette edges for richer 16-bit depth!
@@ -1795,11 +2220,11 @@
     const canvas = rawCanvas;
     // Crisp integer pixel-art world scaling!
     const pxScale =
-      def.role === 'titan' && (v.body === 'dragon' || v.body === 'mech_titan' || v.body === 'eld_sleeper' || v.body === 'xeno_queen' || v.body === 'carnosaur') ? 1.85 :
-      def.role === 'titan' ? 1.72 :
-      (v.body === 'dragon_small' || v.body === 'dragon_wyvern') ? 1.45 :
-      (v.body === 'ballista' || v.body === 'cannon' || v.body === 'cavalry' || v.body === 'chariot' || v.body === 'spider_tank' || v.body === 'jet_mech' || v.body === 'gyrocopter' || v.body === 'raptor_rider' || v.body === 'pterosaur') ? 1.32 :
-      def.scale > 1.15 ? 1.48 : 1.35;
+      def.role === 'titan' && (v.body === 'dragon' || v.body === 'mech_titan' || v.body === 'eld_sleeper' || v.body === 'xeno_queen' || v.body === 'carnosaur' || v.body === 'dreadnought' || v.body === 'alt_vamp_horror') ? 1.92 :
+      def.role === 'titan' ? 1.82 :
+      (v.body === 'dragon_small' || v.body === 'dragon_wyvern' || v.body === 'grail_pegasus') ? 1.48 :
+      (v.body === 'ballista' || v.body === 'cannon' || v.body === 'cavalry' || v.body === 'chariot' || v.body === 'spider_tank' || v.body === 'jet_mech' || v.body === 'gyrocopter' || v.body === 'raptor_rider' || v.body === 'pterosaur' || v.body === 'grail_knight' || v.body === 'vamp_knight') ? 1.36 :
+      def.scale > 1.15 ? 1.50 : 1.36;
 
     return {
       canvas,
@@ -1816,7 +2241,7 @@
     const key = unitId + '_' + p + '_' + f;
     let entry = cache.get(key);
     if (!entry) {
-      const def = M.data.UNITS[unitId];
+      const def = M.data.UNITS[unitId] || ALT_FORMS[unitId];
       const fCol = M.data.FACTIONS[def.faction].colors;
       entry = buildPixelSprite(def, fCol, p, f);
       cache.set(key, entry);
@@ -1850,7 +2275,7 @@
 
   function warmAllSprites() {
     cache.clear();
-    const ids = Object.keys(M.data.UNITS);
+    const ids = [...Object.keys(M.data.UNITS), ...Object.keys(ALT_FORMS)];
     for (let i = 0; i < ids.length; i++) {
       getSprite(ids[i], 0, 1);
       getSprite(ids[i], 0, -1);

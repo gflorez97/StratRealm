@@ -22,6 +22,8 @@
     cross: '✠',
     saber: '⟐',
     dino: '◈',
+    chalice: '♛',
+    bat: '☾',
     sun: '☀',
     ankh: '☥',
     flame: '🔥',
@@ -53,7 +55,9 @@
     regen: 'Regenerates',
     fireDeath: 'Explodes on Death',
     demon: 'Demonic',
-    aoeShot: 'Splash Shot'
+    aoeShot: 'Splash Shot',
+    lifeDrain: 'Life Drain',
+    transform: 'Shapeshifter'
   };
 
   const DMG_COLORS = {
@@ -103,7 +107,9 @@
     regen: 'REGEN',
     fireDeath: 'BLAST',
     demon: 'DEMON',
-    aoeShot: 'SPLASH'
+    aoeShot: 'SPLASH',
+    lifeDrain: 'DRAIN',
+    transform: 'SHIFT'
   };
 
   const TIER_RANK = { common: 0, uncommon: 1, rare: 2, mythic: 3 };
@@ -1083,9 +1089,11 @@
         const sp = M.data.SPELLS[sid];
         return sp ? '<span class="tag-pill tag-spell">✦ ' + sp.name + '</span>' : '';
       }).join('');
-      const traitChips = (def.traits || []).map(t => '<span class="tag-pill">' + formatTrait(t) + '</span>').join('');
+      const allTraits = Array.from(new Set([...(def.traits || []), ...(u.extraTraits || [])]));
+      const traitChips = allTraits.map(t => '<span class="tag-pill">' + formatTrait(t) + '</span>').join('');
 
       const vetTag = (u.vetRank || 0) >= 2 ? ' · ★★ HERO' : (u.vetRank || 0) === 1 ? ' · ★ VET' : '';
+      const tfTag = (u.transformed && def.transform) ? (' · ' + (def.transform.label || 'SHIFTED').toUpperCase()) : '';
       const following = this.app.cam.followUnitId === u.id;
       box.className = 'hud-panel inspector-card tier-' + tier.key;
       box.innerHTML =
@@ -1094,7 +1102,7 @@
             '<canvas id="ins-portrait-cv" class="ins-portrait" width="96" height="96"></canvas>' +
             '<div>' +
               '<div class="ins-name"><span class="rarity-pip">' + tier.pips[0] + '</span> ' + def.name + (u.alive ? '' : ' (Fallen)') + '</div>' +
-              '<div class="ins-sub">' + fac.shortName + ' · ' + tier.label + vetTag + (u.routing ? ' · ROUTING!' : '') + '</div>' +
+              '<div class="ins-sub">' + fac.shortName + ' · ' + tier.label + vetTag + tfTag + (u.routing ? ' · ROUTING!' : '') + '</div>' +
             '</div>' +
           '</div>' +
           '<button class="btn-danger-icon" id="ins-close">✕</button>' +
@@ -1130,10 +1138,10 @@
           '<button class="btn btn-xs ' + (following ? 'btn-gold' : 'btn-dark') + '" id="ins-follow" style="flex:1">' + (following ? 'Following Cam' : '🎥 Follow Unit') + '</button>' +
         '</div>';
 
-      // Draw crisp dithered retro pixel card portrait in inspector
+      // Draw crisp dithered retro pixel card portrait in inspector (shows active transformed form!)
       const pcv = box.querySelector('#ins-portrait-cv');
       if (pcv) {
-        paintCardArt(pcv, u.unitId, fac, def, 0, u.side === 0 ? 1 : -1, false);
+        paintCardArt(pcv, (u.transformed && u.altSpriteKey) ? u.altSpriteKey : u.unitId, fac, def, 0, u.side === 0 ? 1 : -1, false);
       }
 
       box.querySelector('#ins-close').addEventListener('click', () => {
@@ -1495,9 +1503,9 @@
       const lf = D.FACTIONS[lu.faction], rf = D.FACTIONS[ru.faction];
 
       const quickDuels = [
+        { label: 'Grail Lord vs Count', l: 'grl_champion', r: 'vam_count', lc: 1, rc: 1, b: 'astral' },
         { label: 'Grandmaster vs Dragon', l: 'jed_grandmaster', r: 'drg_elder', lc: 1, rc: 1, b: 'astral' },
         { label: 'Carnosaur vs Titan-X', l: 'liz_rex', r: 'mec_titanx', lc: 1, rc: 1, b: 'megacity' },
-        { label: 'Oni vs Seraph', l: 'sam_oni', r: 'ang_seraph', lc: 1, rc: 1, b: 'desert' },
         { label: '1 Dragon vs 20 Hoplites', l: 'drg_elder', r: 'hop_hoplite', lc: 1, rc: 20, b: 'astral' }
       ];
 
