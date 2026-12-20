@@ -214,9 +214,9 @@
       const def = UNITS[item.unitId];
       const allocPts = budget * item.weight;
       let count = Math.max(1, Math.round(allocPts / def.cost));
-      // Keep single mage/titan squads tasteful while spending full budget naturally
+      // Keep single mage/legendary squads tasteful while spending full budget naturally
       if (def.role === 'mage') count = Math.min(10, count);
-      if (def.role === 'titan') count = Math.max(1, Math.min(18, count));
+      if (def.role === 'legendary') count = Math.max(1, Math.min(18, count));
 
       const xLeft = C.DEPLOY_MARGIN_X + item.fx * C.DEPLOY_ZONE_W;
       const x = side === 0 ? xLeft : C.WORLD_W - xLeft;

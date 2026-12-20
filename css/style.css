@@ -1945,7 +1945,7 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
   white-space: normal;
   word-break: break-word;
 }
-.titan-banner {
+.legendary-banner {
   position: fixed;
   top: 122px;
   left: 50%;
@@ -2062,7 +2062,7 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
     gap: 3px;
   }
   .kf-item { font-size: 8px; padding: 3px 6px; }
-  .titan-banner { top: 158px; padding: 8px 12px 7px; }
+  .legendary-banner { top: 158px; padding: 8px 12px 7px; }
   .tb-title { font-size: 11px; }
   .tb-sub { font-size: 16px; }
 

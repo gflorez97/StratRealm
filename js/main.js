@@ -321,7 +321,7 @@
       const sq = this.config.squads.find(s => s.uid === uid);
       if (!sq) return;
       const def = M.data.UNITS[sq.unitId];
-      const step = def.role === 'titan' || def.role === 'mage' ? 1 : 4;
+      const step = def.role === 'legendary' || def.role === 'mage' ? 1 : 4;
       sq.count = Math.max(1, Math.min(240, sq.count + dir * step));
       this.rebuildSetupPreview();
       this.ui.renderArmyDrawer(sq.side);

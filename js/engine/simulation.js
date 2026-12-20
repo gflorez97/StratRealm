@@ -29,7 +29,7 @@
       this.decalQueue = [];
       this.events = []; // audio & camera impulse events
       this.killFeed = [];
-      this.titanBanner = null;
+      this.legendaryBanner = null;
       this.slowMoTimer = 0;
       this.sideMods = [null, null];
 
@@ -85,7 +85,7 @@
       this.decalQueue = [];
       this.events = [];
       this.killFeed = [];
-      this.titanBanner = null;
+      this.legendaryBanner = null;
       this.slowMoTimer = 0;
       this.sideMods = config.sideMods || [null, null];
       this.time = 0;
@@ -191,7 +191,7 @@
       const vetHp = vr >= 2 ? 1.32 : vr === 1 ? 1.18 : 1.0;
       const vetAtk = vr >= 2 ? 1.30 : vr === 1 ? 1.16 : 1.0;
       const maxHp = Math.round(def.hp * (mod ? mod.hpMult : 1) * vetHp);
-      const baseSh = (def.energyShield || 0) + (mod && mod.shieldAdd ? (def.role === 'titan' ? mod.shieldAdd * 2.4 : mod.shieldAdd) : 0);
+      const baseSh = (def.energyShield || 0) + (mod && mod.shieldAdd ? (def.role === 'legendary' ? mod.shieldAdd * 2.4 : mod.shieldAdd) : 0);
       const maxMana = Math.round((def.mana || 0) * (mod ? mod.manaMult : 1));
       return {
         id: this.nextUnitId++,
@@ -215,6 +215,11 @@
         spdVal: def.speed * (mod ? mod.speedMult : 1),
         baseSpdVal: def.speed * (mod ? mod.speedMult : 1),
         weight: def.mass || 1.0,
+        baseWeight: def.mass || 1.0,
+        radius: def.radius,
+        baseRadius: def.radius,
+        rangeVal: def.range,
+        baseRange: def.range,
         manaRegenMult: mod ? mod.manaMult : 1,
         vetRank: vr,
         transformed: false,
@@ -325,7 +330,7 @@
       if (bannerTitle) {
         this.flashColor = '#ffe6a3';
         this.flashAlpha = 0.16;
-        this.titanBanner = {
+        this.legendaryBanner = {
           title: bannerTitle,
           sub: bannerSub || 'SOUND THE HORN!',
           color: '#ffe38e',
@@ -539,13 +544,15 @@
           }
         }
 
-        // Ambient battle smoke/sparks on heavily damaged constructs & titans
-        if (u.hp < u.maxHp * 0.55 && ((def.traits && def.traits.indexOf('construct') !== -1) || def.role === 'titan')) {
-          if (this.rng() < (def.role === 'titan' ? 0.16 : 0.04)) {
+        // Ambient battle smoke/sparks on heavily damaged constructs & large monsters
+        const uIsLarge = this._isLarge(u);
+        if (u.hp < u.maxHp * 0.55 && ((def.traits && def.traits.indexOf('construct') !== -1) || uIsLarge)) {
+          if (this.rng() < (uIsLarge ? 0.16 : 0.04)) {
             const isC = def.traits && def.traits.indexOf('construct') !== -1;
+            const uR = u.radius || def.radius;
             this._spawnParticle(
-              u.x + (this.rng() - 0.5) * def.radius,
-              u.y - def.radius * 0.5,
+              u.x + (this.rng() - 0.5) * uR,
+              u.y - uR * 0.5,
               (this.rng() - 0.5) * 18, -28 - this.rng() * 18,
               isC && this.rng() < 0.35 ? '#66e8ff' : '#2b282b',
               isC && this.rng() < 0.35 ? 2.4 : 4.6,
@@ -681,7 +688,8 @@
           const dx = target.x - u.x;
           const dy = target.y - u.y;
           const d = Math.hypot(dx, dy) || 0.001;
-          const baseRange = def.range + target.def.radius + (def.range <= 60 ? def.radius * 0.45 : 0);
+          const myRange = u.rangeVal || def.range;
+          const baseRange = myRange + (target.radius || target.def.radius) + (myRange <= 60 ? (u.radius || def.radius) * 0.45 : 0);
           // Range hysteresis stops units from stuttering on the edge of weapon reach
           const effectiveRange = u.inRangeLocked ? baseRange + 16 : baseRange;
           const isRanged = def.range > 80;
@@ -716,7 +724,7 @@
               u.facingLockTimer = 0.18;
             }
             u.angle = Math.atan2(dy, dx);
-            hotX += u.x; hotY += u.y; hotWeight += (def.role === 'titan' ? 6 : 1);
+            hotX += u.x; hotY += u.y; hotWeight += ((def.role === 'legendary' || this._isLarge(u)) ? 6 : 1);
 
             if (isRanged && d < 115 && def.role === 'ranged' && sq && sq.order === 'skirmish') {
               // Wall-safe kiting: backpedal aiming at the enemy (never spin backward!)
@@ -874,7 +882,7 @@
         // Fast local separation using spatial grid (rock-solid stillness for braced phalanxes & ranged lines!)
         let sepX = 0;
         let sepY = 0;
-        const myR = def.radius;
+        const myR = u.radius || def.radius;
         let neighbors = 0;
         this.grid.queryRadius(u.x, u.y, myR * 2.5 + 10, (idx) => {
           if (idx === i || neighbors > 7) return;
@@ -882,7 +890,7 @@
           if (!o.alive || o.flying !== u.flying) return;
           const ox = u.x - o.x;
           const oy = u.y - o.y;
-          const minD = myR + o.def.radius;
+          const minD = myR + (o.radius || o.def.radius);
           const ds = ox * ox + oy * oy;
           if (ds > 0.01 && ds < minD * minD) {
             const d = Math.sqrt(ds);
@@ -942,8 +950,8 @@
           } else {
             u.chargeMeter = Math.max(0, u.chargeMeter - dt * 1.65);
           }
-          if (!u.flying && curSpd > topSpd * 0.72 && (def.role === 'cavalry' || def.role === 'chariot' || def.role === 'titan' || u.weight >= 3.0) && this.rng() < 0.20) {
-            this._spawnParticle(u.x - u.facing * def.radius * 0.7, u.y + 2, -u.vx * 0.12 + (this.rng() - 0.5) * 14, -10 - this.rng() * 12, '#b09e7d', def.role === 'titan' ? 4.8 : 2.8, 0.36, true);
+          if (!u.flying && curSpd > topSpd * 0.72 && (def.role === 'cavalry' || def.role === 'chariot' || this._isLarge(u) || u.weight >= 3.0) && this.rng() < 0.20) {
+            this._spawnParticle(u.x - u.facing * (u.radius || def.radius) * 0.7, u.y + 2, -u.vx * 0.12 + (this.rng() - 0.5) * 14, -10 - this.rng() * 12, '#b09e7d', this._isLarge(u) ? 4.8 : 2.8, 0.36, true);
           }
         }
 
@@ -1020,13 +1028,14 @@
       if (prevTarget && foe.id === prevTarget.id) score *= 0.76;
 
       // 2. Role & Counter intelligence
+      const foeIsLarge = this._isLarge(foe);
       if (isRanged) {
-        if (isAntiLarge && (foeRole === 'titan' || foe.flying || foeRole === 'cavalry' || foeRole === 'chariot' || foeTraits.indexOf('large') !== -1)) {
-          score *= 0.38; // Ballistas & anti-large shooters hunt Titans, Dragons & Cavalry
+        if (isAntiLarge && (foeIsLarge || foe.flying || foeRole === 'cavalry' || foeRole === 'chariot')) {
+          score *= 0.38; // Ballistas & anti-large shooters hunt Giants, Dragons & Cavalry
         }
         if (isAP) {
-          // Rifles, plasma & culverins punish heavy armor & titans!
-          if (foeArmor >= 18 || foeRole === 'titan') score *= 0.60;
+          // Rifles, plasma & culverins punish heavy armor & large monsters!
+          if (foeArmor >= 18 || foeIsLarge) score *= 0.60;
         } else {
           // Classic archers prioritize soft high-value casters/ranged over shielded front-line tanks!
           if (foeRole === 'mage') score *= 0.46;
@@ -1049,12 +1058,12 @@
         if (foeBraced) score *= 1.95;
       } else {
         // Ground melee / infantry intelligence
-        if (isAntiLarge && (foeRole === 'cavalry' || foeRole === 'chariot' || foeRole === 'titan' || foe.flying || foeTraits.indexOf('large') !== -1)) {
+        if (isAntiLarge && (foeRole === 'cavalry' || foeRole === 'chariot' || foeIsLarge || foe.flying)) {
           score *= 0.40;
         }
         if (isAP && foeArmor >= 18) score *= 0.68;
         // Avoid 15 soldiers orbiting 1 lone enemy — outer soldiers smoothly peel onto free enemies!
-        const cap = foeRole === 'titan' ? 6 : (foeRole === 'cavalry' || foeRole === 'chariot' ? 3 : 2);
+        const cap = foeIsLarge ? 6 : (foeRole === 'cavalry' || foeRole === 'chariot' || foeRole === 'legendary' ? 3 : 2);
         if (foe.meleeLoad > cap) {
           score *= 1 + Math.min(2.6, (foe.meleeLoad - cap) * 0.42);
         }
@@ -1214,8 +1223,8 @@
         }
         let dmg = (attacker.atkVal || def.attack) * chargeMult;
 
-        // Anti-large / braced pike bonus (also skewers swooping Dragons & Seraphs!)
-        if (traits.indexOf('antiLarge') !== -1 && (foe.def.role === 'cavalry' || foe.def.role === 'chariot' || foe.def.role === 'titan' || foe.flying || foeTraits.indexOf('large') !== -1)) {
+        // Anti-large / braced pike bonus (only vs truly large beasts/cavalry/chariots/flyers!)
+        if (traits.indexOf('antiLarge') !== -1 && (foe.def.role === 'cavalry' || foe.def.role === 'chariot' || foe.flying || this._isLarge(foe))) {
           dmg *= 1.85;
           if (this.rng() < 0.45) this._spawnFloatText(foe.x, foe.y - 26, 'SKEWER!', '#ffb566', 0.78);
         }
@@ -1246,13 +1255,14 @@
         if (foe.alive && baseImpactMom > 0) {
           const throwRatio = baseImpactMom / Math.max(0.65, foeWt);
           const braceScale = foeBraced ? 0.20 : 1.0;
-          const kbSpeed = clamp(throwRatio * 0.62 * braceScale, 0, foe.def.role === 'titan' ? 115 : 310);
+          const foeIsLarge = this._isLarge(foe);
+          const kbSpeed = clamp(throwRatio * 0.62 * braceScale, 0, foeIsLarge ? 95 : 310);
           if (kbSpeed > 18) {
             const pushA = Math.atan2(foe.y - attacker.y, foe.x - attacker.x);
             foe.kbVx = (foe.kbVx || 0) + Math.cos(pushA) * kbSpeed;
             foe.kbVy = (foe.kbVy || 0) + Math.sin(pushA) * kbSpeed;
             // Throw lighter enemies cleanly through the air on heavy fast impacts!
-            if (!foeBraced && foe.def.role !== 'titan' && throwRatio >= 210) {
+            if (!foeBraced && !foeIsLarge && throwRatio >= 210) {
               const launchV = clamp((throwRatio - 140) * 0.44, 70, 195);
               foe.airVz = Math.max(foe.airVz || 0, launchV);
               foe.airZ = Math.max(foe.airZ || 0, 1);
@@ -1269,12 +1279,13 @@
 
       if (isCleave) {
         let hitCount = 0;
-        const maxHits = def.role === 'titan' ? 9 : 5;
-        this.grid.queryRadius(target.x, target.y, def.range + 22, (idx) => {
+        const atkIsLarge = this._isLarge(attacker);
+        const maxHits = atkIsLarge ? 9 : 5;
+        this.grid.queryRadius(target.x, target.y, (attacker.rangeVal || def.range) + 22, (idx) => {
           if (hitCount >= maxHits) return;
           const foe = this.units[idx];
           if (!foe.alive || foe.side === attacker.side) return;
-          if (foe.flying && !attacker.flying && def.role !== 'titan') return;
+          if (foe.flying && !attacker.flying && !atkIsLarge) return;
           strike(foe);
           hitCount++;
         });
@@ -1317,7 +1328,7 @@
 
       if (def.faction === 'jedi') {
         if (this.rng() < 0.35) this.events.push({ type: 'saber' });
-      } else if (def.role === 'titan' && (def.id === 'liz_rex' || def.id === 'drg_elder' || def.id === 'sam_oni')) {
+      } else if (this._isLarge(attacker) && (def.id === 'liz_rex' || def.id === 'drg_elder' || def.id === 'sam_oni')) {
         if (this.rng() < 0.35) this.events.push({ type: 'roar' });
       } else if (this.rng() < 0.22) {
         this.events.push({ type: 'clash' });
@@ -1408,7 +1419,7 @@
             const a = this.units[idx];
             if (!a.alive || a.side !== u.side || a.hp >= a.maxHp * 0.78) return;
             hSamples++;
-            const isCrit = a.hp < a.maxHp * 0.45 && (a.def.role === 'titan' || a.def.cost >= 60);
+            const isCrit = a.hp < a.maxHp * 0.45 && (a.def.role === 'legendary' || a.def.cost >= 60);
             let cnt = 0, sx = 0, sy = 0;
             this.grid.queryRadius(a.x, a.y, r, (jIdx) => {
               const b = this.units[jIdx];
@@ -1749,7 +1760,7 @@
         if (sp.type === 'gravity') {
           this.grid.queryRadius(z.x, z.y, z.radius * 1.15, (idx) => {
             const foe = this.units[idx];
-            if (!foe.alive || foe.side === z.caster.side || foe.def.role === 'titan') return;
+            if (!foe.alive || foe.side === z.caster.side || this._isLarge(foe)) return;
             const dx = z.x - foe.x;
             const dy = z.y - foe.y;
             const d = Math.hypot(dx, dy) || 1;
@@ -1857,9 +1868,10 @@
           }
         }
       }
-      if (finalDmg >= 65 || foe.def.role === 'titan' && finalDmg >= 28) {
-        if (this.rng() < (foe.def.role === 'titan' ? 0.55 : 0.32)) {
-          this._spawnFloatText(foe.x + (this.rng() - 0.5) * 14, foe.y - foe.def.radius - 10, String(Math.round(finalDmg)), finalDmg >= 110 ? '#ffcf48' : '#fff0c4', 0.65);
+      const foeIsLarge = this._isLarge(foe);
+      if (finalDmg >= 65 || (foe.def.role === 'legendary' || foeIsLarge) && finalDmg >= 28) {
+        if (this.rng() < ((foe.def.role === 'legendary' || foeIsLarge) ? 0.55 : 0.32)) {
+          this._spawnFloatText(foe.x + (this.rng() - 0.5) * 14, foe.y - (foe.radius || foe.def.radius) - 10, String(Math.round(finalDmg)), finalDmg >= 110 ? '#ffcf48' : '#fff0c4', 0.65);
         }
       }
       if (foe.hp <= 0) {
@@ -1957,16 +1969,17 @@
       }
 
       // Dramatic directional death spray (blood droplets, acid splashes, bone chips, or construct sparks!)
-      const sprayCount = foe.def.role === 'titan' ? 18 : 7;
+      const deadIsLarge = this._isLarge(foe);
+      const sprayCount = deadIsLarge ? 18 : 7;
       const sprayBase = foe.hitAngle !== undefined ? foe.hitAngle : 0;
       for (let s = 0; s < sprayCount; s++) {
-        const a = sprayBase + (this.rng() - 0.5) * (foe.def.role === 'titan' ? Math.PI * 2 : 1.5);
-        const spd = 45 + this.rng() * (foe.def.role === 'titan' ? 140 : 80);
+        const a = sprayBase + (this.rng() - 0.5) * (deadIsLarge ? Math.PI * 2 : 1.5);
+        const spd = 45 + this.rng() * (deadIsLarge ? 140 : 80);
         const pCol = isUndead ? '#e6dec8' : isConstruct ? (s % 2 ? '#66e8ff' : '#ffaa33') : (foe.bloodColor || '#b5171f');
         this._spawnParticle(
           foe.x, foe.y - 8,
           Math.cos(a) * spd, Math.sin(a) * spd - 32,
-          pCol, foe.def.role === 'titan' ? 4.4 : 3.0,
+          pCol, deadIsLarge ? 4.4 : 3.0,
           0.42 + this.rng() * 0.25,
           !isConstruct
         );
@@ -1985,18 +1998,18 @@
         });
       }
 
-      // Nearby ally morale shock & dramatic slow-mo banner when titans die!
-      if (foe.def.role === 'titan') {
+      // Nearby ally morale shock & dramatic slow-mo banner when Legendaries fall!
+      if (foe.def.role === 'legendary') {
         this.slowMoTimer = 0.34;
         const fCol = M.data.FACTIONS[foe.def.faction].colors.glow;
-        this.titanBanner = {
+        this.legendaryBanner = {
           title: foe.def.name.toUpperCase() + ' SLAIN!',
           sub: killer && killer.def ? ('Felled by ' + killer.def.name) : 'Claimed by the battlefield',
           color: fCol,
           life: 3.0,
           maxLife: 3.0
         };
-        this._pushFeed('♛ ' + foe.def.name + ' slain' + (killer && killer.def ? ' by ' + killer.def.name : '') + '!', fCol, 'titan');
+        this._pushFeed('♛ ' + foe.def.name + ' slain' + (killer && killer.def ? ' by ' + killer.def.name : '') + '!', fCol, 'legendary');
         this.events.push({ type: 'titan_fall', shake: 14 });
         this.flashColor = fCol;
         this.flashAlpha = Math.max(this.flashAlpha, 0.30);
@@ -2006,8 +2019,8 @@
         this.shockwaves.push({ x: foe.x, y: foe.y, r: 10, maxR: 150, color: fCol, life: 0.9, maxLife: 0.9 });
       }
       if (!foe.fearless && this.rng() < 0.45) {
-        const shock = foe.def.role === 'titan' ? 28 : 2.5;
-        this.grid.queryRadius(foe.x, foe.y, foe.def.role === 'titan' ? 260 : 65, (idx) => {
+        const shock = foe.def.role === 'legendary' ? 28 : 2.5;
+        this.grid.queryRadius(foe.x, foe.y, foe.def.role === 'legendary' ? 260 : 65, (idx) => {
           const a = this.units[idx];
           if (a.alive && a.side === foe.side && !a.fearless) {
             const discMult = (a.def.traits && a.def.traits.indexOf('disciplined') !== -1) ? 0.65 : 1.0;
@@ -2015,6 +2028,13 @@
           }
         });
       }
+    }
+
+    _isLarge(u) {
+      if (!u || !u.def) return false;
+      const t = u.def.traits;
+      const et = u.extraTraits;
+      return Boolean((t && t.indexOf('large') !== -1) || (et && et.indexOf('large') !== -1));
     }
 
     _setTransformed(u, on, tf) {
@@ -2027,6 +2047,9 @@
         u.flying = tf.flying !== undefined ? tf.flying : u.baseFlying;
         u.spdVal = u.baseSpdVal * (tf.speedMult || 1.0);
         u.atkVal = u.baseAtkVal * (tf.atkMult || 1.0);
+        if (tf.massMult) u.weight = u.baseWeight * tf.massMult;
+        if (tf.radiusAdd) u.radius = u.baseRadius + tf.radiusAdd;
+        if (tf.rangeAdd) u.rangeVal = u.baseRange + tf.rangeAdd;
         if (tf.armorAdd) u.armorVal = (u.def.armor || 0) + tf.armorAdd;
         if (tf.addTraits) u.extraTraits = tf.addTraits.slice();
         if (tf.healPct) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * tf.healPct));
@@ -2035,8 +2058,8 @@
           this.flashColor = '#ff2b55';
           this.flashAlpha = Math.max(this.flashAlpha, 0.22);
           this.events.push({ type: 'roar' });
-          this._pushFeed('☾ ' + u.def.name + ' unleashed ' + (tf.label || 'Dread Form') + '!', '#ff5270', 'titan');
-          this._spawnFloatText(u.x, u.y - u.def.radius - 14, tf.callout || 'AWAKEN!', '#ff5270', 1.05);
+          this._pushFeed('☾ ' + u.def.name + ' unleashed ' + (tf.label || 'Dread Form') + '!', '#ff5270', 'legendary');
+          this._spawnFloatText(u.x, u.y - (u.radius || u.def.radius) - 14, tf.callout || 'AWAKEN!', '#ff5270', 1.05);
         } else {
           this.shockwaves.push({ x: u.x, y: u.y, r: 4, maxR: 38, color: '#b83254', life: 0.36, maxLife: 0.36 });
           if (this.rng() < 0.45) this._spawnFloatText(u.x, u.y - 22, tf.callout || 'BATS!', '#ff6b8a', 0.65);
@@ -2045,6 +2068,9 @@
         u.flying = u.baseFlying;
         u.spdVal = u.baseSpdVal;
         u.atkVal = u.baseAtkVal;
+        u.weight = u.baseWeight;
+        u.radius = u.baseRadius;
+        u.rangeVal = u.baseRange;
         u.extraTraits = [];
         this.shockwaves.push({ x: u.x, y: u.y, r: 4, maxR: 30, color: '#7a1936', life: 0.28, maxLife: 0.28 });
       }
@@ -2132,9 +2158,9 @@
         this.killFeed[i].life -= dt;
         if (this.killFeed[i].life <= 0) this.killFeed.splice(i, 1);
       }
-      if (this.titanBanner) {
-        this.titanBanner.life -= dt;
-        if (this.titanBanner.life <= 0) this.titanBanner = null;
+      if (this.legendaryBanner) {
+        this.legendaryBanner.life -= dt;
+        if (this.legendaryBanner.life <= 0) this.legendaryBanner = null;
       }
     }
 
@@ -2175,8 +2201,9 @@
       for (let i = 0; i < this.units.length; i++) {
         const u = this.units[i];
         if (!u.alive) continue;
-        const r = Math.max(rLimit * 0.72, u.def.radius + 14);
-        const cy = u.y - Math.max(8, u.def.radius * 0.95) - (u.flying ? 14 : 0);
+        const uR = u.radius || u.def.radius;
+        const r = Math.max(rLimit * 0.72, uR + 14);
+        const cy = u.y - Math.max(8, uR * 0.95) - (u.flying ? 14 : 0);
         const ds = distSq(wx, wy, u.x, cy);
         if (ds <= r * r && ds < bestD) {
           bestD = ds;

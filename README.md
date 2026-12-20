@@ -4,10 +4,10 @@ A zero-build, browser-based autonomous **Fantasy × Historical × Sci-Fi × Cosm
 
 ## Game Modes
 
-- **Gauntlet Run (Roguelike)**: Start with a tight warband (~6–16 units) and grow it battle by battle through escalating enemy waves (Boss Titan waves from Wave 6+, Wave 8 milestone + Endless scaling). After every victory, **all units are fully reestablished at 100% max health** while keeping earned **Veterans (`★`) / Heroes (`★★`)**, and you pick **1-of-3 card rewards** (Realm/Mercenary Reinforcements, Relics, or Drill & Expand Ranks). Best wave is saved in `localStorage`.
-- **Custom Battle**: Build equal-budget armies from scratch across 15 realms, browse **12 battle presets**, clear/draft single units, and **save/load custom army builds** to either side (automatically mirrored).
+- **Gauntlet Run (Roguelike)**: Start with a tight warband (~6–16 units) and grow it battle by battle through escalating enemy waves (Boss Legendary waves from Wave 6+, Wave 8 milestone + Endless scaling). After every victory, **all units are fully reestablished at 100% max health** while keeping earned **Veterans (`★`) / Heroes (`★★`)**, and you pick **1-of-3 card rewards** (Realm/Mercenary Reinforcements, Relics, or Drill & Expand Ranks). Best wave is saved in `localStorage`.
+- **Custom Battle**: Build equal-budget armies from scratch across 17 realms, browse **14 battle presets**, clear/draft single units, and **save/load custom army builds** to either side (automatically mirrored).
 - **Duel Arena**: Pit champions head-to-head (`1v1`, `3v3`, `5v5`, `10v10`, or `1 vs 20`) in a tight zoomed open arena with quick iconic showdowns.
-- **Battle Spectacle**: Live **Kill Feed**, **Titan Slain banners** with brief slow-mo hit-stop & shake pulse, **Veteran/Hero promotions**, **persistent battlefield clutter** (broken spears, shields, torn banners), **biology-aware blood/acid/scorch wear**, **dynamic weather & mood escalation**, and distinct **weapon-family Web Audio cues**.
+- **Battle Spectacle**: Live **Kill Feed**, **Legendary Slain banners** with brief slow-mo hit-stop & shake pulse, **Veteran/Hero promotions**, **persistent battlefield clutter** (broken spears, shields, torn banners), **biology-aware blood/acid/scorch wear**, **dynamic weather & mood escalation**, and distinct **weapon-family Web Audio cues**.
 
 ## Play Online
 

@@ -575,11 +575,11 @@
   function paintDragon(def, pose) {
     const v = def.visual || {};
     const isElder = v.body === 'dragon';
-    const w = isElder ? 56 : 42;
-    const h = isElder ? 48 : 36;
+    const w = isElder ? 64 : 44;
+    const h = isElder ? 52 : 38;
     const pb = new PixelBuf(w, h);
     const sc = isElder ? 1.0 : 0.72;
-    const cx = w * 0.46, cy = h * 0.56;
+    const cx = w * 0.49, cy = h * 0.56;
 
     const scaleHex = v.armorStyle === 'scales_dark' ? '#473236' : '#ab1e1a';
     const wingMem = v.armorStyle === 'scales_dark' ? '#66281f' : '#7d1514';
@@ -2118,7 +2118,7 @@
   /* ---- Master Sprite Dispatcher ---- */
   const ALT_FORMS = {
     alt_vamp_bat: { id: 'alt_vamp_bat', faction: 'vampires', role: 'flying', scale: 1.25, visual: { body: 'alt_vamp_bat', glow: '#ff3b5c' } },
-    alt_vamp_horror: { id: 'alt_vamp_horror', faction: 'vampires', role: 'titan', scale: 2.55, visual: { body: 'alt_vamp_horror', glow: '#ff3b5c' } }
+    alt_vamp_horror: { id: 'alt_vamp_horror', faction: 'vampires', role: 'legendary', scale: 2.55, visual: { body: 'alt_vamp_horror', glow: '#ff3b5c' } }
   };
 
   function buildPixelSprite(def, fCol, pose, facing) {
@@ -2172,7 +2172,7 @@
       actx.imageSmoothingEnabled = false;
       const isGun = def.projType === 'bolt_round' || def.projType === 'firebomb' || def.projType === 'plasma_bolt' || def.projType === 'laser_orb';
       const isMage = def.role === 'mage';
-      const isRoar = def.role === 'titan' && !isGun;
+      const isRoar = def.traits && def.traits.indexOf('large') !== -1 && !isGun;
       const shiftX = isGun ? -facing * 1 : facing * 2;
       const shiftY = isMage ? 0 : 1;
       actx.drawImage(rawCanvas, 2 + shiftX, 1 + shiftY);
@@ -2218,13 +2218,32 @@
     }
 
     const canvas = rawCanvas;
-    // Crisp integer pixel-art world scaling!
-    const pxScale =
-      def.role === 'titan' && (v.body === 'dragon' || v.body === 'mech_titan' || v.body === 'eld_sleeper' || v.body === 'xeno_queen' || v.body === 'carnosaur' || v.body === 'dreadnought' || v.body === 'alt_vamp_horror') ? 1.92 :
-      def.role === 'titan' ? 1.82 :
-      (v.body === 'dragon_small' || v.body === 'dragon_wyvern' || v.body === 'grail_pegasus') ? 1.48 :
+    // Realistic pixel-art world scaling (humanoids stay human-sized; Elder Dragon & Kaiju tower huge!)
+    const BODY_PX_SCALE = {
+      dragon: 2.85,          // Elder Fire Dragon: ~182×148 px colossal apex wyrm!
+      dragon_wyvern: 1.96,   // Ashwing Wyvern: ~86×74 px
+      dragon_small: 1.66,    // Firebreath Drake: ~73×63 px
+      carnosaur: 2.50,       // Apex Carnosaur T-Rex: ~145×120 px
+      mech_titan: 2.48,      // Colossus Titan-X: ~134×124 px
+      eld_sleeper: 2.46,     // The Deep Sleeper: ~182×138 px cosmic godling
+      treant: 2.06,          // Ancient Treant: ~103×99 px
+      dwarf_colossus: 2.02,  // Forge Colossus: ~105×101 px
+      xeno_queen: 2.02,      // Hive Queen: ~125×109 px
+      colossus: 1.96,        // Bone Colossus: ~98×94 px
+      giant: 1.98,           // Rime Jotun Giant: ~87×87 px
+      alt_vamp_horror: 1.92, // Transformed Dread Bat-Horror: ~142×108 px
+      oni: 1.86,             // Shogun Oni Titan: ~97×93 px
+      dreadnought: 1.72,     // Iron Dreadnought walker: ~93×86 px
+      seraph: 1.38,          // Archangel Seraph: ~75×69 px tall winged angel
+      grail_lord: 1.24,      // Sun-Grail Lord (warhorse hero): ~64×60 px (vs knight 54×46)
+      jedi_master: 1.04,     // Grandmaster Prime (humanoid Jedi): ~46×42 px (vs soldier 44×38)
+      vamp_count: 0.98       // Crimson Count (humanoid vampire): ~45×45 px (grows hugely on transform!)
+    };
+    const pxScale = BODY_PX_SCALE[v.body] || (
+      v.body === 'grail_pegasus' ? 1.48 :
       (v.body === 'ballista' || v.body === 'cannon' || v.body === 'cavalry' || v.body === 'chariot' || v.body === 'spider_tank' || v.body === 'jet_mech' || v.body === 'gyrocopter' || v.body === 'raptor_rider' || v.body === 'pterosaur' || v.body === 'grail_knight' || v.body === 'vamp_knight') ? 1.36 :
-      def.scale > 1.15 ? 1.50 : 1.36;
+      def.scale > 1.15 ? 1.48 : 1.36
+    );
 
     return {
       canvas,

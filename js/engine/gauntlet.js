@@ -35,7 +35,7 @@
     },
     {
       id: 'rel_aegis', name: 'Aegis Capacitors', tier: 'rare', icon: '◈',
-      desc: 'Grants every unit a regenerating +25 Energy Shield (+60 for Titans).',
+      desc: 'Grants every unit a regenerating +25 Energy Shield (+60 for Legendaries).',
       stat: '+25 E-SHD',
       apply(stats) { stats.shieldAdd += 25; }
     },
@@ -102,7 +102,7 @@
     const C = M.const;
     const fac = D.FACTIONS[factionId] || D.FACTIONS.hoplites;
     const units = fac.unitIds.map(id => D.UNITS[id]).filter(Boolean);
-    const nonTitan = units.filter(u => u.role !== 'titan' && u.role !== 'mage').sort((a, b) => a.cost - b.cost);
+    const nonTitan = units.filter(u => u.role !== 'legendary' && u.role !== 'mage').sort((a, b) => a.cost - b.cost);
 
     // Pick 3 iconic starter roles: frontline core, ranged/support, and 1 small elite/cavalry squad
     const front = nonTitan.find(u => u.role === 'pike' || u.role === 'infantry') || nonTitan[0] || units[0];
@@ -230,7 +230,7 @@
         // Early waves: compact matching warband (2-3 crisp enemy squads, no overwhelming spam!)
         const eFac = D.FACTIONS[this.enemyFaction] || D.FACTIONS.undead;
         const eUnits = eFac.unitIds.map(id => D.UNITS[id]).filter(Boolean);
-        const nonTitan = eUnits.filter(u => u.role !== 'titan' && u.role !== 'mage').sort((a, b) => a.cost - b.cost);
+        const nonTitan = eUnits.filter(u => u.role !== 'legendary' && u.role !== 'mage').sort((a, b) => a.cost - b.cost);
         const front = nonTitan.find(u => u.role === 'pike' || u.role === 'infantry') || nonTitan[0] || eUnits[0];
         const second = nonTitan.find(u => u.id !== front.id && (u.role === 'ranged' || u.range > 80)) ||
                        nonTitan.find(u => u.id !== front.id) || front;
@@ -271,8 +271,8 @@
           const item = tpl[i];
           const def = D.UNITS[item.unitId];
           if (!def) continue;
-          // Hold back full Titans until Wave 5+ so early battles stay balanced and dramatic
-          if (def.role === 'titan' && this.wave < 5) continue;
+          // Hold back full Legendaries until Wave 5+ so early battles stay balanced and dramatic
+          if (def.role === 'legendary' && this.wave < 5) continue;
           picked.push(item);
         }
         if (picked.length === 0) picked.push(tpl[0]);
@@ -282,7 +282,7 @@
           const def = D.UNITS[item.unitId];
           let count = Math.max(1, Math.round((budget * (item.weight / sumW)) / def.cost));
           if (def.role === 'mage') count = Math.min(this.wave <= 4 ? 1 : 6, count);
-          if (def.role === 'titan') count = Math.max(1, Math.min(this.wave <= 6 ? 1 : 4, count));
+          if (def.role === 'legendary') count = Math.max(1, Math.min(this.wave <= 6 ? 1 : 4, count));
           const xLeft = C.DEPLOY_MARGIN_X + item.fx * C.DEPLOY_ZONE_W;
           return {
             uid: '1_g' + this.wave + '_' + idx,
@@ -301,7 +301,7 @@
         // Wave 3: bonus Elite Champion squad; Wave 6, 9, ... & Wave 8 finale: Boss Titan!
         if (this.wave === 3) {
           const fac = D.FACTIONS[this.enemyFaction];
-          const champId = fac.unitIds.map(id => D.UNITS[id]).filter(u => u && u.role !== 'titan' && u.role !== 'mage').sort((a, b) => b.cost - a.cost)[0];
+          const champId = fac.unitIds.map(id => D.UNITS[id]).filter(u => u && u.role !== 'legendary' && u.role !== 'mage').sort((a, b) => b.cost - a.cost)[0];
           if (champId) {
             enemySquads.push({
               uid: '1_gboss_' + this.wave,
@@ -317,7 +317,7 @@
           }
         } else if (this.wave % 3 === 0 || this.wave === this.maxMilestone) {
           const fac = D.FACTIONS[this.enemyFaction];
-          const bossId = fac.unitIds.find(id => D.UNITS[id].role === 'titan') || fac.unitIds[fac.unitIds.length - 1];
+          const bossId = fac.unitIds.find(id => D.UNITS[id].role === 'legendary') || fac.unitIds[fac.unitIds.length - 1];
           enemySquads.push({
             uid: '1_gboss_' + this.wave,
             side: 1,
@@ -392,14 +392,14 @@
         : this.factionId;
       const srcFac = D.FACTIONS[srcFacId];
       const candidates = srcFac.unitIds.map(id => D.UNITS[id]).filter(u => {
-        if (this.wave < 4 && u.role === 'titan') return false;
+        if (this.wave < 4 && u.role === 'legendary') return false;
         if (this.wave === 1 && u.cost > 95) return false;
         return true;
       });
       const pickU = candidates[Math.floor(Math.random() * candidates.length)] || D.UNITS[myFac.unitIds[0]];
-      const targetSpend = nextBudget * (pickU.role === 'titan' ? 0.24 : 0.36);
+      const targetSpend = nextBudget * (pickU.role === 'legendary' ? 0.24 : 0.36);
       const addCount = Math.max(1, Math.round(targetSpend / pickU.cost));
-      const qty = pickU.role === 'titan' ? Math.max(1, Math.min(this.wave >= 7 ? 2 : 1, addCount)) : Math.max(1, Math.min(28, addCount));
+      const qty = pickU.role === 'legendary' ? Math.max(1, Math.min(this.wave >= 7 ? 2 : 1, addCount)) : Math.max(1, Math.min(28, addCount));
       cards.push({
         id: 'rew_unit_' + pickU.id + '_' + Math.floor(Math.random() * 9999),
         kind: 'unit',
@@ -432,9 +432,9 @@
         const fId = otherF[Math.floor(Math.random() * otherF.length)];
         const poolU = D.FACTIONS[fId].unitIds.map(id => D.UNITS[id]).filter(Boolean);
         const champ = this.wave >= 6
-          ? (poolU.find(u => u.role === 'titan') || poolU[poolU.length - 1])
-          : (poolU.filter(u => u.role !== 'titan' && u.role !== 'mage').sort((a, b) => b.cost - a.cost)[0] || poolU[0]);
-        const cQty = champ.role === 'titan' ? 1 : (champ.cost >= 80 ? 1 : 2);
+          ? (poolU.find(u => u.role === 'legendary') || poolU[poolU.length - 1])
+          : (poolU.filter(u => u.role !== 'legendary' && u.role !== 'mage').sort((a, b) => b.cost - a.cost)[0] || poolU[0]);
+        const cQty = champ.role === 'legendary' ? 1 : (champ.cost >= 80 ? 1 : 2);
         cards.push({
           id: 'rew_boss_' + champ.id,
           kind: 'unit',
@@ -453,7 +453,7 @@
           tier: 'uncommon',
           title: 'Drill & Expand Ranks',
           sub: 'ARMY UPGRADE',
-          desc: 'All squads are already restored at 100% HP! Expand every non-Titan squad by +25% (+1 min) and promote one squad by +1 Veteran Rank (★).'
+          desc: 'All squads are already restored at 100% HP! Expand every non-Legendary squad by +25% (+1 min) and promote one squad by +1 Veteran Rank (★).'
         });
       }
 
@@ -487,7 +487,7 @@
         for (const sq of this.squads) {
           const def = M.data.UNITS[sq.unitId];
           const baseMax = sq.maxCount || sq.count;
-          const nextMax = def.role === 'titan' ? baseMax : Math.max(baseMax + 1, Math.ceil(baseMax * 1.25));
+          const nextMax = def.role === 'legendary' ? baseMax : Math.max(baseMax + 1, Math.ceil(baseMax * 1.25));
           sq.maxCount = Math.min(180, nextMax);
           sq.count = sq.maxCount;
           if (!promoted && (sq.vetRank || 0) < 2) {

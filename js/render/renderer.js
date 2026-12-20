@@ -218,7 +218,7 @@
       const shadowImg = M.sprites.getShadowSprite();
       for (let i = 0; i < sorted.length; i++) {
         const u = sorted[i];
-        const r = u.def.radius * 2.4;
+        const r = (u.radius || u.def.radius) * 2.4;
         const air = u.airZ || 0;
         const sScale = Math.max(0.55, 1 - air * 0.008);
         const flyOff = u.flying ? 18 : 0;
@@ -256,45 +256,47 @@
             : Math.sin(u.animTime * 2.1) * -0.9) - (u.airZ || 0);
 
         const sp = M.sprites.getSprite((u.transformed && u.altSpriteKey) ? u.altSpriteKey : u.unitId, pose, u.facing);
+        const uR = u.radius || u.def.radius;
+        const uIsLarge = Boolean((u.def.traits && u.def.traits.indexOf('large') !== -1) || (u.extraTraits && u.extraTraits.indexOf('large') !== -1));
 
         // Selected unit halo ring
         if (u.id === selectedId) {
           ctx.strokeStyle = '#ffe57f';
           ctx.lineWidth = 2.6;
           ctx.beginPath();
-          ctx.ellipse(u.x, u.y + 2, u.def.radius + 9, (u.def.radius + 9) * 0.55, 0, 0, Math.PI * 2);
+          ctx.ellipse(u.x, u.y + 2, uR + 9, (uR + 9) * 0.55, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
 
         // Buff / Energy Shield shimmer ring around unit
-        if (u.shieldHitFlash > 0 || (u.energyShield > 0 && u.def.role === 'titan')) {
+        if (u.shieldHitFlash > 0 || (u.energyShield > 0 && (uIsLarge || u.def.role === 'legendary'))) {
           const alpha = u.shieldHitFlash > 0 ? Math.min(0.95, 0.45 + u.shieldHitFlash * 2.2) : 0.22;
           ctx.strokeStyle = 'rgba(84, 232, 255, ' + alpha + ')';
           ctx.lineWidth = u.shieldHitFlash > 0 ? 2.6 : 1.4;
           ctx.beginPath();
-          ctx.arc(u.x, u.y - Math.max(8, u.def.radius * 0.6) + bob, u.def.radius + 7, 0, Math.PI * 2);
+          ctx.arc(u.x, u.y - Math.max(8, uR * 0.6) + bob, uR + 7, 0, Math.PI * 2);
           ctx.stroke();
         }
         if (u.shieldTimer > 0 || u.armorTimer > 0) {
           ctx.strokeStyle = u.shieldTimer > 0 ? 'rgba(255, 224, 110, 0.7)' : 'rgba(115, 226, 255, 0.7)';
           ctx.lineWidth = 1.8;
           ctx.beginPath();
-          ctx.arc(u.x, u.y - 6 + bob, u.def.radius + 5, 0, Math.PI * 2);
+          ctx.arc(u.x, u.y - 6 + bob, uR + 5, 0, Math.PI * 2);
           ctx.stroke();
         }
         if ((u.transformFlash || 0) > 0) {
           ctx.strokeStyle = rgba('#ff3b5c', Math.min(0.95, u.transformFlash * 2.5));
           ctx.lineWidth = 3.0;
           ctx.beginPath();
-          ctx.arc(u.x, u.y - 8 + bob, u.def.radius + 10, 0, Math.PI * 2);
+          ctx.arc(u.x, u.y - 8 + bob, uR + 10, 0, Math.PI * 2);
           ctx.stroke();
         }
 
-        // Soft glowing aura behind titans, mages, valkyries & demons
-        if (u.def.visual && u.def.visual.glow && (u.def.role === 'titan' || u.def.role === 'mage' || u.def.role === 'flying')) {
+        // Soft glowing aura behind legendaries, large monsters, mages & flyers
+        if (u.def.visual && u.def.visual.glow && (u.def.role === 'legendary' || uIsLarge || u.def.role === 'mage' || u.def.role === 'flying')) {
           const glowImg = M.sprites.getGlowSprite(u.def.visual.glow);
-          const gs = u.def.radius * 3.1;
-          ctx.globalAlpha = u.def.role === 'titan' ? 0.42 : 0.28;
+          const gs = uR * 3.1;
+          ctx.globalAlpha = (uIsLarge || u.def.role === 'legendary') ? 0.40 : 0.28;
           ctx.drawImage(glowImg, u.x - gs * 0.5, u.y - gs * 0.5 - 8 + bob, gs, gs);
           ctx.globalAlpha = 1;
         }
@@ -318,16 +320,16 @@
         // Live battle blood / acid-ichor / soot splatter specks on the unit sprite!
         const stainCol = u.stainColor || u.bloodColor;
         if (u.bloodLevel > 0.12 && stainCol) {
-          const flecks = Math.min(8, Math.floor(u.bloodLevel * (u.def.role === 'titan' ? 9 : 6)));
+          const flecks = Math.min(8, Math.floor(u.bloodLevel * (uIsLarge ? 9 : 6)));
           ctx.fillStyle = rgba(stainCol, Math.min(0.86, 0.45 + u.bloodLevel * 0.45));
-          const spanX = Math.max(8, u.def.radius * 1.35);
+          const spanX = Math.max(8, uR * 1.35);
           const spanY = Math.max(10, sp.anchorY * 0.62);
           for (let f = 0; f < flecks; f++) {
             const h1 = ((u.id * 37 + f * 73) % 100) / 100 - 0.5;
             const h2 = ((u.id * 53 + f * 41) % 100) / 100;
             const px = Math.round(u.x + h1 * spanX);
             const py = Math.round(u.y - sp.anchorY * 0.18 - h2 * spanY + bob);
-            const pw = (u.def.role === 'titan' || f === 0) ? 3 : 2;
+            const pw = (uIsLarge || f === 0) ? 3 : 2;
             ctx.fillRect(px, py, pw, 2);
           }
         } else if (u.bloodLevel > 0.25 && !stainCol && u.def.traits && u.def.traits.indexOf('construct') !== -1) {
@@ -418,18 +420,18 @@
           ctx.ellipse(u.x, u.y + 1, u.def.radius + 6, (u.def.radius + 6) * 0.5, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
-        if ((u.def.role === 'titan' || (u.vetRank || 0) >= 2) && u.hp < u.maxHp * 0.30) {
+        if ((u.def.role === 'legendary' || (u.vetRank || 0) >= 2) && u.hp < u.maxHp * 0.30) {
           const pulse = 0.4 + 0.45 * Math.sin(tNow * 9 + u.id);
           ctx.strokeStyle = 'rgba(255, 68, 52, ' + pulse.toFixed(2) + ')';
           ctx.lineWidth = 2.4;
           ctx.beginPath();
-          ctx.ellipse(u.x, u.y + 2, u.def.radius + 11, (u.def.radius + 11) * 0.52, 0, 0, Math.PI * 2);
+          ctx.ellipse(u.x, u.y + 2, uR + 11, (uR + 11) * 0.52, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
 
-        // Clean mini HP bars for Titans, Heroes, or Selected Unit
-        if (u.id === selectedId || u.def.role === 'titan' || (u.vetRank || 0) >= 2) {
-          const bw = u.def.role === 'titan' ? 54 : 34;
+        // Clean mini HP bars for Legendaries, Heroes, or Selected Unit
+        if (u.id === selectedId || u.def.role === 'legendary' || (u.vetRank || 0) >= 2) {
+          const bw = uIsLarge ? 60 : (u.def.role === 'legendary' ? 40 : 34);
           const by = u.y - sp.anchorY - 6 + bob;
           const pct = clamp(u.hp / u.maxHp, 0, 1);
           ctx.fillStyle = 'rgba(0,0,0,0.68)';
@@ -446,7 +448,7 @@
           ctx.font = 'bold 9px Silkscreen, "Courier New", monospace';
           ctx.textAlign = 'center';
           const starTxt = u.vetRank >= 2 ? '★★' : '★';
-          const sy = u.y - sp.anchorY - ((u.id === selectedId || u.def.role === 'titan' || u.vetRank >= 2) ? 10 : 4) + bob;
+          const sy = u.y - sp.anchorY - ((u.id === selectedId || u.def.role === 'legendary' || u.vetRank >= 2) ? 10 : 4) + bob;
           ctx.strokeText(starTxt, u.x, sy);
           ctx.fillText(starTxt, u.x, sy);
         }
@@ -1136,7 +1138,7 @@
         const u = sim.units[i];
         if (!u.alive) continue;
         ctx.fillStyle = u.side === 0 ? c0 : c1;
-        const ps = u.def.role === 'titan' ? 4 : 2;
+        const ps = (u.def.traits && u.def.traits.indexOf('large') !== -1) || (u.extraTraits && u.extraTraits.indexOf('large') !== -1) ? 4 : (u.def.role === 'legendary' ? 3 : 2);
         ctx.fillRect(u.x * sx - ps * 0.5, u.y * sy - ps * 0.5, ps, ps);
       }
 

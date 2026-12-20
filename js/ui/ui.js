@@ -78,7 +78,7 @@
     cavalry: '»',
     chariot: '◆',
     flying: '✧',
-    titan: '♛',
+    legendary: '♛',
     mage: '✦'
   };
 
@@ -113,7 +113,7 @@
   };
 
   const TIER_RANK = { common: 0, uncommon: 1, rare: 2, mythic: 3 };
-  const ROLE_RANK = { pike: 0, infantry: 1, ranged: 2, cavalry: 3, chariot: 4, flying: 5, mage: 6, titan: 7 };
+  const ROLE_RANK = { pike: 0, infantry: 1, ranged: 2, cavalry: 3, chariot: 4, flying: 5, mage: 6, legendary: 7 };
   const TIER_TINTS = {
     common: '#6d727c',
     uncommon: '#22a360',
@@ -122,7 +122,7 @@
   };
 
   function getUnitTier(def) {
-    if (def.role === 'titan' || def.cost >= 140) return { key: 'mythic', label: 'LEGENDARY', pips: '★' };
+    if (def.role === 'legendary' || def.cost >= 140) return { key: 'mythic', label: 'LEGENDARY', pips: '★' };
     if (def.cost >= 65 || def.role === 'mage') return { key: 'rare', label: 'RARE', pips: '◆◆◆' };
     if (def.cost >= 22) return { key: 'uncommon', label: 'UNCOMMON', pips: '◆◆' };
     return { key: 'common', label: 'COMMON', pips: '◆' };
@@ -276,7 +276,7 @@
 
     // Contact shadow beneath sprite
     ctx.fillStyle = 'rgba(0, 0, 0, 0.46)';
-    const shW = Math.round(w * (def.role === 'titan' ? 0.56 : 0.42));
+    const shW = Math.round(w * (def.traits && def.traits.indexOf('large') !== -1 ? 0.56 : 0.42));
     const shH = isWide ? 6 : 4;
     ctx.fillRect(Math.round((w - shW) * 0.5), horizon * px + (isWide ? 5 : 2), shW, shH);
 
@@ -507,13 +507,13 @@
       el('battle-controls').classList.toggle('hidden', mode !== 'battle');
       el('gauntlet-hud-badge').classList.toggle('hidden', mode !== 'battle' || this.app.gameMode !== 'gauntlet');
       el('kill-feed').classList.toggle('hidden', mode !== 'battle');
-      el('titan-banner').classList.toggle('hidden', mode !== 'battle');
+      el('legendary-banner').classList.toggle('hidden', mode !== 'battle');
       el('victory-overlay').classList.toggle('hidden', mode !== 'victory');
 
       if (mode !== 'battle') {
         el('unit-inspector').classList.add('hidden');
         el('kill-feed').innerHTML = '';
-        el('titan-banner').innerHTML = '';
+        el('legendary-banner').innerHTML = '';
       }
       if (mode !== 'setup') {
         this.closeCardDeck();
@@ -1039,22 +1039,22 @@
       el('hud-kills').textContent = M.utils.formatNum(sim.stats.totalKills) + ' slain';
       el('hud-fps').textContent = Math.round(fps) + ' fps';
 
-      // Refresh kill feed, titan banner & selected unit inspector live
+      // Refresh kill feed, legendary banner & selected unit inspector live
       const kf = el('kill-feed');
       if (kf && sim.killFeed) {
         kf.innerHTML = sim.killFeed.map(item =>
           '<div class="kf-item" style="border-left:3px solid ' + item.color + ';opacity:' + Math.min(1, item.life / 1.4).toFixed(2) + '">' + item.text + '</div>'
         ).join('');
       }
-      const tb = el('titan-banner');
+      const tb = el('legendary-banner');
       if (tb) {
-        if (sim.titanBanner) {
+        if (sim.legendaryBanner) {
           tb.classList.remove('hidden');
-          tb.style.borderColor = sim.titanBanner.color;
-          tb.style.opacity = String(Math.min(1, sim.titanBanner.life / 0.8));
+          tb.style.borderColor = sim.legendaryBanner.color;
+          tb.style.opacity = String(Math.min(1, sim.legendaryBanner.life / 0.8));
           tb.innerHTML =
-            '<div class="tb-title" style="color:' + sim.titanBanner.color + '">' + sim.titanBanner.title + '</div>' +
-            '<div class="tb-sub">' + sim.titanBanner.sub + '</div>';
+            '<div class="tb-title" style="color:' + sim.legendaryBanner.color + '">' + sim.legendaryBanner.title + '</div>' +
+            '<div class="tb-sub">' + sim.legendaryBanner.sub + '</div>';
         } else {
           tb.classList.add('hidden');
           tb.innerHTML = '';
