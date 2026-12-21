@@ -1,4 +1,26 @@
 {
+  "alt_vamp_bat": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/vampires/alt_vamp_bat_0.png",
+      "1": "assets/sprites/vampires/alt_vamp_bat_1.png",
+      "2": "assets/sprites/vampires/alt_vamp_bat_2.png"
+    }
+  },
+  "alt_vamp_horror": {
+    "scale": 1,
+    "width": 128,
+    "height": 128,
+    "anchorY": 126,
+    "poses": {
+      "0": "assets/sprites/vampires/alt_vamp_horror_0.png",
+      "1": "assets/sprites/vampires/alt_vamp_horror_1.png",
+      "2": "assets/sprites/vampires/alt_vamp_horror_2.png"
+    }
+  },
   "ang_cherub": {
     "scale": 1,
     "width": 48,
@@ -65,6 +87,424 @@
       "2": "assets/sprites/angels/ang_valkyrie_2.png"
     }
   },
+  "drg_drake": {
+    "scale": 1,
+    "width": 96,
+    "height": 96,
+    "anchorY": 93,
+    "poses": {
+      "0": "assets/sprites/dragons/drg_drake_0.png",
+      "1": "assets/sprites/dragons/drg_drake_1.png",
+      "2": "assets/sprites/dragons/drg_drake_2.png"
+    }
+  },
+  "drg_elder": {
+    "scale": 1,
+    "width": 128,
+    "height": 128,
+    "anchorY": 123,
+    "poses": {
+      "0": "assets/sprites/dragons/drg_elder_0.png",
+      "1": "assets/sprites/dragons/drg_elder_1.png",
+      "2": "assets/sprites/dragons/drg_elder_2.png"
+    }
+  },
+  "drg_guard": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/dragons/drg_guard_0.png",
+      "1": "assets/sprites/dragons/drg_guard_1.png",
+      "2": "assets/sprites/dragons/drg_guard_2.png"
+    }
+  },
+  "drg_pyromancer": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/dragons/drg_pyromancer_0.png",
+      "1": "assets/sprites/dragons/drg_pyromancer_1.png",
+      "2": "assets/sprites/dragons/drg_pyromancer_2.png"
+    }
+  },
+  "drg_thrall": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/dragons/drg_thrall_0.png",
+      "1": "assets/sprites/dragons/drg_thrall_1.png",
+      "2": "assets/sprites/dragons/drg_thrall_2.png"
+    }
+  },
+  "drg_wyvern": {
+    "scale": 1,
+    "width": 96,
+    "height": 96,
+    "anchorY": 93,
+    "poses": {
+      "0": "assets/sprites/dragons/drg_wyvern_0.png",
+      "1": "assets/sprites/dragons/drg_wyvern_1.png",
+      "2": "assets/sprites/dragons/drg_wyvern_2.png"
+    }
+  },
+  "dwf_colossus": {
+    "scale": 1,
+    "width": 96,
+    "height": 96,
+    "anchorY": 94,
+    "poses": {
+      "0": "assets/sprites/dwarves/dwf_colossus_0.png",
+      "1": "assets/sprites/dwarves/dwf_colossus_1.png",
+      "2": "assets/sprites/dwarves/dwf_colossus_2.png"
+    }
+  },
+  "dwf_flamer": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/dwarves/dwf_flamer_0.png",
+      "1": "assets/sprites/dwarves/dwf_flamer_1.png",
+      "2": "assets/sprites/dwarves/dwf_flamer_2.png"
+    }
+  },
+  "dwf_gyro": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 60,
+    "poses": {
+      "0": "assets/sprites/dwarves/dwf_gyro_0.png",
+      "1": "assets/sprites/dwarves/dwf_gyro_1.png",
+      "2": "assets/sprites/dwarves/dwf_gyro_2.png"
+    }
+  },
+  "dwf_ironbeard": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/dwarves/dwf_ironbeard_0.png",
+      "1": "assets/sprites/dwarves/dwf_ironbeard_1.png",
+      "2": "assets/sprites/dwarves/dwf_ironbeard_2.png"
+    }
+  },
+  "dwf_runesmith": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/dwarves/dwf_runesmith_0.png",
+      "1": "assets/sprites/dwarves/dwf_runesmith_1.png",
+      "2": "assets/sprites/dwarves/dwf_runesmith_2.png"
+    }
+  },
+  "dwf_thunderer": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/dwarves/dwf_thunderer_0.png",
+      "1": "assets/sprites/dwarves/dwf_thunderer_1.png",
+      "2": "assets/sprites/dwarves/dwf_thunderer_2.png"
+    }
+  },
+  "eld_cultist": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/eldritch/eld_cultist_0.png",
+      "1": "assets/sprites/eldritch/eld_cultist_1.png",
+      "2": "assets/sprites/eldritch/eld_cultist_2.png"
+    }
+  },
+  "eld_eye": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/eldritch/eld_eye_0.png",
+      "1": "assets/sprites/eldritch/eld_eye_1.png",
+      "2": "assets/sprites/eldritch/eld_eye_2.png"
+    }
+  },
+  "eld_gaunt": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/eldritch/eld_gaunt_0.png",
+      "1": "assets/sprites/eldritch/eld_gaunt_1.png",
+      "2": "assets/sprites/eldritch/eld_gaunt_2.png"
+    }
+  },
+  "eld_seer": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/eldritch/eld_seer_0.png",
+      "1": "assets/sprites/eldritch/eld_seer_1.png",
+      "2": "assets/sprites/eldritch/eld_seer_2.png"
+    }
+  },
+  "eld_shoggoth": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/eldritch/eld_shoggoth_0.png",
+      "1": "assets/sprites/eldritch/eld_shoggoth_1.png",
+      "2": "assets/sprites/eldritch/eld_shoggoth_2.png"
+    }
+  },
+  "eld_sleeper": {
+    "scale": 1,
+    "width": 128,
+    "height": 128,
+    "anchorY": 126,
+    "poses": {
+      "0": "assets/sprites/eldritch/eld_sleeper_0.png",
+      "1": "assets/sprites/eldritch/eld_sleeper_1.png",
+      "2": "assets/sprites/eldritch/eld_sleeper_2.png"
+    }
+  },
+  "elf_archdruid": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/elves/elf_archdruid_0.png",
+      "1": "assets/sprites/elves/elf_archdruid_1.png",
+      "2": "assets/sprites/elves/elf_archdruid_2.png"
+    }
+  },
+  "elf_dancer": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/elves/elf_dancer_0.png",
+      "1": "assets/sprites/elves/elf_dancer_1.png",
+      "2": "assets/sprites/elves/elf_dancer_2.png"
+    }
+  },
+  "elf_longbow": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/elves/elf_longbow_0.png",
+      "1": "assets/sprites/elves/elf_longbow_1.png",
+      "2": "assets/sprites/elves/elf_longbow_2.png"
+    }
+  },
+  "elf_spear": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/elves/elf_spear_0.png",
+      "1": "assets/sprites/elves/elf_spear_1.png",
+      "2": "assets/sprites/elves/elf_spear_2.png"
+    }
+  },
+  "elf_stagrider": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/elves/elf_stagrider_0.png",
+      "1": "assets/sprites/elves/elf_stagrider_1.png",
+      "2": "assets/sprites/elves/elf_stagrider_2.png"
+    }
+  },
+  "elf_treant": {
+    "scale": 1,
+    "width": 96,
+    "height": 96,
+    "anchorY": 94,
+    "poses": {
+      "0": "assets/sprites/elves/elf_treant_0.png",
+      "1": "assets/sprites/elves/elf_treant_1.png",
+      "2": "assets/sprites/elves/elf_treant_2.png"
+    }
+  },
+  "gia_axeman": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/giants/gia_axeman_0.png",
+      "1": "assets/sprites/giants/gia_axeman_1.png",
+      "2": "assets/sprites/giants/gia_axeman_2.png"
+    }
+  },
+  "gia_berserker": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/giants/gia_berserker_0.png",
+      "1": "assets/sprites/giants/gia_berserker_1.png",
+      "2": "assets/sprites/giants/gia_berserker_2.png"
+    }
+  },
+  "gia_frostweaver": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/giants/gia_frostweaver_0.png",
+      "1": "assets/sprites/giants/gia_frostweaver_1.png",
+      "2": "assets/sprites/giants/gia_frostweaver_2.png"
+    }
+  },
+  "gia_hunter": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/giants/gia_hunter_0.png",
+      "1": "assets/sprites/giants/gia_hunter_1.png",
+      "2": "assets/sprites/giants/gia_hunter_2.png"
+    }
+  },
+  "gia_jotun": {
+    "scale": 1,
+    "width": 96,
+    "height": 96,
+    "anchorY": 94,
+    "poses": {
+      "0": "assets/sprites/giants/gia_jotun_0.png",
+      "1": "assets/sprites/giants/gia_jotun_1.png",
+      "2": "assets/sprites/giants/gia_jotun_2.png"
+    }
+  },
+  "gia_wolfrider": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/giants/gia_wolfrider_0.png",
+      "1": "assets/sprites/giants/gia_wolfrider_1.png",
+      "2": "assets/sprites/giants/gia_wolfrider_2.png"
+    }
+  },
+  "grl_champion": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/grail/grl_champion_0.png",
+      "1": "assets/sprites/grail/grl_champion_1.png",
+      "2": "assets/sprites/grail/grl_champion_2.png"
+    }
+  },
+  "grl_damsel": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 58,
+    "poses": {
+      "0": "assets/sprites/grail/grl_damsel_0.png",
+      "1": "assets/sprites/grail/grl_damsel_1.png",
+      "2": "assets/sprites/grail/grl_damsel_2.png"
+    }
+  },
+  "grl_halberd": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/grail/grl_halberd_0.png",
+      "1": "assets/sprites/grail/grl_halberd_1.png",
+      "2": "assets/sprites/grail/grl_halberd_2.png"
+    }
+  },
+  "grl_knight": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/grail/grl_knight_0.png",
+      "1": "assets/sprites/grail/grl_knight_1.png",
+      "2": "assets/sprites/grail/grl_knight_2.png"
+    }
+  },
+  "grl_longbow": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/grail/grl_longbow_0.png",
+      "1": "assets/sprites/grail/grl_longbow_1.png",
+      "2": "assets/sprites/grail/grl_longbow_2.png"
+    }
+  },
+  "grl_paladin": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/grail/grl_paladin_0.png",
+      "1": "assets/sprites/grail/grl_paladin_1.png",
+      "2": "assets/sprites/grail/grl_paladin_2.png"
+    }
+  },
+  "hop_ballista": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/hoplites/hop_ballista_0.png",
+      "1": "assets/sprites/hoplites/hop_ballista_1.png",
+      "2": "assets/sprites/hoplites/hop_ballista_2.png"
+    }
+  },
+  "hop_cataphract": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/hoplites/hop_cataphract_0.png",
+      "1": "assets/sprites/hoplites/hop_cataphract_1.png",
+      "2": "assets/sprites/hoplites/hop_cataphract_2.png"
+    }
+  },
   "hop_hoplite": {
     "scale": 1,
     "width": 48,
@@ -74,6 +514,589 @@
       "0": "assets/sprites/hoplites/hop_hoplite_0.png",
       "1": "assets/sprites/hoplites/hop_hoplite_1.png",
       "2": "assets/sprites/hoplites/hop_hoplite_2.png"
+    }
+  },
+  "hop_myrmidon": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/hoplites/hop_myrmidon_0.png",
+      "1": "assets/sprites/hoplites/hop_myrmidon_1.png",
+      "2": "assets/sprites/hoplites/hop_myrmidon_2.png"
+    }
+  },
+  "hop_oracle": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/hoplites/hop_oracle_0.png",
+      "1": "assets/sprites/hoplites/hop_oracle_1.png",
+      "2": "assets/sprites/hoplites/hop_oracle_2.png"
+    }
+  },
+  "hop_peltast": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/hoplites/hop_peltast_0.png",
+      "1": "assets/sprites/hoplites/hop_peltast_1.png",
+      "2": "assets/sprites/hoplites/hop_peltast_2.png"
+    }
+  },
+  "jed_consular": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/jedi/jed_consular_0.png",
+      "1": "assets/sprites/jedi/jed_consular_1.png",
+      "2": "assets/sprites/jedi/jed_consular_2.png"
+    }
+  },
+  "jed_grandmaster": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/jedi/jed_grandmaster_0.png",
+      "1": "assets/sprites/jedi/jed_grandmaster_1.png",
+      "2": "assets/sprites/jedi/jed_grandmaster_2.png"
+    }
+  },
+  "jed_guardian": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/jedi/jed_guardian_0.png",
+      "1": "assets/sprites/jedi/jed_guardian_1.png",
+      "2": "assets/sprites/jedi/jed_guardian_2.png"
+    }
+  },
+  "jed_padawan": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/jedi/jed_padawan_0.png",
+      "1": "assets/sprites/jedi/jed_padawan_1.png",
+      "2": "assets/sprites/jedi/jed_padawan_2.png"
+    }
+  },
+  "jed_sage": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/jedi/jed_sage_0.png",
+      "1": "assets/sprites/jedi/jed_sage_1.png",
+      "2": "assets/sprites/jedi/jed_sage_2.png"
+    }
+  },
+  "jed_sentinel": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/jedi/jed_sentinel_0.png",
+      "1": "assets/sprites/jedi/jed_sentinel_1.png",
+      "2": "assets/sprites/jedi/jed_sentinel_2.png"
+    }
+  },
+  "liz_oracle": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/lizardmen/liz_oracle_0.png",
+      "1": "assets/sprites/lizardmen/liz_oracle_1.png",
+      "2": "assets/sprites/lizardmen/liz_oracle_2.png"
+    }
+  },
+  "liz_pteran": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 59,
+    "poses": {
+      "0": "assets/sprites/lizardmen/liz_pteran_0.png",
+      "1": "assets/sprites/lizardmen/liz_pteran_1.png",
+      "2": "assets/sprites/lizardmen/liz_pteran_2.png"
+    }
+  },
+  "liz_raptor": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/lizardmen/liz_raptor_0.png",
+      "1": "assets/sprites/lizardmen/liz_raptor_1.png",
+      "2": "assets/sprites/lizardmen/liz_raptor_2.png"
+    }
+  },
+  "liz_rex": {
+    "scale": 1,
+    "width": 128,
+    "height": 128,
+    "anchorY": 126,
+    "poses": {
+      "0": "assets/sprites/lizardmen/liz_rex_0.png",
+      "1": "assets/sprites/lizardmen/liz_rex_1.png",
+      "2": "assets/sprites/lizardmen/liz_rex_2.png"
+    }
+  },
+  "liz_saurus": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/lizardmen/liz_saurus_0.png",
+      "1": "assets/sprites/lizardmen/liz_saurus_1.png",
+      "2": "assets/sprites/lizardmen/liz_saurus_2.png"
+    }
+  },
+  "liz_skink": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/lizardmen/liz_skink_0.png",
+      "1": "assets/sprites/lizardmen/liz_skink_1.png",
+      "2": "assets/sprites/lizardmen/liz_skink_2.png"
+    }
+  },
+  "mar_assault": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/marines/mar_assault_0.png",
+      "1": "assets/sprites/marines/mar_assault_1.png",
+      "2": "assets/sprites/marines/mar_assault_2.png"
+    }
+  },
+  "mar_chaplain": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/marines/mar_chaplain_0.png",
+      "1": "assets/sprites/marines/mar_chaplain_1.png",
+      "2": "assets/sprites/marines/mar_chaplain_2.png"
+    }
+  },
+  "mar_dreadnought": {
+    "scale": 1,
+    "width": 96,
+    "height": 96,
+    "anchorY": 94,
+    "poses": {
+      "0": "assets/sprites/marines/mar_dreadnought_0.png",
+      "1": "assets/sprites/marines/mar_dreadnought_1.png",
+      "2": "assets/sprites/marines/mar_dreadnought_2.png"
+    }
+  },
+  "mar_plasma": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/marines/mar_plasma_0.png",
+      "1": "assets/sprites/marines/mar_plasma_1.png",
+      "2": "assets/sprites/marines/mar_plasma_2.png"
+    }
+  },
+  "mar_scout": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/marines/mar_scout_0.png",
+      "1": "assets/sprites/marines/mar_scout_1.png",
+      "2": "assets/sprites/marines/mar_scout_2.png"
+    }
+  },
+  "mar_tactical": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/marines/mar_tactical_0.png",
+      "1": "assets/sprites/marines/mar_tactical_1.png",
+      "2": "assets/sprites/marines/mar_tactical_2.png"
+    }
+  },
+  "mec_commander": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/mechs/mec_commander_0.png",
+      "1": "assets/sprites/mechs/mec_commander_1.png",
+      "2": "assets/sprites/mechs/mec_commander_2.png"
+    }
+  },
+  "mec_drone": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/mechs/mec_drone_0.png",
+      "1": "assets/sprites/mechs/mec_drone_1.png",
+      "2": "assets/sprites/mechs/mec_drone_2.png"
+    }
+  },
+  "mec_interceptor": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 61,
+    "poses": {
+      "0": "assets/sprites/mechs/mec_interceptor_0.png",
+      "1": "assets/sprites/mechs/mec_interceptor_1.png",
+      "2": "assets/sprites/mechs/mec_interceptor_2.png"
+    }
+  },
+  "mec_spider": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/mechs/mec_spider_0.png",
+      "1": "assets/sprites/mechs/mec_spider_1.png",
+      "2": "assets/sprites/mechs/mec_spider_2.png"
+    }
+  },
+  "mec_striker": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/mechs/mec_striker_0.png",
+      "1": "assets/sprites/mechs/mec_striker_1.png",
+      "2": "assets/sprites/mechs/mec_striker_2.png"
+    }
+  },
+  "mec_titanx": {
+    "scale": 1,
+    "width": 128,
+    "height": 128,
+    "anchorY": 126,
+    "poses": {
+      "0": "assets/sprites/mechs/mec_titanx_0.png",
+      "1": "assets/sprites/mechs/mec_titanx_1.png",
+      "2": "assets/sprites/mechs/mec_titanx_2.png"
+    }
+  },
+  "sam_ashigaru": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/samurai/sam_ashigaru_0.png",
+      "1": "assets/sprites/samurai/sam_ashigaru_1.png",
+      "2": "assets/sprites/samurai/sam_ashigaru_2.png"
+    }
+  },
+  "sam_oni": {
+    "scale": 1,
+    "width": 96,
+    "height": 96,
+    "anchorY": 94,
+    "poses": {
+      "0": "assets/sprites/samurai/sam_oni_0.png",
+      "1": "assets/sprites/samurai/sam_oni_1.png",
+      "2": "assets/sprites/samurai/sam_oni_2.png"
+    }
+  },
+  "sam_onmyoji": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/samurai/sam_onmyoji_0.png",
+      "1": "assets/sprites/samurai/sam_onmyoji_1.png",
+      "2": "assets/sprites/samurai/sam_onmyoji_2.png"
+    }
+  },
+  "sam_samurai": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/samurai/sam_samurai_0.png",
+      "1": "assets/sprites/samurai/sam_samurai_1.png",
+      "2": "assets/sprites/samurai/sam_samurai_2.png"
+    }
+  },
+  "sam_tengu": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/samurai/sam_tengu_0.png",
+      "1": "assets/sprites/samurai/sam_tengu_1.png",
+      "2": "assets/sprites/samurai/sam_tengu_2.png"
+    }
+  },
+  "sam_yumi": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/samurai/sam_yumi_0.png",
+      "1": "assets/sprites/samurai/sam_yumi_1.png",
+      "2": "assets/sprites/samurai/sam_yumi_2.png"
+    }
+  },
+  "ter_arquebus": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/tercios/ter_arquebus_0.png",
+      "1": "assets/sprites/tercios/ter_arquebus_1.png",
+      "2": "assets/sprites/tercios/ter_arquebus_2.png"
+    }
+  },
+  "ter_confessor": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/tercios/ter_confessor_0.png",
+      "1": "assets/sprites/tercios/ter_confessor_1.png",
+      "2": "assets/sprites/tercios/ter_confessor_2.png"
+    }
+  },
+  "ter_culverin": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/tercios/ter_culverin_0.png",
+      "1": "assets/sprites/tercios/ter_culverin_1.png",
+      "2": "assets/sprites/tercios/ter_culverin_2.png"
+    }
+  },
+  "ter_jinete": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/tercios/ter_jinete_0.png",
+      "1": "assets/sprites/tercios/ter_jinete_1.png",
+      "2": "assets/sprites/tercios/ter_jinete_2.png"
+    }
+  },
+  "ter_pikeman": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/tercios/ter_pikeman_0.png",
+      "1": "assets/sprites/tercios/ter_pikeman_1.png",
+      "2": "assets/sprites/tercios/ter_pikeman_2.png"
+    }
+  },
+  "ter_rodelero": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/tercios/ter_rodelero_0.png",
+      "1": "assets/sprites/tercios/ter_rodelero_1.png",
+      "2": "assets/sprites/tercios/ter_rodelero_2.png"
+    }
+  },
+  "und_archer": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/undead/und_archer_0.png",
+      "1": "assets/sprites/undead/und_archer_1.png",
+      "2": "assets/sprites/undead/und_archer_2.png"
+    }
+  },
+  "und_chariot": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/undead/und_chariot_0.png",
+      "1": "assets/sprites/undead/und_chariot_1.png",
+      "2": "assets/sprites/undead/und_chariot_2.png"
+    }
+  },
+  "und_colossus": {
+    "scale": 1,
+    "width": 96,
+    "height": 96,
+    "anchorY": 94,
+    "poses": {
+      "0": "assets/sprites/undead/und_colossus_0.png",
+      "1": "assets/sprites/undead/und_colossus_1.png",
+      "2": "assets/sprites/undead/und_colossus_2.png"
+    }
+  },
+  "und_lich": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/undead/und_lich_0.png",
+      "1": "assets/sprites/undead/und_lich_1.png",
+      "2": "assets/sprites/undead/und_lich_2.png"
+    }
+  },
+  "und_skeleton": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/undead/und_skeleton_0.png",
+      "1": "assets/sprites/undead/und_skeleton_1.png",
+      "2": "assets/sprites/undead/und_skeleton_2.png"
+    }
+  },
+  "und_tombguard": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/undead/und_tombguard_0.png",
+      "1": "assets/sprites/undead/und_tombguard_1.png",
+      "2": "assets/sprites/undead/und_tombguard_2.png"
+    }
+  },
+  "vam_count": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/vampires/vam_count_0.png",
+      "1": "assets/sprites/vampires/vam_count_1.png",
+      "2": "assets/sprites/vampires/vam_count_2.png"
+    }
+  },
+  "vam_crossbow": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/vampires/vam_crossbow_0.png",
+      "1": "assets/sprites/vampires/vam_crossbow_1.png",
+      "2": "assets/sprites/vampires/vam_crossbow_2.png"
+    }
+  },
+  "vam_knight": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/vampires/vam_knight_0.png",
+      "1": "assets/sprites/vampires/vam_knight_1.png",
+      "2": "assets/sprites/vampires/vam_knight_2.png"
+    }
+  },
+  "vam_matron": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/vampires/vam_matron_0.png",
+      "1": "assets/sprites/vampires/vam_matron_1.png",
+      "2": "assets/sprites/vampires/vam_matron_2.png"
+    }
+  },
+  "vam_noble": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/vampires/vam_noble_0.png",
+      "1": "assets/sprites/vampires/vam_noble_1.png",
+      "2": "assets/sprites/vampires/vam_noble_2.png"
+    }
+  },
+  "vam_thrall": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/vampires/vam_thrall_0.png",
+      "1": "assets/sprites/vampires/vam_thrall_1.png",
+      "2": "assets/sprites/vampires/vam_thrall_2.png"
+    }
+  },
+  "xen_drone": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/xenos/xen_drone_0.png",
+      "1": "assets/sprites/xenos/xen_drone_1.png",
+      "2": "assets/sprites/xenos/xen_drone_2.png"
+    }
+  },
+  "xen_spitter": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/xenos/xen_spitter_0.png",
+      "1": "assets/sprites/xenos/xen_spitter_1.png",
+      "2": "assets/sprites/xenos/xen_spitter_2.png"
     }
   }
 }

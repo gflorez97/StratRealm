@@ -14,10 +14,10 @@ const FAIL_FILE = path.join(OUT_DIR, '_failures.json');
 const PRICE_INPUT_PER_M = 1.50;
 const PRICE_TEXT_THINK_PER_M = 7.50;
 const PRICE_IMAGE_OUT_PER_M = 30.00;
-const EST_CALL_COST = 0.041; // 1K image ($0.0336) + input refs + minimal thinking
+const EST_CALL_COST = 0.047; // 1K image ($0.0336) + input refs + medium thinking
 
 // CLI flags:
-//   --list                       Print all 104 units, sizes, archetypes & on-disk progress
+//   --list                       Print all 104 units, sizes, shapes, pose archetypes & progress
 //   --pack-only                  Rebuild manifest.js & manifest.json from existing PNGs ($0)
 //   --clean-only                 Re-run local post-processing on assets/sprites/_raw/ ($0)
 //   --dry-run                    Estimate total cost & inspect exact ref counts ($0)
@@ -27,13 +27,12 @@ const EST_CALL_COST = 0.041; // 1K image ($0.0336) + input refs + minimal thinki
 //   --max-spend=14.50            Hard cumulative spend cap in USD (stops cleanly before exceeding)
 //   --reset-spend                Reset cumulative spend counter in assets/sprites/_spend.json
 //   --model=gemini-nano-banana-3 Model ID override
-//   --thinking=MINIMAL           MINIMAL (recommended for budget), MEDIUM, HIGH
+//   --thinking=MEDIUM            MINIMAL, MEDIUM (default), HIGH
+//   --anchor-mode=none           none (default: no cross-realm image anchor) | archetype (grayscale shape ref)
+//   --style-ref=path.png         Humanoid template fallback for --anchor-mode=archetype
 //   --palette-mode=off           Post-process palette snap: off (default), soft, strict
 //   --outline                    Enforce 1px dark exterior pixel outline during cleanup
 //   --bg-tol=36                  Color tolerance if fallback opaque background flood-fill runs
-//   --style-ref=path.png         Global style anchor (default: assets/sprites/_style_anchor.png)
-//   --no-global-anchor           Skip global style anchor even for the 1st unit of a realm
-//   --always-global-anchor       Include global style anchor on all units (not just 1st per realm)
 //   --overwrite                  Regenerate PNGs even if they already exist
 //   --delay=900                  Delay (ms) between API requests
 const args = Object.fromEntries(
@@ -49,18 +48,18 @@ const CLEAN_ONLY = Boolean(args['clean-only']);
 const DRY_RUN = Boolean(args['dry-run']);
 const RESET_SPEND = Boolean(args['reset-spend']);
 const MODEL = args.model || 'gemini-nano-banana-3';
-const THINKING = String(args.thinking || 'MINIMAL').toUpperCase();
+const THINKING = String(args.thinking || 'MEDIUM').toUpperCase();
 const MAX_SPEND = args['max-spend'] !== undefined ? Number(args['max-spend']) : 14.50;
 const PALETTE_MODE = args['palette-mode'] || 'off';
 const ADD_OUTLINE = Boolean(args.outline);
 const BG_TOL = args['bg-tol'] !== undefined ? Number(args['bg-tol']) : 36;
-const USE_GLOBAL_ANCHOR = !args['no-global-anchor'];
-const ALWAYS_GLOBAL_ANCHOR = Boolean(args['always-global-anchor']);
-const OVERWRITE = Boolean(args.overwrite);
-const REQUEST_DELAY = args.delay !== undefined ? Number(args.delay) : 900;
-const GLOBAL_STYLE_REF = args['style-ref']
+const ANCHOR_MODE = String(args['anchor-mode'] || 'none').toLowerCase();
+const TEMPLATE_DIR = path.join(OUT_DIR, '_templates');
+const HUMANOID_REF = args['style-ref']
   ? path.resolve(args['style-ref'])
   : path.join(OUT_DIR, '_style_anchor.png');
+const OVERWRITE = Boolean(args.overwrite);
+const REQUEST_DELAY = args.delay !== undefined ? Number(args.delay) : 900;
 
 const TARGET_POSES = args.poses
   ? String(args.poses).split(',').map((s) => Number(s.trim())).filter((n) => n === 0 || n === 1 || n === 2)
@@ -291,13 +290,23 @@ function encodePng(width, height, rgba) {
   ]);
 }
 
-/** Integer nearest-neighbor upscale tiny sprites (>= 512px) so API sees sharp pixel blocks */
-function prepareRefBase64(pngBuf) {
+/** Integer nearest-neighbor upscale tiny sprites (>= 512px) with optional grayscale strip */
+function prepareRefBase64(pngBuf, { grayscale = false } = {}) {
   const { width, height, rgba } = decodePng(pngBuf);
-  const maxDim = Math.max(width, height);
-  if (maxDim >= 512) return pngBuf.toString('base64');
+  const src = new Uint8Array(rgba);
 
-  const factor = Math.max(2, Math.ceil(512 / maxDim));
+  if (grayscale) {
+    for (let i = 0; i < src.length; i += 4) {
+      if (src[i + 3] < 16) continue;
+      const lum = Math.round(0.299 * src[i] + 0.587 * src[i + 1] + 0.114 * src[i + 2]);
+      src[i] = src[i + 1] = src[i + 2] = lum;
+    }
+  }
+
+  const maxDim = Math.max(width, height);
+  const factor = maxDim >= 512 ? 1 : Math.max(2, Math.ceil(512 / maxDim));
+  if (factor === 1 && !grayscale) return pngBuf.toString('base64');
+
   const nw = width * factor;
   const nh = height * factor;
   const out = new Uint8Array(nw * nh * 4);
@@ -307,13 +316,13 @@ function prepareRefBase64(pngBuf) {
       const sx = Math.floor(x / factor);
       const si = (sy * width + sx) * 4;
       const di = (y * nw + x) * 4;
-      out[di] = rgba[si]; out[di + 1] = rgba[si + 1]; out[di + 2] = rgba[si + 2]; out[di + 3] = rgba[si + 3];
+      out[di] = src[si]; out[di + 1] = src[si + 1]; out[di + 2] = src[si + 2]; out[di + 3] = src[si + 3];
     }
   }
   return encodePng(nw, nh, out).toString('base64');
 }
 
-/* ---- 4. Pixel-Art Cleanup (BG Fallback, Despeckle, Height-Locked Mode Downsample, Palette, Outline) ---- */
+/* ---- 4. Pixel-Art Cleanup (BG Fallback, Despeckle, Scale-Locked Mode Downsample, Palette, Outline) ---- */
 function hexToRgb(hex) {
   if (!hex || typeof hex !== 'string') return null;
   const clean = hex.replace('#', '');
@@ -460,6 +469,20 @@ function getDrawnHeightFromPng(pngBuf) {
   }
 }
 
+function getRawFitScale(rawPngBuf, targetSize, bgTol) {
+  try {
+    const { width: srcW, height: srcH, rgba } = decodePng(rawPngBuf);
+    stripOpaqueBackdropIfNeeded(rgba, srcW, srcH, bgTol);
+    cleanAlphaAndDespeckle(rgba, srcW, srcH, targetSize);
+    const bounds = getOpaqueBounds(rgba, srcW, srcH);
+    if (!bounds) return null;
+    const maxSide = targetSize - 4;
+    return Math.min(maxSide / bounds.w, maxSide / bounds.h);
+  } catch {
+    return null;
+  }
+}
+
 function cleanAndDownsample(rawPngBuf, targetSize, { pose, isFlying, targetDrawH, refRawScale, palette, paletteMode, addOutline, bgTol }) {
   const { width: srcW, height: srcH, rgba } = decodePng(rawPngBuf);
   const usedFallbackBg = stripOpaqueBackdropIfNeeded(rgba, srcW, srcH, bgTol);
@@ -586,22 +609,7 @@ function cleanAndDownsample(rawPngBuf, targetSize, { pose, isFlying, targetDrawH
   };
 }
 
-function getRawFitScale(rawPngBuf, targetSize, bgTol) {
-  try {
-    const { width: srcW, height: srcH, rgba } = decodePng(rawPngBuf);
-    stripOpaqueBackdropIfNeeded(rgba, srcW, srcH, bgTol);
-    cleanAlphaAndDespeckle(rgba, srcW, srcH, targetSize);
-    const bounds = getOpaqueBounds(rgba, srcW, srcH);
-    if (!bounds) return null;
-    const maxSide = targetSize - 4;
-    return Math.min(maxSide / bounds.w, maxSide / bounds.h);
-  } catch {
-    return null;
-  }
-}
-
-
-/* ---- 5. Unit Sizes, Visual Hints & Role-Aware Prompts ---- */
+/* ---- 5. Unit Sizes, Shape Archetypes, Visual Hints & Role-Aware Prompts ---- */
 const BODY_SIZES = {
   dragon: 128, eld_sleeper: 128, carnosaur: 128, mech_titan: 128, alt_vamp_horror: 128, xeno_queen: 128,
   treant: 96, dwarf_colossus: 96, colossus: 96, giant: 96, oni: 96, dreadnought: 96, seraph: 96,
@@ -613,12 +621,57 @@ const BODY_SIZES = {
   drone: 48
 };
 
+const NON_CORE_REF_BODIES = new Set([
+  'drone', 'eld_eye', 'shoggoth', 'ballista', 'cannon', 'gyrocopter', 'alt_vamp_bat'
+]);
+
 function getTargetSize(def) {
   const body = def.visual?.body;
   if (body && BODY_SIZES[body]) return BODY_SIZES[body];
   if (def.scale >= 1.5) return 96;
   if (def.scale >= 1.15) return 64;
   return 48;
+}
+
+function refSortPriority(def) {
+  const b = def.visual?.body || '';
+  return (NON_CORE_REF_BODIES.has(b) ? 1000 : 0) + getTargetSize(def);
+}
+
+function getShapeArchetype(def) {
+  const b = def.visual?.body || '';
+  if (['dwarf_rifle', 'dwarf_flamer', 'dwarf_rune'].includes(b) || (def.faction === 'dwarves' && b !== 'gyrocopter' && b !== 'dwarf_colossus')) return 'stout';
+  if (['ballista', 'cannon', 'spider_tank', 'gyrocopter', 'jet_mech', 'drone'].includes(b)) return 'siege';
+  if (['cavalry', 'chariot', 'raptor_rider', 'grail_lord', 'grail_knight', 'grail_pegasus', 'vamp_knight', 'pterosaur'].includes(b)) return 'mounted';
+  if (['dreadnought', 'mech_titan', 'mech_cmd', 'dwarf_colossus'].includes(b)) return 'mech';
+  if (['dragon', 'dragon_wyvern', 'dragon_small', 'xeno_flyer', 'eld_gaunt', 'alt_vamp_bat', 'alt_vamp_horror', 'eld_sleeper'].includes(b)) return 'flying_beast';
+  if (['carnosaur', 'xeno_queen', 'xeno_stalker', 'xeno_spitter', 'xeno_matriarch', 'treant', 'colossus', 'giant', 'oni'].includes(b)) return 'beast';
+  if (['eld_eye', 'shoggoth'].includes(b)) return 'amorphous';
+  if (b === 'seraph' || b === 'tengu' || def.visual?.wings === 'angel' || def.faction === 'angels') return 'winged_humanoid';
+  return 'humanoid';
+}
+
+const SHAPE_PROPORTIONS = {
+  humanoid: 'heroic 16-bit tactical infantry proportions: head is ~25% of total body height, broad sturdy torso, chunky readable limbs, wide grounded combat stance',
+  winged_humanoid: 'heroic 16-bit tactical proportions: humanoid body has ~25% head-to-body ratio with large dramatic feathered wings framing the upper back',
+  stout: 'stocky stout dwarf proportions: wide armored torso, oversized helmet and beard, short heavy legs (~20% of height)',
+  mounted: 'balanced 16-bit cavalry proportions: muscular steed occupying lower 65% of sprite with heroic rider seated upright in upper-center',
+  mech: 'heavy boxy/angular war-mech proportions: wide armored chest and oversized pauldrons, thick mechanical piston legs, compact head/visor',
+  beast: 'imposing monstrous kaiju proportions: heavy muscular silhouette, bold expressive head/jaws, massive limbs filling the canvas cleanly',
+  flying_beast: 'dramatic winged creature proportions: wide sweeping bat/leathery wings spanning upper half, sleek powerful body and tail balanced below',
+  siege: 'compact readable war-machine proportions: bold geometric hull/chassis, clear wheels/legs/rotors, oversized recognizable weapon barrel',
+  amorphous: 'distinct alien cosmic silhouette: bold central mass with crisp trailing tentacles and high-contrast glowing eyes'
+};
+
+function getArchetypeTemplateBuffer(shape) {
+  if (ANCHOR_MODE !== 'archetype') return null;
+  const specific = path.join(TEMPLATE_DIR, `${shape}.png`);
+  if (fs.existsSync(specific)) return fs.readFileSync(specific);
+  // Only fall back to _style_anchor.png (hop_hoplite_0) for matching humanoid archetypes
+  if ((shape === 'humanoid' || shape === 'winged_humanoid') && fs.existsSync(HUMANOID_REF)) {
+    return fs.readFileSync(HUMANOID_REF);
+  }
+  return null;
 }
 
 const BODY_HINTS = {
@@ -702,8 +755,8 @@ function getPoseArchetype(def) {
 
 const POSE_CLAUSES = {
   melee: {
-    0: 'planted ready stance with feet spread wide apart, weapon held LOW and angled back/down, shield held close to chest',
-    1: 'DRAMATICALLY DIFFERENT forward sprint/march keyframe: torso leaning sharply forward 20 degrees, front knee raised high and back leg pushing off hard on tiptoes (completely opposite leg silhouette from reference), weapon arm raised HIGH overhead or angled steeply upward, shield thrust forward, cape or sash streaming sharply back',
+    0: 'planted ready stance with feet spread wide apart, weapon held LOW and angled back/down, if shield, shield held close to chest',
+    1: 'DRAMATICALLY DIFFERENT forward sprint/march keyframe: torso leaning sharply forward 20 degrees, front knee raised high and back leg pushing off hard on tiptoes (completely opposite leg silhouette from reference), weapon arm raised HIGH overhead or angled steeply upward, if shield, shield thrust forward, cape or sash streaming sharply back',
     2: 'EXTREME full-body attack lunge to the right: low aggressive forward crouch, back leg stretched straight behind, weapon arm fully extended forward in a wide slash or thrust with a bold bright 16-bit pixel slash arc at the weapon tip'
   },
   gun: {
@@ -757,6 +810,7 @@ function buildPrompt(unitId, def, faction, pose, refMeta) {
   const size = getTargetSize(def);
   const v = def.visual || {};
   const arch = getPoseArchetype(def);
+  const shape = getShapeArchetype(def);
   const fc = faction?.colors || {};
   const winged = hasUnitWings(def);
 
@@ -820,12 +874,17 @@ function buildPrompt(unitId, def, faction, pose, refMeta) {
   ].filter(Boolean).join(', ');
 
   const refGuidance = [];
-  if (refMeta.hasRealmRefs && !refMeta.hasGlobalRef) {
-    refGuidance.push(`Match the exact pixel-art style, pixel grid coarseness, outline weight, armor aesthetic, and faction palette of the attached ${faction?.name || def.faction} realm unit sprite(s).`);
-  } else if (refMeta.hasGlobalRef && def.faction === 'hoplites') {
-    refGuidance.push('Match the exact bronze-and-crimson hoplite aesthetic, pixel grid coarseness, outline weight, and shading of the attached hoplite reference.');
-  } else if (refMeta.hasGlobalRef) {
-    refGuidance.push('Use the attached reference sprite ONLY for its 16-bit pixel block coarseness, 1-pixel dark outline thickness, and crisp shading contrast. Completely replace the subject, genre, silhouette, equipment, and color palette with the distinct new realm described below.');
+  if (refMeta.hasRealmRefs) {
+    refGuidance.push(
+      refMeta.sameShapeRealmRef
+        ? `Match the exact pixel-art style, character proportions, outline weight, armor aesthetic, and faction color palette of the attached ${faction?.name || def.faction} realm unit sprite(s).`
+        : `Use the attached ${faction?.name || def.faction} realm sprite(s) ONLY to match the faction's color palette, material finish, 16-bit pixel crispness, and 1px dark outline style—build the completely different ${shape.replace(/_/g, ' ')} silhouette described below.`
+    );
+  }
+  if (refMeta.hasArchetypeRef) {
+    refGuidance.push(
+      'Use the attached GRAYSCALE silhouette reference STRICTLY as a sizing, head-to-body proportion, and 16-bit pixel-density guide. Ignore its clothing, helmet, shield, and grayscale shading completely—render the brand-new unit and realm colors described below.'
+    );
   }
 
   return [
@@ -836,21 +895,21 @@ function buildPrompt(unitId, def, faction, pose, refMeta) {
     extraParts ? `Gear: ${extraParts}.` : '',
     unitLore ? `Theme cue: ${unitLore}.` : '',
     colorList ? `Strict realm HEX color palette: ${colorList}.` : '',
+    `Proportions: ${SHAPE_PROPORTIONS[shape]}.`,
     `Pose: ${POSE_CLAUSES[arch][0]}.`
   ].filter(Boolean).join(' ');
 }
 
-
 /* ---- 6. Gemini Nano Banana 3 REST Client ---- */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function callNanoBanana3({ prompt, refBuffers }) {
+async function callNanoBanana3({ prompt, refItems }) {
   const parts = [];
-  for (const buf of refBuffers) {
+  for (const item of refItems) {
     parts.push({
       inlineData: {
         mimeType: 'image/png',
-        data: prepareRefBase64(buf)
+        data: prepareRefBase64(item.buffer, { grayscale: Boolean(item.grayscale) })
       }
     });
   }
@@ -994,10 +1053,10 @@ async function main() {
     return true;
   });
 
-  // Sort by realm, smallest infantry FIRST so unit #1 anchors each realm cleanly
+  // Sort by realm, core infantry FIRST (ahead of drones/eyeballs/siege engines)
   units.sort(([, a], [, b]) => {
     if (a.faction !== b.faction) return a.faction.localeCompare(b.faction);
-    return getTargetSize(a) - getTargetSize(b);
+    return refSortPriority(a) - refSortPriority(b);
   });
 
   if (LIST_ONLY) {
@@ -1008,7 +1067,8 @@ async function main() {
         name: def.name || id,
         faction: def.faction,
         body: def.visual?.body || 'humanoid',
-        arch: getPoseArchetype(def),
+        shape: getShapeArchetype(def),
+        poseArch: getPoseArchetype(def),
         size: `${getTargetSize(def)}x${getTargetSize(def)}`,
         posesOnDisk: `${done}/3`
       };
@@ -1025,28 +1085,30 @@ async function main() {
       const targetSize = getTargetSize(def);
       const isFlying = getPoseArchetype(def) === 'flying';
       const palette = buildFactionPalette(faction, def);
-      const p0RawPath = path.join(rawFactionDir, `${unitId}_0.png`);  
-      let pose0DrawH = fs.existsSync(p0Path) ? getDrawnHeightFromPng(fs.readFileSync(p0Path)) : null;
+      const rawFactionDir = path.join(RAW_DIR, def.faction);
+      const p0Final = path.join(OUT_DIR, def.faction, `${unitId}_0.png`);
+      const p0RawPath = path.join(rawFactionDir, `${unitId}_0.png`);
+
+      let pose0DrawH = fs.existsSync(p0Final) ? getDrawnHeightFromPng(fs.readFileSync(p0Final)) : null;
       let pose0RawScale = fs.existsSync(p0RawPath) ? getRawFitScale(fs.readFileSync(p0RawPath), targetSize, BG_TOL) : null;
 
-      const p0Final = path.join(OUT_DIR, def.faction, `${unitId}_0.png`);
-      if (fs.existsSync(p0Final)) pose0DrawH = getDrawnHeightFromPng(fs.readFileSync(p0Final));
-
       for (const pose of [0, 1, 2]) {
-        const rawPath = path.join(RAW_DIR, def.faction, `${unitId}_${pose}.png`);
+        const rawPath = path.join(rawFactionDir, `${unitId}_${pose}.png`);
         if (!fs.existsSync(rawPath)) continue;
-        const result = cleanAndDownsample(fs.readFileSync(rawPath), targetSize, {
+        const rawBuf = fs.readFileSync(rawPath);
+        const result = cleanAndDownsample(rawBuf, targetSize, {
           pose,
           isFlying,
           targetDrawH: pose === 0 ? null : pose0DrawH,
+          refRawScale: pose === 0 ? null : pose0RawScale,
           palette,
           paletteMode: PALETTE_MODE,
           addOutline: ADD_OUTLINE,
           bgTol: BG_TOL
         });
         if (pose === 0) {
-            pose0DrawH = result.drawH;
-            pose0RawScale = getRawFitScale(apiRes.buffer, targetSize, BG_TOL);
+          pose0DrawH = result.drawH;
+          pose0RawScale = getRawFitScale(rawBuf, targetSize, BG_TOL);
         }
         if (!TARGET_POSES.includes(pose)) continue;
         const outDir = path.join(OUT_DIR, def.faction);
@@ -1061,18 +1123,16 @@ async function main() {
     return;
   }
 
-  const globalRefBuf = USE_GLOBAL_ANCHOR && fs.existsSync(GLOBAL_STYLE_REF)
-    ? fs.readFileSync(GLOBAL_STYLE_REF)
-    : null;
-  if (globalRefBuf) console.log(`🎨 Global style anchor: ${path.relative(process.cwd(), GLOBAL_STYLE_REF)} (1st unit per realm)`);
-
-  // Pre-seed per-realm pose-0 references from existing sprites on disk (smallest units first)
+  // Pre-seed per-realm pose-0 references from existing core sprites on disk (skip oddball bodies)
   const realmRefs = new Map();
-  for (const [id, def] of Object.entries(data.ALL_UNITS).sort(([, a], [, b]) => getTargetSize(a) - getTargetSize(b))) {
+  for (const [id, def] of Object.entries(data.ALL_UNITS).sort(([, a], [, b]) => refSortPriority(a) - refSortPriority(b))) {
+    if (NON_CORE_REF_BODIES.has(def.visual?.body || '')) continue;
     const p0 = path.join(OUT_DIR, def.faction, `${id}_0.png`);
     if (!fs.existsSync(p0)) continue;
     if (!realmRefs.has(def.faction)) realmRefs.set(def.faction, []);
-    if (realmRefs.get(def.faction).length < 2) realmRefs.get(def.faction).push(fs.readFileSync(p0));
+    if (realmRefs.get(def.faction).length < 2) {
+      realmRefs.get(def.faction).push({ buffer: fs.readFileSync(p0), shape: getShapeArchetype(def) });
+    }
   }
 
   const spend = loadSpend();
@@ -1082,7 +1142,7 @@ async function main() {
   let generated = 0;
   let stoppedForBudget = false;
 
-  console.log(`Model: ${MODEL} | Thinking: ${THINKING} | Units: ${units.length} | Poses: ${TARGET_POSES.join(',')} | Budget cap: $${MAX_SPEND.toFixed(2)} (spent so far: $${spend.totalUsd.toFixed(2)}) | Mode: ${DRY_RUN ? 'DRY RUN' : 'GENERATE'}`);
+  console.log(`Model: ${MODEL} | Thinking: ${THINKING} | Anchor: ${ANCHOR_MODE} | Units: ${units.length} | Poses: ${TARGET_POSES.join(',')} | Budget cap: $${MAX_SPEND.toFixed(2)} (spent: $${spend.totalUsd.toFixed(2)}) | Mode: ${DRY_RUN ? 'DRY RUN' : 'GENERATE'}`);
 
   outer:
   for (const [unitId, def] of units) {
@@ -1091,12 +1151,13 @@ async function main() {
     const rawFactionDir = path.join(RAW_DIR, def.faction);
     const targetSize = getTargetSize(def);
     const isFlying = getPoseArchetype(def) === 'flying';
+    const shape = getShapeArchetype(def);
     const palette = buildFactionPalette(faction, def);
     const p0Path = path.join(factionDir, `${unitId}_0.png`);
+    const p0RawPath = path.join(rawFactionDir, `${unitId}_0.png`);
 
     if (!realmRefs.has(def.faction)) realmRefs.set(def.faction, []);
 
-    const p0RawPath = path.join(rawFactionDir, `${unitId}_0.png`);
     let pose0DrawH = fs.existsSync(p0Path) ? getDrawnHeightFromPng(fs.readFileSync(p0Path)) : null;
     let pose0RawScale = fs.existsSync(p0RawPath) ? getRawFitScale(fs.readFileSync(p0RawPath), targetSize, BG_TOL) : null;
 
@@ -1109,25 +1170,29 @@ async function main() {
         continue;
       }
 
-      const refBuffers = [];
+      const refItems = [];
       let hasRealmRefs = false;
-      let hasGlobalRef = false;
+      let sameShapeRealmRef = false;
+      let hasArchetypeRef = false;
 
       if (pose === 0) {
         const existingRealm = realmRefs.get(def.faction);
-        for (const rb of existingRealm) {
-          refBuffers.push(rb);
+        for (const entry of existingRealm) {
+          refItems.push({ buffer: entry.buffer, grayscale: false });
           hasRealmRefs = true;
+          if (entry.shape === shape) sameShapeRealmRef = true;
         }
-        // Send global hoplite anchor ONLY when this realm has no sprites yet (prevents bronze/crimson bleed!)
-        const attachGlobal = globalRefBuf && (ALWAYS_GLOBAL_ANCHOR || !hasRealmRefs);
-        if (attachGlobal && !refBuffers.some((b) => b.equals(globalRefBuf))) {
-          refBuffers.push(globalRefBuf);
-          hasGlobalRef = true;
+        // Only attach a grayscale archetype proportion guide when --anchor-mode=archetype and no same-shape realm ref exists yet
+        if (!sameShapeRealmRef) {
+          const archBuf = getArchetypeTemplateBuffer(shape);
+          if (archBuf && !refItems.some((r) => r.buffer.equals(archBuf))) {
+            refItems.push({ buffer: archBuf, grayscale: true });
+            hasArchetypeRef = true;
+          }
         }
       } else {
         if (fs.existsSync(p0Path)) {
-          refBuffers.push(fs.readFileSync(p0Path));
+          refItems.push({ buffer: fs.readFileSync(p0Path), grayscale: false });
         } else if (DRY_RUN) {
           // Will exist on disk once pose 0 runs
         } else {
@@ -1137,13 +1202,17 @@ async function main() {
       }
 
       toGenerate++;
-      const prompt = buildPrompt(unitId, def, faction, pose, { hasRealmRefs, hasGlobalRef });
+      const prompt = buildPrompt(unitId, def, faction, pose, { hasRealmRefs, sameShapeRealmRef, hasArchetypeRef });
 
       if (DRY_RUN) {
-        const refLabel = pose === 0
-          ? `${refBuffers.length} (${hasRealmRefs ? 'realm' : 'global'})`
-          : '1 (pose0)';
-        console.log(`💲 ${unitId}_${pose} (${def.faction}, ${targetSize}px, refs:${refLabel}): ~$${EST_CALL_COST.toFixed(3)}`);
+        let refLabel = '1 (pose0)';
+        if (pose === 0) {
+          if (hasRealmRefs && hasArchetypeRef) refLabel = `${refItems.length} (realm+arch-gray)`;
+          else if (hasRealmRefs) refLabel = `${refItems.length} (realm)`;
+          else if (hasArchetypeRef) refLabel = `${refItems.length} (arch-gray)`;
+          else refLabel = '0 (text-only)';
+        }
+        console.log(`💲 ${unitId}_${pose} (${def.faction}, ${shape}, ${targetSize}px, refs:${refLabel}): ~$${EST_CALL_COST.toFixed(3)}`);
         continue;
       }
 
@@ -1154,7 +1223,7 @@ async function main() {
       }
 
       try {
-        const apiRes = await callNanoBanana3({ prompt, refBuffers });
+        const apiRes = await callNanoBanana3({ prompt, refItems });
         const callCost = computeCallCost(apiRes.usage);
         spend.totalUsd += callCost;
         spend.calls += 1;
@@ -1168,27 +1237,27 @@ async function main() {
           pose,
           isFlying,
           targetDrawH: pose === 0 ? null : pose0DrawH,
+          refRawScale: pose === 0 ? null : pose0RawScale,
           palette,
           paletteMode: PALETTE_MODE,
           addOutline: ADD_OUTLINE,
-          bgTol: BG_TOL,
-          refRawScale: pose === 0 ? null : pose0RawScale
+          bgTol: BG_TOL
         });
         if (pose === 0) {
-            pose0DrawH = cleaned.drawH;
-            pose0RawScale = getRawFitScale(apiRes.buffer, targetSize, BG_TOL);
+          pose0DrawH = cleaned.drawH;
+          pose0RawScale = getRawFitScale(apiRes.buffer, targetSize, BG_TOL);
         }
-        
+
         fs.mkdirSync(factionDir, { recursive: true });
         fs.writeFileSync(outFile, cleaned.pngBuffer);
         generated++;
 
-        if (pose === 0 && realmRefs.get(def.faction).length < 2) {
-          realmRefs.get(def.faction).push(cleaned.pngBuffer);
+        if (pose === 0 && !NON_CORE_REF_BODIES.has(def.visual?.body || '') && realmRefs.get(def.faction).length < 2) {
+          realmRefs.get(def.faction).push({ buffer: cleaned.pngBuffer, shape });
         }
 
         rebuildManifest();
-        console.log(`✅ ${unitId}_${pose} (${targetSize}px, refs:${refBuffers.length}, anchorY=${cleaned.anchorY}${cleaned.usedFallbackBg ? ', bg-floodfill' : ''}) | $${callCost.toFixed(4)} | Total: $${spend.totalUsd.toFixed(2)}/$${MAX_SPEND.toFixed(2)}`);
+        console.log(`✅ ${unitId}_${pose} (${targetSize}px, refs:${refItems.length}, anchorY=${cleaned.anchorY}${cleaned.usedFallbackBg ? ', bg-floodfill' : ''}) | $${callCost.toFixed(4)} | Total: $${spend.totalUsd.toFixed(2)}/$${MAX_SPEND.toFixed(2)}`);
       } catch (err) {
         console.error(`❌ Failed ${unitId}_${pose}: ${err.message}`);
         failures.push({ unitId, pose, error: err.message });
@@ -1206,7 +1275,7 @@ async function main() {
 
   if (!DRY_RUN) rebuildManifest();
   if (DRY_RUN) {
-    console.log(`\nDry run: ${toGenerate} image(s) | Estimated real total: ~$${(toGenerate * EST_CALL_COST).toFixed(2)} (Standard 1K + refs + minimal thinking)`);
+    console.log(`\nDry run: ${toGenerate} image(s) | Estimated real total: ~$${(toGenerate * EST_CALL_COST).toFixed(2)} (Standard 1K + refs + ${THINKING.toLowerCase()} thinking)`);
   } else {
     console.log(`\nDone! Generated: ${generated} | Session spend: $${sessionSpend.toFixed(2)} | Cumulative: $${spend.totalUsd.toFixed(2)}/$${MAX_SPEND.toFixed(2)}${failures.length ? ` | Failures: ${failures.length} (see assets/sprites/_failures.json)` : ''}${stoppedForBudget ? ' | Stopped at budget cap' : ''}`);
   }
