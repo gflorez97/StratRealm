@@ -114,7 +114,7 @@
   }
 
   function buildExternalSprite(unitId, def, fCol, pose, facing) {
-    const cfg = EXTERNAL_SPRITES[unitId];
+    const cfg = getExternalConfig(unitId);
     if (!cfg || !cfg.poses) return null;
 
     let url = cfg.poses[pose];
@@ -2496,6 +2496,21 @@
     glowCache.set(color, c);
     return c;
   }
+
+    /* Merge auto-generated M.spriteManifest with any manual EXTERNAL_SPRITES overrides */
+  function getExternalConfig(unitId) {
+    const fromManifest = M.spriteManifest && M.spriteManifest[unitId];
+    const manual = EXTERNAL_SPRITES[unitId];
+    if (!fromManifest && !manual) return null;
+    if (!fromManifest) return manual;
+    if (!manual) return fromManifest;
+    return {
+      ...fromManifest,
+      ...manual,
+      poses: { ...(fromManifest.poses || {}), ...(manual.poses || {}) }
+    };
+  }
+
 
   function warmAllSprites() {
     cache.clear();
