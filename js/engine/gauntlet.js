@@ -453,7 +453,7 @@
           tier: 'uncommon',
           title: 'Drill & Expand Ranks',
           sub: 'ARMY UPGRADE',
-          desc: 'All squads are already restored at 100% HP! Expand every non-Legendary squad by +25% (+1 min) and promote one squad by +1 Veteran Rank (★).'
+          desc: 'Expand every non-Legendary squad by +25% (+1 min) and promote one squad by +1 Veteran Rank (★).'
         });
       }
 
