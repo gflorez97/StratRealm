@@ -8,13 +8,14 @@ const API_KEY = process.env.RD_API_KEY;
 const OUT_DIR = path.resolve('assets/sprites');
 
 // CLI flags:
-//   --dry-run                Check exact USD cost without spending balance
-//   --unit=elder_dragon      Generate only one unit
-//   --faction=angels         Generate only one realm
+//   --list                   Print all 104 units (IDs, names, factions, sizes) with no API call
+//   --dry-run                Check exact USD cost via Retro Diffusion without spending balance
+//   --unit=elder_dragon      Generate/list only one unit ID
+//   --faction=angels         Generate/list only one realm
 //   --style=rd_core__default Retro Diffusion style (rd_lite__default, rd_core__default, rd_pro__default)
 //   --style-ref=path.png     Global style anchor image used across ALL realms
-//   --no-palette             Disable strict input_palette locking (uses color prompts only)
-//   --seed=12345             Base seed for reproducible results
+//   --no-palette             Disable strict input_palette locking
+//   --seed=4242              Base seed for reproducible results
 const args = Object.fromEntries(
   process.argv.slice(2).map((a) => {
     const [k, v] = a.replace(/^--/, '').split('=');
@@ -22,6 +23,7 @@ const args = Object.fromEntries(
   })
 );
 
+const LIST_ONLY = Boolean(args.list);
 const DRY_RUN = Boolean(args['dry-run']);
 const STYLE = args.style || 'rd_core__default';
 const USE_PALETTE = !args['no-palette'];
@@ -30,12 +32,31 @@ const GLOBAL_STYLE_REF = args['style-ref']
   ? path.resolve(args['style-ref'])
   : path.join(OUT_DIR, '_style_anchor.png');
 
-if (!API_KEY) {
+if (!LIST_ONLY && !API_KEY) {
   console.error('Missing RD_API_KEY. In PowerShell run: $env:RD_API_KEY = "rdpk-your-key"');
   process.exit(1);
 }
 
-/* ---- 1. Load StratRealm's factions.js & units.js ---- */
+/* ---- 1. Load StratRealm's factions.js, units.js & ALT_FORMS from sprites.js ---- */
+const ALT_FORMS = {
+  alt_vamp_bat: {
+    id: 'alt_vamp_bat',
+    name: 'Shadow Bat Swarm',
+    faction: 'vampires',
+    role: 'flying',
+    scale: 1.25,
+    visual: { body: 'alt_vamp_bat', glow: '#ff3b5c' }
+  },
+  alt_vamp_horror: {
+    id: 'alt_vamp_horror',
+    name: 'Dread Bat-Horror',
+    faction: 'vampires',
+    role: 'legendary',
+    scale: 2.55,
+    visual: { body: 'alt_vamp_horror', glow: '#ff3b5c' }
+  }
+};
+
 function loadStratRealmData() {
   const sandbox = { window: {} };
   sandbox.window.StratRealm = {};
@@ -45,7 +66,9 @@ function loadStratRealmData() {
     const code = fs.readFileSync(path.resolve(rel), 'utf8');
     vm.runInContext(code, sandbox, { filename: rel });
   }
-  return sandbox.window.StratRealm.data;
+  const data = sandbox.window.StratRealm.data;
+  data.ALL_UNITS = { ...data.UNITS, ...ALT_FORMS };
+  return data;
 }
 
 /* ---- 2. Zero-dependency PNG Palette Builder (for input_palette) ---- */
@@ -88,7 +111,6 @@ function pngChunk(type, data) {
 
 function buildFactionPaletteBase64(faction) {
   const fc = faction?.colors || {};
-  // Shared neutrals (outline, shadow, steel, bone/white) + faction-specific ramps
   const swatches = [
     [18, 14, 18], [42, 36, 44], [255, 253, 245],
     ...makeRamp(fc.primary),
@@ -98,7 +120,6 @@ function buildFactionPaletteBase64(faction) {
     ...makeRamp(fc.glow)
   ];
 
-  // Deduplicate and encode as a 1px-tall RGBA PNG strip
   const unique = [];
   const seen = new Set();
   for (const rgb of swatches) {
@@ -109,7 +130,7 @@ function buildFactionPaletteBase64(faction) {
   const w = unique.length;
   const h = 1;
   const raw = Buffer.alloc(1 + w * 4);
-  raw[0] = 0; // filter type: None
+  raw[0] = 0;
   unique.forEach(([r, g, b], i) => {
     raw[1 + i * 4] = r;
     raw[2 + i * 4] = g;
@@ -120,8 +141,8 @@ function buildFactionPaletteBase64(faction) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(w, 0);
   ihdr.writeUInt32BE(h, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // RGBA
+  ihdr[8] = 8;
+  ihdr[9] = 6;
   const png = Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     pngChunk('IHDR', ihdr),
@@ -131,17 +152,52 @@ function buildFactionPaletteBase64(faction) {
   return png.toString('base64');
 }
 
-/* ---- 3. Native Pixel-Art Dimensions by Unit Size ---- */
+/* ---- 3. Native Pixel-Art Dimensions (Matched to sprites.js BODY_PX_SCALE) ---- */
 const BODY_SIZES = {
   // Colossal apex titans (128x128)
-  dragon: 128, eld_sleeper: 128, carnosaur: 128, mech_titan: 128, alt_vamp_horror: 128, xeno_queen: 128,
-  // Large giants, walkers & bosses (96x96)
-  treant: 96, dwarf_colossus: 96, colossus: 96, giant: 96, oni: 96, dreadnought: 96, seraph: 96,
-  dragon_wyvern: 96, dragon_small: 96,
-  // Cavalry, vehicles, flyers & heroes (64x64)
-  grail_lord: 64, grail_pegasus: 64, grail_knight: 64, vamp_knight: 64, vamp_count: 64, jedi_master: 64,
-  cavalry: 64, chariot: 64, ballista: 64, cannon: 64, spider_tank: 64, jet_mech: 64, gyrocopter: 64,
-  raptor_rider: 64, pterosaur: 64, tengu: 64, shoggoth: 64, alt_vamp_bat: 64
+  dragon: 128,
+  eld_sleeper: 128,
+  carnosaur: 128,
+  mech_titan: 128,
+  alt_vamp_horror: 128,
+  xeno_queen: 128,
+
+  // Large giants, walkers, dragons & bosses (96x96)
+  treant: 96,
+  dwarf_colossus: 96,
+  colossus: 96,
+  giant: 96,
+  oni: 96,
+  dreadnought: 96,
+  seraph: 96,
+  dragon_wyvern: 96,
+  dragon_small: 96,
+
+  // Cavalry, vehicles, flyers, beasts & mounted/heroic units (64x64)
+  grail_lord: 64,
+  grail_pegasus: 64,
+  grail_knight: 64,
+  vamp_knight: 64,
+  vamp_count: 64,
+  jedi_master: 64,
+  cavalry: 64,
+  chariot: 64,
+  ballista: 64,
+  cannon: 64,
+  spider_tank: 64,
+  jet_mech: 64,
+  gyrocopter: 64,
+  raptor_rider: 64,
+  pterosaur: 64,
+  tengu: 64,
+  shoggoth: 64,
+  xeno_stalker: 64,
+  xeno_flyer: 64,
+  alt_vamp_bat: 64,
+  mech_cmd: 64,
+
+  // Small / standard infantry & drones (48x48)
+  drone: 48
 };
 
 function getTargetSize(def) {
@@ -198,7 +254,6 @@ async function generateSprite(unitId, def, faction, refImagesBase64, paletteBase
   const size = getTargetSize(def);
   const prompt = buildPrompt(unitId, def, faction);
 
-  // RD Lite supports max 1 reference image; RD Core & RD Pro support up to 9
   const maxRefs = STYLE.startsWith('rd_lite') ? 1 : 3;
   const refs = refImagesBase64.slice(0, maxRefs);
 
@@ -254,16 +309,30 @@ async function generateSprite(unitId, def, faction, refImagesBase64, paletteBase
   }
 }
 
-/* ---- 6. Main Runner (Grouped by Realm for Style Chaining) ---- */
+/* ---- 6. Main Runner ---- */
 async function main() {
   const data = loadStratRealmData();
-  const units = Object.entries(data.UNITS).filter(([id, def]) => {
+  const units = Object.entries(data.ALL_UNITS).filter(([id, def]) => {
     if (args.unit && id !== args.unit) return false;
     if (args.faction && def.faction !== args.faction) return false;
     return true;
   });
 
-  // Load global style anchor if it exists
+  if (LIST_ONLY) {
+    console.table(
+      units.map(([id, def]) => ({
+        id,
+        name: def.name || id,
+        faction: def.faction,
+        body: def.visual?.body || 'humanoid',
+        scale: def.scale ?? 1,
+        targetPx: `${getTargetSize(def)}x${getTargetSize(def)}`
+      }))
+    );
+    console.log(`Total units matched: ${units.length}`);
+    return;
+  }
+
   let globalRefB64 = null;
   if (fs.existsSync(GLOBAL_STYLE_REF)) {
     globalRefB64 = fs.readFileSync(GLOBAL_STYLE_REF).toString('base64');
@@ -277,7 +346,7 @@ async function main() {
 
   const manifestPath = path.join(OUT_DIR, 'manifest.json');
   const manifest = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, 'utf8')) : {};
-  const realmRefs = new Map(); // factionId -> base64[] of already-generated units in that realm
+  const realmRefs = new Map();
   let totalCost = 0;
 
   for (let i = 0; i < units.length; i++) {
@@ -289,7 +358,6 @@ async function main() {
     if (!realmRefs.has(def.faction)) realmRefs.set(def.faction, []);
 
     if (!DRY_RUN && fs.existsSync(outFile)) {
-      // Seed realm reference list from already-existing sprites so resumed runs stay consistent
       if (realmRefs.get(def.faction).length < 2) {
         realmRefs.get(def.faction).push(fs.readFileSync(outFile).toString('base64'));
       }
@@ -312,7 +380,6 @@ async function main() {
       fs.mkdirSync(factionDir, { recursive: true });
       fs.writeFileSync(outFile, res.buffer);
 
-      // Save up to 2 sprites per realm as references for the rest of that realm
       if (realmRefs.get(def.faction).length < 2) {
         realmRefs.get(def.faction).push(res.buffer.toString('base64'));
       }

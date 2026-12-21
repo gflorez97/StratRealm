@@ -12,6 +12,141 @@
   const glowCache = new Map();
   let shadowCanvas = null;
 
+    /* ---- External PNG Sprite Registry (falls back to procedural while loading / for unlisted units) ---- */
+  const EXTERNAL_SPRITES = {
+    hop_hoplite: {
+      scale: 1.0,    // 1.0 keeps native 48x48 pixels sharp; use ~0.8 only to match old 38px height temporarily
+      anchorY: 45,   // ~2-3 px up from bottom of 48x48 grid (where feet touch ground)
+      poses: {
+        0: 'assets/sprites/hoplites/hop_hoplite_0.png',
+        1: 'assets/sprites/hoplites/hop_hoplite_1.png'
+        // 2: 'assets/sprites/hoplites/hop_hoplite_2.png' // uncomment if you add a custom attack PNG
+      }
+    }
+  };
+  const extImages = new Map();
+
+  function loadExternalImage(unitId, url) {
+    let state = extImages.get(url);
+    if (state) return state;
+    const img = new Image();
+    state = { img, ready: false, failed: false };
+    img.onload = () => {
+      state.ready = true;
+      for (const p of [0, 1, 2]) {
+        cache.delete(unitId + '_' + p + '_1');
+        cache.delete(unitId + '_' + p + '_-1');
+      }
+    };
+    img.onerror = () => {
+      state.failed = true;
+      console.warn('[StratRealm sprites] Failed to load:', url);
+    };
+    extImages.set(url, state);
+    img.src = url;
+    return state;
+  }
+
+  function imgToCanvas(img, facing) {
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    if (facing < 0) {
+      ctx.translate(w, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(img, 0, 0);
+    return c;
+  }
+
+  function applyPose2Fx(rawCanvas, def, fCol, facing) {
+    const v = def.visual || {};
+    const ac = document.createElement('canvas');
+    ac.width = rawCanvas.width + 4;
+    ac.height = rawCanvas.height + 2;
+    const actx = ac.getContext('2d');
+    actx.imageSmoothingEnabled = false;
+    const isGun = def.projType === 'bolt_round' || def.projType === 'firebomb' || def.projType === 'plasma_bolt' || def.projType === 'laser_orb';
+    const isMage = def.role === 'mage';
+    const isRoar = def.traits && def.traits.indexOf('large') !== -1 && !isGun;
+    const shiftX = isGun ? -facing * 1 : facing * 2;
+    const shiftY = isMage ? 0 : 1;
+    actx.drawImage(rawCanvas, 2 + shiftX, 1 + shiftY);
+    const gHex = (v.glow || fCol.glow || '#ffe388');
+    if (isGun) {
+      const fx = facing >= 0 ? ac.width - 5 : 3;
+      const fy = Math.round(ac.height * 0.52);
+      actx.fillStyle = def.projType === 'plasma_bolt' || def.projType === 'laser_orb' ? '#5ef5ff' : '#ffae33';
+      actx.fillRect(fx - 1, fy - 3, 3, 7);
+      actx.fillRect(fx - 3, fy - 1, 7, 3);
+      actx.fillStyle = '#ffffff';
+      actx.fillRect(fx, fy - 1, 2, 2);
+    } else if (isMage) {
+      const cx = Math.round(ac.width * 0.5 + facing * 3);
+      actx.fillStyle = gHex;
+      actx.fillRect(cx - 4, 2, 2, 2);
+      actx.fillRect(cx + 3, 2, 2, 2);
+      actx.fillRect(cx, 0, 2, 2);
+      actx.fillStyle = '#ffffff';
+      actx.fillRect(cx, 2, 2, 2);
+    } else if (isRoar) {
+      const rx = facing >= 0 ? ac.width - 6 : 4;
+      const ry = Math.round(ac.height * 0.34);
+      actx.fillStyle = gHex;
+      actx.fillRect(rx, ry - 2, 2, 2);
+      actx.fillRect(rx + facing * 2, ry + 1, 2, 2);
+      actx.fillStyle = '#fff5cc';
+      actx.fillRect(rx + facing * 1, ry - 1, 2, 2);
+    } else {
+      const wx = facing >= 0 ? ac.width - 5 : 3;
+      const wy = Math.round(ac.height * 0.36);
+      actx.fillStyle = gHex;
+      actx.fillRect(wx, wy, 2, 5);
+      actx.fillRect(wx - facing * 1, wy - 2, 2, 2);
+      actx.fillStyle = '#ffffff';
+      actx.fillRect(wx, wy + 1, 2, 2);
+    }
+    return ac;
+  }
+
+  function buildExternalSprite(unitId, def, fCol, pose, facing) {
+    const cfg = EXTERNAL_SPRITES[unitId];
+    if (!cfg || !cfg.poses) return null;
+
+    let url = cfg.poses[pose];
+    let needsFx = false;
+    if (!url && pose === 2) {
+      url = cfg.poses[1] || cfg.poses[0];
+      needsFx = true;
+    } else if (!url && pose === 1) {
+      url = cfg.poses[0];
+    }
+    if (!url) return null;
+
+    const state = loadExternalImage(unitId, url);
+    if (!state.ready || state.failed) return null;
+
+    let canvas = imgToCanvas(state.img, facing);
+    if (needsFx) {
+      canvas = applyPose2Fx(canvas, def, fCol, facing);
+    }
+
+    const pxScale = cfg.scale || 1.0;
+    const baseAnchorY = cfg.anchorY !== undefined ? cfg.anchorY : (state.img.naturalHeight - 2);
+    return {
+      canvas,
+      size: Math.round(canvas.width * pxScale),
+      sizeW: Math.round(canvas.width * pxScale),
+      sizeH: Math.round(canvas.height * pxScale),
+      anchorY: Math.round((baseAnchorY + (needsFx ? 1 : 0)) * pxScale)
+    };
+  }
+
+
   /* ---- Color helpers returning packed RGBA uint32 (ABGR little-endian) ---- */
   function rgbStr(r, g, b, a) {
     return [clamp(r | 0, 0, 255), clamp(g | 0, 0, 255), clamp(b | 0, 0, 255), a === undefined ? 255 : clamp(a | 0, 0, 255)];
@@ -2228,7 +2363,7 @@
 
     // 3rd Dramatic Action Frame (pose 2: strike lunge, gun recoil flare, cast burst, roar!)
     let rawCanvas = pb.toCanvas(facing);
-    if (pose === 2) {
+    /* if (pose === 2) {
       const ac = document.createElement('canvas');
       ac.width = pb.w + 4;
       ac.height = pb.h + 2;
@@ -2279,7 +2414,12 @@
         actx.fillRect(wx, wy + 1, 2, 2);
       }
       rawCanvas = ac;
+    } */
+
+    if (pose === 2) {
+      rawCanvas = applyPose2Fx(rawCanvas, def, fCol, facing);
     }
+
 
     const canvas = rawCanvas;
     // Realistic pixel-art world scaling (humanoids stay human-sized; Elder Dragon & Kaiju tower huge!)
@@ -2326,11 +2466,12 @@
     if (!entry) {
       const def = M.data.UNITS[unitId] || ALT_FORMS[unitId];
       const fCol = M.data.FACTIONS[def.faction].colors;
-      entry = buildPixelSprite(def, fCol, p, f);
+      entry = buildExternalSprite(unitId, def, fCol, p, f) || buildPixelSprite(def, fCol, p, f);
       cache.set(key, entry);
     }
     return entry;
   }
+
 
   function getShadowSprite() {
     if (shadowCanvas) return shadowCanvas;
