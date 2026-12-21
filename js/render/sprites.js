@@ -19,8 +19,8 @@
       anchorY: 45,   // ~2-3 px up from bottom of 48x48 grid (where feet touch ground)
       poses: {
         0: 'assets/sprites/hoplites/hop_hoplite_0.png',
-        1: 'assets/sprites/hoplites/hop_hoplite_1.png'
-        // 2: 'assets/sprites/hoplites/hop_hoplite_2.png' // uncomment if you add a custom attack PNG
+        1: 'assets/sprites/hoplites/hop_hoplite_1.png',
+        2: 'assets/sprites/hoplites/hop_hoplite_2.png'
       }
     }
   };
