@@ -1,4 +1,70 @@
 {
+  "ang_cherub": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/angels/ang_cherub_0.png",
+      "1": "assets/sprites/angels/ang_cherub_1.png",
+      "2": "assets/sprites/angels/ang_cherub_2.png"
+    }
+  },
+  "ang_hierophant": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/angels/ang_hierophant_0.png",
+      "1": "assets/sprites/angels/ang_hierophant_1.png",
+      "2": "assets/sprites/angels/ang_hierophant_2.png"
+    }
+  },
+  "ang_lancer": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/angels/ang_lancer_0.png",
+      "1": "assets/sprites/angels/ang_lancer_1.png",
+      "2": "assets/sprites/angels/ang_lancer_2.png"
+    }
+  },
+  "ang_sentinel": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 46,
+    "poses": {
+      "0": "assets/sprites/angels/ang_sentinel_0.png",
+      "1": "assets/sprites/angels/ang_sentinel_1.png",
+      "2": "assets/sprites/angels/ang_sentinel_2.png"
+    }
+  },
+  "ang_seraph": {
+    "scale": 1,
+    "width": 96,
+    "height": 96,
+    "anchorY": 94,
+    "poses": {
+      "0": "assets/sprites/angels/ang_seraph_0.png",
+      "1": "assets/sprites/angels/ang_seraph_1.png",
+      "2": "assets/sprites/angels/ang_seraph_2.png"
+    }
+  },
+  "ang_valkyrie": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 62,
+    "poses": {
+      "0": "assets/sprites/angels/ang_valkyrie_0.png",
+      "1": "assets/sprites/angels/ang_valkyrie_1.png",
+      "2": "assets/sprites/angels/ang_valkyrie_2.png"
+    }
+  },
   "hop_hoplite": {
     "scale": 1,
     "width": 48,

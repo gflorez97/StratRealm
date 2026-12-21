@@ -11,3 +11,7 @@ Desktop.ini
 # Future build/tooling artifacts (none required right now)
 node_modules/
 dist/
+
+assets/sprites/_raw/
+assets/sprites/_spend.json
+assets/sprites/_failures.json
