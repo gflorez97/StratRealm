@@ -20,7 +20,7 @@
       radius: 8, scale: 0.98, mass: 1.25, morale: 92,
       resists: { pierce: 0.85, fire: 0.9 },
       traits: ['antiLarge', 'disciplined', 'brace'],
-      desc: 'Cheap disciplined bronze shield-wall spearman. Stops charges and punishes dragons & giants.',
+      desc: 'Cheap disciplined bronze shield-wall spearman.',
       visual: { body: 'human', armorStyle: 'bronze_plate', weapon: 'spear', shield: 'round', helm: 'crest', cape: true }
     },
     hop_peltast: {
@@ -66,7 +66,7 @@
       radius: 16, scale: 1.42, mass: 4.5, morale: 85,
       resists: { pierce: 0.65, poison: 0.2, fire: 1.35 },
       traits: ['armorPierce', 'antiLarge', 'construct'],
-      desc: 'Wooden torsion engine firing giant bolts that impale Dragons, Giants & Treants from afar!',
+      desc: 'Wooden torsion engine firing giant bolts that impale enemies from afar.',
       visual: { body: 'ballista' }
     },
     hop_oracle: {
@@ -80,7 +80,7 @@
       radius: 9, scale: 1.12, mass: 1.0, morale: 92,
       resists: { sacred: 0.4, fire: 0.8 },
       traits: ['caster', 'sacredAura'],
-      desc: 'Golden priestess weaving Solar Beams, shields & prayers over the bronze wall.',
+      desc: 'Golden priestess weaving Solar Beams, shields & prayers.',
       visual: { body: 'mage', armorStyle: 'robe', weapon: 'sun_staff', helm: 'mitre', cape: true, glow: '#ffd966' }
     },
 
@@ -95,7 +95,7 @@
       radius: 7.5, scale: 0.98, mass: 0.95, morale: 82,
       resists: { poison: 0.5, fire: 1.25 },
       traits: ['antiLarge', 'agile'],
-      desc: 'Fleet-footed woodland spearman screening the longbow lines from riders.',
+      desc: 'Fleet-footed woodland spearman.',
       visual: { body: 'human', armorStyle: 'leaf', weapon: 'spear', shield: 'leaf', helm: 'hood', cape: true }
     },
     elf_longbow: {
@@ -129,7 +129,7 @@
       radius: 12.5, scale: 1.2, mass: 2.4, morale: 88,
       resists: { poison: 0.5, fire: 1.25 },
       traits: ['charge', 'mounted', 'agile'],
-      desc: 'Swift woodland cavalry, leaping around lines to strike mages & siege engines.',
+      desc: 'Swift woodland cavalry, leaping around lines riding a stag.',
       visual: { body: 'cavalry', mount: 'stag', armorStyle: 'leaf', weapon: 'lance', shield: 'leaf', helm: 'antler', cape: true }
     },
     elf_treant: {
@@ -169,7 +169,7 @@
       radius: 8, scale: 1.04, mass: 1.3, morale: 96,
       resists: { sacred: 0.25, poison: 0.5, fire: 0.75 },
       traits: ['antiLarge', 'disciplined', 'brace'],
-      desc: 'Ivory-and-gold guardian holding sacred ground against beasts & undead.',
+      desc: 'Ivory-and-gold guardian holding sacred ground against darkness.',
       visual: { body: 'human', armorStyle: 'marble', weapon: 'sun_halberd', shield: 'tower', helm: 'halo', cape: true, glow: '#ffe074' }
     },
     ang_cherub: {
@@ -192,7 +192,7 @@
       radius: 12, scale: 1.24, mass: 1.9, morale: 100,
       resists: { sacred: 0.15, fire: 0.5, poison: 0.45 },
       traits: ['flying', 'fearless', 'sacredAura', 'charge'],
-      desc: 'Armored winged sword-maiden plunging directly into enemy mages & archers.',
+      desc: 'Armored winged sword-maiden plunging directly into enemies.',
       visual: { body: 'human', armorStyle: 'plate', weapon: 'flame_sword', shield: 'round', helm: 'halo', wings: 'angel', cape: true, glow: '#ffe170' }
     },
     ang_lancer: {
@@ -203,7 +203,7 @@
       radius: 13.5, scale: 1.32, mass: 2.8, morale: 100,
       resists: { sacred: 0.15, fire: 0.5, pierce: 0.8 },
       traits: ['flying', 'charge', 'antiLarge', 'fearless'],
-      desc: 'Heavy winged lancer built to dive and duel wyverns, drakes & dragons in mid-air!',
+      desc: 'Heavy winged lancer built to dive and duel flying enemies in mid-air!',
       visual: { body: 'human', armorStyle: 'plate', weapon: 'lance', shield: 'kite', helm: 'sun_crown', wings: 'angel', cape: true, glow: '#ffd966' }
     },
     ang_seraph: {
@@ -279,7 +279,7 @@
       radius: 20, scale: 1.92, mass: 7.5, morale: 96,
       resists: { fire: 0.1, frost: 1.45, poison: 0.35 },
       traits: ['flying', 'cleave', 'charge', 'fear', 'large'],
-      desc: 'Savage diving hunter that tears apart archers, mages & Siege Ballistas.',
+      desc: 'Savage diving hunter that tears apart enemies with his claws.',
       visual: { body: 'dragon_wyvern', wings: 'dragon', armorStyle: 'scales_dark', glow: '#ff5d1f' }
     },
     drg_elder: {
@@ -292,7 +292,7 @@
       radius: 36, scale: 3.65, mass: 34.0, morale: 100,
       resists: { fire: 0.0, poison: 0.2, frost: 1.6, pierce: 1.35 },
       traits: ['flying', 'cleave', 'fear', 'terror', 'fearless', 'large', 'stomp'],
-      desc: 'Colossal sovereign wyrm incinerating entire ranks with blazing sulfur breath.',
+      desc: 'Colossal sovereign dragon incinerating entire ranks with blazing sulfur breath.',
       visual: { body: 'dragon', wings: 'dragon', armorStyle: 'scales_red', glow: '#ff9624' }
     },
     drg_pyromancer: {
@@ -321,7 +321,7 @@
       radius: 8.5, scale: 1.02, mass: 1.25, morale: 86,
       resists: { frost: 0.15, fire: 1.25 },
       traits: ['disciplined'],
-      desc: 'Tough northern shieldman holding against cavalry while Jotuns advance.',
+      desc: 'Tough northern shieldman with an axe.',
       visual: { body: 'human', armorStyle: 'mail', weapon: 'axe', shield: 'round', helm: 'horned', cape: true }
     },
     gia_hunter: {
@@ -333,7 +333,7 @@
       radius: 7.5, scale: 0.98, mass: 0.95, morale: 80,
       resists: { frost: 0.15, fire: 1.25 },
       traits: ['chill'],
-      desc: 'Fires rime-tipped arrows that slow enemy Dragons, riders & armies.',
+      desc: 'Fires rime-tipped arrows that slow enemy armies.',
       visual: { body: 'human', armorStyle: 'fur', weapon: 'bow', shield: 'none', helm: 'hood', cape: true, glow: '#75e4ff' }
     },
     gia_berserker: {
@@ -355,7 +355,7 @@
       radius: 12.5, scale: 1.16, mass: 2.35, morale: 86,
       resists: { frost: 0.15, fire: 1.3 },
       traits: ['charge', 'mounted', 'chill'],
-      desc: 'Swift giant-wolf rider circling flanks to devour archers and Ballistas.',
+      desc: 'Swift giant-wolf rider circling flanks to devour enemies.',
       visual: { body: 'cavalry', mount: 'wolf', armorStyle: 'fur', weapon: 'spear', shield: 'round', helm: 'horned', cape: false }
     },
     gia_jotun: {
@@ -380,7 +380,7 @@
       radius: 9, scale: 1.14, mass: 1.0, morale: 88,
       resists: { frost: 0.1, fire: 1.35 },
       traits: ['caster'],
-      desc: 'Northern storm-witch calling howling Blizzards that freeze Dragon wings!',
+      desc: 'Northern storm-witch calling howling Blizzards that freeze enemies!',
       visual: { body: 'mage', armorStyle: 'fur', weapon: 'ice_staff', helm: 'antler', cape: true, glow: '#73ecff' }
     },
 
@@ -395,7 +395,7 @@
       radius: 7, scale: 0.92, mass: 0.72, morale: 100,
       resists: { pierce: 0.55, poison: 0.0, frost: 0.7, sacred: 1.28, fire: 1.25, blunt: 1.3 },
       traits: ['undead', 'fearless', 'antiLarge'],
-      desc: 'Dirt-cheap fearless skeleton swarming elite titans in endless waves.',
+      desc: 'Dirt-cheap fearless skeleton swarming the battlefield in endless waves.',
       visual: { body: 'skeleton', armorStyle: 'none', weapon: 'spear', shield: 'kite', helm: 'skull' }
     },
     und_archer: {
@@ -470,7 +470,7 @@
       radius: 7.5, scale: 0.98, mass: 0.95, morale: 88,
       resists: { poison: 0.6, lightning: 1.15 },
       traits: ['armorPierce', 'agile'],
-      desc: 'Light recon marine with long-range carbine picking off archers & mages.',
+      desc: 'Light recon marine with long-range carbine.',
       visual: { body: 'marine_scout', glow: '#5ce6ff' }
     },
     mar_tactical: {
@@ -493,7 +493,7 @@
       radius: 11, scale: 1.18, mass: 2.0, morale: 100,
       resists: { pierce: 0.82, poison: 0.45, lightning: 1.4, fire: 1.25 },
       traits: ['flying', 'fearless', 'charge'],
-      desc: 'Rocket-boosted marine dropping straight onto Ballistas, Longbows & Liches with a chainsword.',
+      desc: 'Rocket-boosted marine that flies towards enemies, equipped with a chainsword.',
       visual: { body: 'marine_jump', glow: '#ff9633' }
     },
     mar_plasma: {
@@ -505,7 +505,7 @@
       radius: 10, scale: 1.15, mass: 1.8, morale: 100,
       resists: { pierce: 0.78, poison: 0.4, lightning: 1.4, fire: 1.2 },
       traits: ['fearless', 'aoeShot', 'armorPierce'],
-      desc: 'Heavy plasma gunner firing superheated bolts that melt thick dragon scales & shields.',
+      desc: 'Heavy plasma gunner firing superheated bolts that melt enemy protections.',
       visual: { body: 'marine_plasma', glow: '#4ff2ff' }
     },
     mar_dreadnought: {
@@ -650,7 +650,7 @@
       radius: 11, scale: 1.15, mass: 1.85, morale: 100,
       resists: { poison: 0.0, fire: 1.25 },
       traits: ['fearless', 'charge', 'fear', 'agile', 'armorPierce'],
-      desc: 'Quad-limbed alien predator streaking onto archers, mages & Ballistas.',
+      desc: 'Quad-limbed alien predator streaking onto enemies.',
       visual: { body: 'xeno_stalker', glow: '#8aff47' }
     },
     xen_ravager: {
@@ -727,7 +727,7 @@
       radius: 8.5, scale: 0.96, mass: 1.25, morale: 94,
       resists: { fire: 0.5, poison: 0.9 },
       traits: ['aoeShot', 'disciplined'],
-      desc: 'Steam-powered flamethrower crew that roasts Xenos, Undead & Treants alive!',
+      desc: 'Steam-powered flamethrower crew that roasts organic enemies alive!',
       visual: { body: 'dwarf_flamer', glow: '#ff8a24' }
     },
     dwf_gyro: {
@@ -857,7 +857,7 @@
       radius: 8, scale: 0.98, mass: 1.18, morale: 88,
       resists: { pierce: 0.9 },
       traits: ['antiLarge', 'disciplined', 'brace'],
-      desc: 'Disciplined lacquered spearman bracing long yari pikes against cavalry & beasts.',
+      desc: 'Disciplined lacquered spearman bracing long yari pikes.',
       visual: { body: 'samurai_yari', glow: '#6cf2e0' }
     },
     sam_yumi: {
@@ -933,7 +933,7 @@
       radius: 8, scale: 0.98, mass: 1.28, morale: 92,
       resists: { pierce: 0.88 },
       traits: ['antiLarge', 'disciplined', 'brace'],
-      desc: 'Morion-helmed veteran wielding an extra-long pike to stop cavalry & titans cold.',
+      desc: 'Morion-helmed veteran wielding an extra-long pike to stop enemies.',
       visual: { body: 'tercio_pike', glow: '#dfb24c' }
     },
     ter_arquebus: {
@@ -979,7 +979,7 @@
       radius: 16, scale: 1.44, mass: 4.8, morale: 88,
       resists: { pierce: 0.65, poison: 0.2, fire: 0.9 },
       traits: ['armorPierce', 'aoeShot', 'construct'],
-      desc: 'Bronze siege cannon blasting dense infantry blocks & armor from across the field.',
+      desc: 'Golden siege cannon blasting dense infantry blocks & armor from across the field.',
       visual: { body: 'cannon', glow: '#ff9633' }
     },
     ter_confessor: {
@@ -1204,7 +1204,7 @@
       radius: 13.5, scale: 1.32, mass: 2.8, morale: 100,
       resists: { sacred: 0.35, arcane: 0.78, fire: 0.8 },
       traits: ['flying', 'mounted', 'charge', 'antiLarge', 'fearless'],
-      desc: 'Winged white steed & royal knight diving straight past pikes onto dragons and casters.',
+      desc: 'Winged white steed & royal knight diving straight past pikes onto enemies.',
       visual: { body: 'grail_pegasus', glow: '#ffe48a' }
     },
     grl_champion: {
