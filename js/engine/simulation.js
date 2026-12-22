@@ -124,7 +124,14 @@
         holdBroken: false,
         underFireTimer: 0,
         centerX: sqCfg.x,
-        centerY: sqCfg.y
+        centerY: sqCfg.y,
+        tacticTimer: 0,
+        tactic: 'advance',
+        tacticObjectiveX: sqCfg.x,
+        tacticObjectiveY: sqCfg.y,
+        threatLevel: 0,
+        casualtyRatio: 0,
+        cohesion: 1
       };
       this.squads.push(sq);
 
@@ -264,6 +271,9 @@
         detourAngle: 0,
         meleeLoad: 0,
         incomingDmg: 0,
+        threatScore: 0,
+        aiState: 'advance',
+        retreatTimer: 0,
         inRangeLocked: false,
         lastDesiredSpeed: 0,
         slotOffX: 0,
@@ -401,6 +411,7 @@
           sq.centerX = sq.sumX / sq.aliveCount;
           sq.centerY = sq.sumY / sq.aliveCount;
         }
+        this._refreshSquadTactics(sq, units, dt);
       }
 
       // 3. Map live units by id reusing pooled Map & reset tactical awareness counters
@@ -412,6 +423,7 @@
         if (u.alive) {
           u.meleeLoad = 0;
           u.incomingDmg = 0;
+          u.threatScore = 0;
           idMap.set(u.id, u);
           aliveCountBySide[u.side]++;
         }
@@ -419,9 +431,12 @@
       // Track active melee dogpile load so soldiers spread across targets instead of orbiting 1 enemy
       for (let i = 0; i < n; i++) {
         const u = units[i];
-        if (!u.alive || u.routing || u.def.range > 80 || u.targetId < 0) continue;
+        if (!u.alive || u.routing || u.targetId < 0) continue;
         const t = idMap.get(u.targetId);
-        if (t && t.alive && t.side !== u.side) t.meleeLoad++;
+        if (t && t.alive && t.side !== u.side) {
+          t.threatScore++;
+          if (u.def.range <= 80) t.meleeLoad++;
+        }
       }
       // Track incoming ranged damage in flight so archers avoid massive overkill volleys
       for (let i = 0; i < this.projectiles.length; i++) {
@@ -458,6 +473,7 @@
         if (u.spellTimer > 0) u.spellTimer -= dt;
         if (u.retargetTimer > 0) u.retargetTimer -= dt;
         if (u.detourTimer > 0) u.detourTimer -= dt;
+        if (u.retreatTimer > 0) u.retreatTimer -= dt;
         if (u.facingLockTimer > 0) u.facingLockTimer -= dt;
         if (u.chargeCooldown > 0) u.chargeCooldown -= dt;
         if (u.transformCooldown > 0) u.transformCooldown -= dt;
@@ -584,7 +600,9 @@
         }
 
         // Routing check
-        if (!u.fearless && u.morale <= 0 && !u.routing) {
+        const moraleSq = sqMap.get(u.squadUid);
+        const squadBreaking = moraleSq && moraleSq.casualtyRatio >= 0.72 && u.morale < u.maxMorale * 0.35;
+        if (!u.fearless && (u.morale <= 0 || squadBreaking) && !u.routing) {
           u.routing = true;
           this.events.push({ type: 'rout', side: u.side });
         }
@@ -607,16 +625,18 @@
 
         // Routing flee behavior
         if (u.routing) {
-          const fleeX = u.side === 0 ? -80 : C.WORLD_W + 80;
-          const dx = fleeX - u.x;
+          const exit = this._findNearestEdgeExit(u);
+          const dx = exit.x - u.x;
+          const dy = exit.y - u.y;
+          const fleeD = Math.hypot(dx, dy) || 1;
           const slowStrength = u.slowTimer > 0 ? (u.slowStrength || 0.56) : 1.0;
           const fleeSpeed = (u.spdVal || def.speed) * 1.18 * slowStrength * terrainSpeed;
-          u.vx = Math.sign(dx) * fleeSpeed;
-          u.vy = Math.sin(u.id * 1.7 + this.time) * 14;
+          u.vx = (dx / fleeD) * fleeSpeed;
+          u.vy = (dy / fleeD) * fleeSpeed;
           u.x += u.vx * dt;
-          u.y = clamp(u.y + u.vy * dt, 30, C.WORLD_H - 30);
+          u.y += u.vy * dt;
           u.facing = dx >= 0 ? 1 : -1;
-          if (u.x < 10 || u.x > C.WORLD_W - 10) {
+          if (u.x < 10 || u.x > C.WORLD_W - 10 || u.y < 10 || u.y > C.WORLD_H - 10) {
             u.alive = false;
             this.stats.sides[u.side].routed++;
           }
@@ -720,6 +740,10 @@
           const distFromSlot = Math.hypot(u.x - slotX, u.y - slotY);
           const forwardFacing = u.side === 0 ? 1 : -1;
           const holdingSteady = !!(sq && sq.order === 'hold' && !sq.holdBroken && enemyAlive > 6 && d > 220);
+          const hpRatio = u.maxHp > 0 ? u.hp / u.maxHp : 1;
+          const fragileSupport = def.role === 'ranged' || def.role === 'mage' || u.flying;
+          const survivalRetreat = fragileSupport && hpRatio < (def.role === 'mage' ? 0.38 : 0.30);
+          u.aiState = sq && sq.order === 'skirmish' ? 'skirmish' : 'advance';
 
           // Stuck detector: ONLY detour when actually blocked by TERRAIN (never dance in circles behind friends in a phalanx!)
           u.stuckCheckTimer -= dt;
@@ -746,8 +770,31 @@
             }
             u.angle = Math.atan2(dy, dx);
             hotX += u.x; hotY += u.y; hotWeight += ((def.role === 'legendary' || this._isLarge(u)) ? 6 : 1);
+            u.aiState = sq && sq.order === 'hold' ? 'hold' : 'engage';
 
-            if (isRanged && d < 115 && def.role === 'ranged' && sq && sq.order === 'skirmish') {
+            const hpRatio = u.maxHp > 0 ? u.hp / u.maxHp : 1;
+            const fragileSupport = isRanged && (def.role === 'ranged' || def.role === 'mage' || u.flying);
+            const survivalRetreat = fragileSupport && hpRatio < (def.role === 'mage' ? 0.38 : 0.30);
+            if (survivalRetreat) {
+              u.retreatTimer = 1.2;
+              u.aiState = 'retreat';
+              const bx = -dx / d;
+              const by = -dy / d;
+              const testX = u.x + bx * 36;
+              const testY = u.y + by * 36;
+              const backBlocked = testX < 46 || testX > C.WORLD_W - 46 || testY < 46 || testY > C.WORLD_H - 46 ||
+                (!u.flying && terrain && terrain.isBlocked(testX, testY));
+              if (!backBlocked) {
+                desiredX = bx * maxSpd * 0.82;
+                desiredY = by * maxSpd * 0.82;
+              } else {
+                const sx = -by * u.avoidDir;
+                const sy = bx * u.avoidDir;
+                desiredX = sx * maxSpd * 0.68;
+                desiredY = sy * maxSpd * 0.68;
+              }
+            } else if (isRanged && d < 115 && def.role === 'ranged' && sq && sq.order === 'skirmish') {
+              u.aiState = 'kite';
               // Wall-safe kiting: backpedal aiming at the enemy (never spin backward!)
               const bx = -dx / d;
               const by = -dy / d;
@@ -779,11 +826,23 @@
             let holdAtSlot = false;
             let returnToSlot = false;
             const hasActiveRiver = !u.flying && terrain && terrain.biome && terrain.biome.hasRiver && terrain.biome.riverType !== 'ice' && terrain.getRiverXAt && terrain.fords && terrain.fords.length > 0;
-            if (u.detourTimer > 0 && !holdingSteady) {
+            if (survivalRetreat) {
+              u.retreatTimer = 1.2;
+              u.aiState = 'retreat';
+              const exit = this._findNearestEdgeExit(u);
+              goalX = exit.x;
+              goalY = exit.y;
+            } else if (sq && sq.tactic === 'retreat' && !u.fearless) {
+              u.aiState = 'retreat';
+              const exit = this._findNearestEdgeExit(u);
+              goalX = exit.x;
+              goalY = exit.y;
+            } else if (u.detourTimer > 0 && !holdingSteady) {
               // Brief committed perpendicular step to clear a real terrain obstacle corner
               goalX = clamp(u.x + Math.cos(u.detourAngle) * 140, 40, C.WORLD_W - 40);
               goalY = clamp(u.y + Math.sin(u.detourAngle) * 140, 40, C.WORLD_H - 40);
             } else if (sq && (sq.order === 'flankN' || sq.order === 'flankS') && sq.flankPhase === 0 && enemyAlive > 6) {
+              u.aiState = 'flank';
               const isNorth = sq.order === 'flankN';
               const bridge = hasActiveRiver ? (isNorth ? terrain.fords[0] : terrain.fords[terrain.fords.length - 1]) : null;
               const fx = bridge ? bridge.x : C.WORLD_W * 0.5;
@@ -795,6 +854,7 @@
                 goalY = fy;
               }
             } else if (sq && sq.order === 'hold' && !sq.holdBroken && enemyAlive > 6) {
+              u.aiState = 'hold';
               // Hold rock-solid individual formation slot! Engage threats inside 220px, leash beyond 165px from slot
               const foeInReach = d <= 220 && Math.hypot(target.x - slotX, target.y - slotY) <= 270;
               if (!foeInReach || distFromSlot > 165) {
@@ -804,6 +864,7 @@
                 if (distFromSlot <= 16) holdAtSlot = true;
               }
             } else if (sq && sq.order === 'guard' && d > 210 && enemyAlive > 6) {
+              u.aiState = 'guard';
               // Protect closest friendly mage or ranged unit in a neat spread formation (never stack on 1 dot!)
               let vip = null, bestVipD = Infinity;
               const vStep = Math.max(1, (n / 120) | 0);
@@ -826,8 +887,14 @@
                 holdAtSlot = true;
               }
             } else if (sq && sq.order === 'cast' && d > 370) {
+              u.aiState = 'cast';
               goalX = u.x + (target.x - u.x) * 0.45;
               goalY = u.y + (target.y - u.y) * 0.25;
+            }
+
+            if (sq && d > 260 && (sq.tactic === 'engage' || sq.tactic === 'flank')) {
+              goalX += (sq.tacticObjectiveX - goalX) * 0.18;
+              goalY += (sq.tacticObjectiveY - goalY) * 0.18;
             }
 
             if (holdAtSlot) {
@@ -1065,6 +1132,71 @@
       return baseAngle + 1.57 * s;
     }
 
+    _refreshSquadTactics(sq, units, dt) {
+      if (!sq) return;
+      sq.tacticTimer = (sq.tacticTimer || 0) - dt;
+      if (sq.tacticTimer > 0) return;
+      sq.tacticTimer = 0.45;
+
+      const targetCount = Math.max(1, sq.targetCount || sq.aliveCount || 1);
+      sq.casualtyRatio = clamp(1 - (sq.aliveCount || 0) / targetCount, 0, 1);
+
+      let sumDist = 0, cohesionCount = 0;
+      for (let i = 0; i < units.length; i++) {
+        const u = units[i];
+        if (!u.alive || u.routing || u.squadUid !== sq.uid) continue;
+        sumDist += Math.hypot(u.x - sq.centerX, u.y - sq.centerY);
+        cohesionCount++;
+      }
+      const avgDist = cohesionCount > 0 ? sumDist / cohesionCount : 0;
+      sq.cohesion = clamp(1 - avgDist / 180, 0.15, 1);
+
+      let enemyCount = 0, enemyHp = 0, enemyMaxHp = 0, enemyX = 0, enemyY = 0;
+      this.grid.queryRadius(sq.centerX, sq.centerY, 340, (idx) => {
+        const foe = units[idx];
+        if (!foe.alive || foe.routing || foe.side === sq.side) return;
+        enemyCount++;
+        enemyHp += foe.hp;
+        enemyMaxHp += foe.maxHp;
+        enemyX += foe.x;
+        enemyY += foe.y;
+      });
+      sq.threatLevel = enemyCount > 0
+        ? clamp((enemyCount / Math.max(4, (sq.aliveCount || 1))) * (0.55 + (enemyMaxHp > 0 ? enemyHp / enemyMaxHp : 0.5) * 0.45), 0, 2)
+        : 0;
+      sq.tacticObjectiveX = enemyCount > 0 ? enemyX / enemyCount : sq.anchorX;
+      sq.tacticObjectiveY = enemyCount > 0 ? enemyY / enemyCount : sq.anchorY;
+
+      if (sq.casualtyRatio >= 0.62 && sq.threatLevel > 0.55) {
+        sq.tactic = 'retreat';
+      } else if ((sq.order === 'hold' || sq.order === 'guard') && sq.underFireTimer <= 0 && sq.casualtyRatio < 0.30) {
+        sq.tactic = 'hold';
+      } else if (sq.order === 'flankN' || sq.order === 'flankS') {
+        sq.tactic = sq.flankPhase === 0 ? 'flank' : 'engage';
+      } else if (sq.order === 'cast') {
+        sq.tactic = 'position';
+      } else if (sq.order === 'skirmish') {
+        sq.tactic = 'skirmish';
+      } else {
+        sq.tactic = 'engage';
+      }
+    }
+
+    _findNearestEdgeExit(u) {
+      const C = M.const;
+      const exits = [
+        { x: -40, y: clamp(u.y, 28, C.WORLD_H - 28), d: u.x + 40 },
+        { x: C.WORLD_W + 40, y: clamp(u.y, 28, C.WORLD_H - 28), d: C.WORLD_W - u.x + 40 },
+        { x: clamp(u.x, 24, C.WORLD_W - 24), y: -40, d: u.y + 40 },
+        { x: clamp(u.x, 24, C.WORLD_W - 24), y: C.WORLD_H + 40, d: C.WORLD_H - u.y + 40 }
+      ];
+      let best = exits[0];
+      for (let i = 1; i < exits.length; i++) {
+        if (exits[i].d < best.d) best = exits[i];
+      }
+      return best;
+    }
+
     _segmentCircleHit(ax, ay, bx, by, cx, cy, radius) {
       const abx = bx - ax;
       const aby = by - ay;
@@ -1078,11 +1210,13 @@
     }
 
     _scoreTarget(u, foe, prevTarget, isRanged, isAP, isAntiLarge, huntBackline, peelMap, forwardSign) {
+      const units = this.units;
       const dRaw = Math.hypot(u.x - foe.x, u.y - foe.y);
       let score = dRaw + 10;
       const foeTraits = foe.def.traits || [];
       const foeRole = foe.def.role;
       const foeArmor = (foe.armorVal !== undefined ? foe.armorVal : (foe.def.armor || 0)) + (foe.armorTimer > 0 ? 10 : 0);
+      const threatScore = foe.threatScore || 0;
 
       // 1. Target stickiness prevents 180° spinning between tied enemies
       if (prevTarget && foe.id === prevTarget.id) score *= 0.76;
@@ -1090,6 +1224,17 @@
       // 2. Role & Counter intelligence
       const foeIsLarge = this._isLarge(foe);
       if (isRanged) {
+        // Ranged units answer immediate attackers and avoid spending volleys on heavily focused targets.
+        if (foe.targetId === u.id) score *= 0.52;
+        if (threatScore >= 4 && (foeRole === 'mage' || foeRole === 'ranged')) score *= 0.72;
+        if (threatScore >= 5 && (foeIsLarge || foeRole === 'legendary')) score *= 0.82;
+        let nearbyEnemies = 0;
+        this.grid.queryRadius(foe.x, foe.y, 85, (idx) => {
+          if (nearbyEnemies >= 8) return;
+          const allyTarget = units[idx];
+          if (allyTarget.alive && allyTarget.side !== u.side && !allyTarget.routing) nearbyEnemies++;
+        });
+        if (nearbyEnemies >= 3) score *= 0.80;
         if (isAntiLarge && (foeIsLarge || foe.flying || foeRole === 'cavalry' || foeRole === 'chariot')) {
           score *= 0.38; // Ballistas & anti-large shooters hunt Giants, Dragons & Cavalry
         }
@@ -1118,6 +1263,7 @@
         if (foeBraced) score *= 1.95;
       } else {
         // Ground melee / infantry intelligence
+        if (foe.targetId === u.id) score *= 0.68;
         if (isAntiLarge && (foeRole === 'cavalry' || foeRole === 'chariot' || foeIsLarge || foe.flying)) {
           score *= 0.40;
         }
@@ -1487,85 +1633,159 @@
       const avail = u.def.spells.map(id => SPELLS[id]).filter(s => s && u.mana >= s.cost);
       if (avail.length === 0) return null;
 
-      // 1. Prioritize heal around the most wounded friendly cluster (even 1 critical hero/titan or 2 wounded allies!)
+      let bestHeal = null;
+      let bestHealScore = -1;
       for (const s of avail) {
-        if (s.type === 'heal') {
-          let bestWounded = 0, bestX = u.x, bestY = u.y, foundCrit = false, hSamples = 0;
-          const r = s.radius || 160;
-          this.grid.queryRadius(u.x, u.y, Math.max(360, s.range || 360), (idx) => {
-            if (hSamples >= 8 || foundCrit) return;
-            const a = this.units[idx];
-            if (!a.alive || a.side !== u.side || a.hp >= a.maxHp * 0.78) return;
-            hSamples++;
-            const isCrit = a.hp < a.maxHp * 0.45 && (a.def.role === 'legendary' || a.def.cost >= 60);
-            let cnt = 0, sx = 0, sy = 0;
-            this.grid.queryRadius(a.x, a.y, r, (jIdx) => {
-              const b = this.units[jIdx];
-              if (b.alive && b.side === u.side && b.hp < b.maxHp * 0.80) { cnt++; sx += b.x; sy += b.y; }
-            });
-            if (isCrit && !foundCrit) {
-              foundCrit = true; bestWounded = cnt; bestX = sx / Math.max(1, cnt); bestY = sy / Math.max(1, cnt);
-            } else if (!foundCrit && cnt > bestWounded) {
-              bestWounded = cnt; bestX = sx / Math.max(1, cnt); bestY = sy / Math.max(1, cnt);
+        if (s.type !== 'heal') continue;
+        if (Math.hypot(target.x - u.x, target.y - u.y) > s.range) continue;
+        const r = s.radius || 160;
+        let wounded = 0, critical = 0, sx = 0, sy = 0, clusterHp = 0;
+        this.grid.queryRadius(u.x, u.y, s.range, (idx) => {
+          const ally = this.units[idx];
+          if (!ally.alive || ally.side !== u.side || ally.hp >= ally.maxHp * 0.82) return;
+          let cnt = 0, cx = 0, cy = 0;
+          this.grid.queryRadius(ally.x, ally.y, r, (jIdx) => {
+            const b = this.units[jIdx];
+            if (b.alive && b.side === u.side && b.hp < b.maxHp * 0.82) {
+              cnt++;
+              cx += b.x;
+              cy += b.y;
+              clusterHp += b.maxHp - b.hp;
             }
           });
-          if (foundCrit || bestWounded >= 2) {
-            return { spell: s, timer: s.castTime, tx: bestX, ty: bestY };
+          if (cnt > 0) {
+            const ratio = ally.hp / ally.maxHp;
+            if (ratio < 0.45) critical++;
+            wounded += cnt;
+            sx += cx;
+            sy += cy;
           }
+        });
+        const score = clusterHp / 40 + critical * 18 + wounded * 4;
+        if (score > bestHealScore) {
+          bestHealScore = score;
+          bestHeal = { spell: s, tx: wounded > 0 ? sx / wounded : u.x, ty: wounded > 0 ? sy / wounded : u.y };
+        }
+      }
+      if (bestHeal && (bestHealScore >= 22 || (u.hp / u.maxHp < 0.45 && bestHealScore >= 12))) {
+        return { spell: bestHeal.spell, timer: bestHeal.spell.castTime, tx: bestHeal.tx, ty: bestHeal.ty, targetId: target.id };
+      }
+
+      // Defensive buffs are reserved for threatened allies and large/high-value clusters.
+      for (const s of avail) {
+        if (s.type !== 'buff') continue;
+        if (Math.hypot(target.x - u.x, target.y - u.y) > s.range) continue;
+        const r = s.radius || 125;
+        let bx = u.x, by = u.y, bestC = 0, threatened = 0;
+        this.grid.queryRadius(u.x, u.y, s.range, (idx) => {
+          const ally = this.units[idx];
+          if (!ally.alive || ally.side !== u.side) return;
+          let cnt = 0, sx = 0, sy = 0, score = 0;
+          this.grid.queryRadius(ally.x, ally.y, r, (jIdx) => {
+            const b = this.units[jIdx];
+            if (!b.alive || b.side !== u.side) return;
+            if (s.buff === 'shield' && b.shieldTimer > 0) return;
+            if (s.buff === 'armor' && b.armorTimer > 0) return;
+            cnt++;
+            sx += b.x;
+            sy += b.y;
+            if (b.threatScore >= 2 || b.hp < b.maxHp * 0.55) score++;
+          });
+          if (cnt > bestC || (cnt === bestC && score > threatened)) {
+            bestC = cnt;
+            threatened = score;
+            bx = sx / Math.max(1, cnt);
+            by = sy / Math.max(1, cnt);
+          }
+        });
+        if (bestC >= 3 || threatened >= 2 || u.hp / u.maxHp < 0.35) {
+          return { spell: s, timer: s.castTime, tx: bx, ty: by, targetId: target.id };
         }
       }
 
-      // 2. Pick offensive/utility spell within range
-      const offensive = avail.filter(s => s.type !== 'heal');
-      const pool = offensive.length > 0 ? offensive : avail;
-      const spell = pool[Math.floor(this.rng() * pool.length)];
-
-      const d = Math.hypot(target.x - u.x, target.y - u.y);
-      if (d > spell.range) return null;
-
-      let tx = target.x;
-      let ty = target.y;
-      if (spell.type === 'buff' || spell.type === 'heal') {
-        // Center buff on densest friendly frontline cluster in range
-        let bestC = 0, bx = u.x, by = u.y;
-        const br = spell.radius || 150;
+      // Summons are kept for low-ally pressure or when the caster is holding the backline.
+      for (const s of avail) {
+        if (s.type !== 'summon') continue;
+        if (this.units.length >= M.const.MAX_UNITS - 40) continue;
+        const d = Math.hypot(target.x - u.x, target.y - u.y);
+        if (d > s.range) continue;
+        let allyCount = 0;
         this.grid.queryRadius(u.x, u.y, 260, (idx) => {
-          const a = this.units[idx];
-          if (!a.alive || a.side !== u.side) return;
-          let cnt = 0, sx = 0, sy = 0;
-          this.grid.queryRadius(a.x, a.y, br, (jIdx) => {
-            const b = this.units[jIdx];
-            if (b.alive && b.side === u.side) { cnt++; sx += b.x; sy += b.y; }
-          });
-          if (cnt > bestC) { bestC = cnt; bx = sx / Math.max(1, cnt); by = sy / Math.max(1, cnt); }
+          const ally = this.units[idx];
+          if (ally.alive && ally.side === u.side) allyCount++;
         });
-        tx = clamp(bx, 60, M.const.WORLD_W - 60);
-        ty = clamp(by, 60, M.const.WORLD_H - 60);
-      } else if (spell.type === 'summon') {
-        tx = u.x + (target.x - u.x) * 0.45;
-        ty = u.y + (target.y - u.y) * 0.45;
-      } else if (spell.type === 'aoe' || spell.type === 'meteor' || spell.type === 'storm' || spell.type === 'gravity') {
-        // Aim AoE spells at the densest enemy cluster within range!
-        let bestC = 0, bx = target.x, by = target.y;
-        const ar = Math.max(70, spell.radius || 100);
-        let samples = 0;
-        this.grid.queryRadius(target.x, target.y, 190, (idx) => {
-          if (samples++ > 6) return;
-          const e = this.units[idx];
-          if (!e.alive || e.side === u.side || e.routing) return;
-          if (Math.hypot(e.x - u.x, e.y - u.y) > spell.range) return;
-          let cnt = 0, sx = 0, sy = 0;
-          this.grid.queryRadius(e.x, e.y, ar, (jIdx) => {
-            const f = this.units[jIdx];
-            if (f.alive && f.side !== u.side && !f.routing) { cnt++; sx += f.x; sy += f.y; }
-          });
-          if (cnt > bestC) { bestC = cnt; bx = sx / Math.max(1, cnt); by = sy / Math.max(1, cnt); }
-        });
-        tx = bx;
-        ty = by;
+        if (allyCount <= 8 || d < s.range * 0.75) {
+          const tx = clamp(u.x + (target.x - u.x) * 0.45, 50, M.const.WORLD_W - 50);
+          const ty = clamp(u.y + (target.y - u.y) * 0.45, 50, M.const.WORLD_H - 50);
+          return { spell: s, timer: s.castTime, tx, ty, targetId: target.id };
+        }
       }
 
-      return { spell, timer: spell.castTime, tx, ty, targetId: target.id };
+      // Score offensive spells by cluster size, damage, and utility instead of random selection.
+      const offensive = avail.filter(s => s.type !== 'heal' && s.type !== 'buff' && s.type !== 'summon');
+      let bestSpell = null;
+      let bestScore = -Infinity;
+      let bestTx = target.x;
+      let bestTy = target.y;
+      for (const s of offensive) {
+        const d = Math.hypot(target.x - u.x, target.y - u.y);
+        if (d > s.range) continue;
+        let tx = target.x, ty = target.y, cluster = 0, weighted = 0;
+        if (s.type === 'beam' || s.type === 'chain') {
+          let nearest = null, nearestD = Infinity;
+          this.grid.queryRadius(target.x, target.y, s.range, (idx) => {
+            const foe = this.units[idx];
+            if (!foe.alive || foe.side === u.side || foe.routing) return;
+            const fd = distSq(u.x, u.y, foe.x, foe.y);
+            if (fd < nearestD) { nearestD = fd; nearest = foe; }
+          });
+          if (nearest) { tx = nearest.x; ty = nearest.y; }
+          cluster = 1;
+        } else {
+          const ar = Math.max(70, s.radius || s.length || 100);
+          let samples = 0;
+          this.grid.queryRadius(target.x, target.y, 190, (idx) => {
+            if (samples++ > 10) return;
+            const foe = this.units[idx];
+            if (!foe.alive || foe.side === u.side || foe.routing) return;
+            if (Math.hypot(foe.x - u.x, foe.y - u.y) > s.range) return;
+            let cnt = 0, sx = 0, sy = 0;
+            this.grid.queryRadius(foe.x, foe.y, ar, (jIdx) => {
+              const f = this.units[jIdx];
+              if (f.alive && f.side !== u.side && !f.routing) {
+                cnt++;
+                sx += f.x;
+                sy += f.y;
+              }
+            });
+            if (cnt > cluster) {
+              cluster = cnt;
+              weighted = cnt * (s.damage || 20);
+              tx = sx / Math.max(1, cnt);
+              ty = sy / Math.max(1, cnt);
+            }
+          });
+          if (cluster === 0) { tx = target.x; ty = target.y; }
+        }
+
+        const utility =
+          (s.slowDuration ? 10 : 0) +
+          (s.rootDuration ? 16 : 0) +
+          (s.blindDuration ? 12 : 0) +
+          (s.burnDuration ? 8 : 0);
+        const score = (s.damage || 20) + weighted * 0.34 + cluster * 18 + utility - s.cost * 0.06;
+        if (score > bestScore) {
+          bestScore = score;
+          bestSpell = s;
+          bestTx = tx;
+          bestTy = ty;
+        }
+      }
+      if (!bestSpell) return null;
+
+      bestTx = clamp(bestTx, 40, M.const.WORLD_W - 40);
+      bestTy = clamp(bestTy, 40, M.const.WORLD_H - 40);
+      return { spell: bestSpell, timer: bestSpell.castTime, tx: bestTx, ty: bestTy, targetId: target.id };
     }
 
     _executeSpell(caster, spell, tx, ty, idMap) {
@@ -2044,6 +2264,19 @@
       this.stats.totalKills++;
       this.stats.sides[foe.side].lost++;
       this.stats.sides[1 - foe.side].killed++;
+
+      // Nearby allies feel concentrated losses; disciplined troops and Legendaries resist the shock.
+      const shockRadius = this._isLarge(foe) || foe.def.role === 'legendary' ? 210 : 150;
+      let shockCount = 0;
+      this.grid.queryRadius(foe.x, foe.y, shockRadius, (idx) => {
+        if (shockCount >= 10) return;
+        const ally = this.units[idx];
+        if (!ally || !ally.alive || ally.side !== foe.side || ally.fearless || ally.routing) return;
+        const shock = this._isLarge(foe) || foe.def.role === 'legendary' ? 7.5 : 3.2;
+        const disc = ally.def.traits && ally.def.traits.indexOf('disciplined') !== -1 ? 0.55 : 1.0;
+        ally.morale = Math.max(0, ally.morale - shock * disc);
+        shockCount++;
+      });
 
       if (killer && killer.kills !== undefined) {
         // Track kills cleanly even for ranged/projectiles via id lookup on main unit list occasionally
