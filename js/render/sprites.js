@@ -2424,22 +2424,22 @@
     const canvas = rawCanvas;
     // Realistic pixel-art world scaling (humanoids stay human-sized; Elder Dragon & Kaiju tower huge!)
     const BODY_PX_SCALE = {
-      dragon: 2.85,          // Elder Fire Dragon: ~182×148 px colossal apex wyrm!
-      dragon_wyvern: 1.96,   // Ashwing Wyvern: ~86×74 px
-      dragon_small: 1.66,    // Firebreath Drake: ~73×63 px
-      carnosaur: 2.50,       // Apex Carnosaur T-Rex: ~145×120 px
-      mech_titan: 2.48,      // Colossus Titan-X: ~134×124 px
-      eld_sleeper: 2.46,     // The Deep Sleeper: ~182×138 px cosmic godling
-      treant: 2.06,          // Ancient Treant: ~103×99 px
-      dwarf_colossus: 2.02,  // Forge Colossus: ~105×101 px
-      xeno_queen: 2.02,      // Hive Queen: ~125×109 px
-      colossus: 1.96,        // Bone Colossus: ~98×94 px
-      giant: 1.98,           // Rime Jotun Giant: ~87×87 px
-      alt_vamp_horror: 1.92, // Transformed Dread Bat-Horror: ~142×108 px
-      oni: 1.86,             // Shogun Oni Titan: ~97×93 px
-      dreadnought: 1.72,     // Iron Dreadnought walker: ~93×86 px
-      seraph: 1.38,          // Archangel Seraph: ~75×69 px tall winged angel
-      grail_lord: 1.24,      // Sun-Grail Lord (warhorse hero): ~64×60 px (vs knight 54×46)
+      dragon: 3.15,          // Elder Fire Dragon: larger, unmistakable apex wyrm
+      dragon_wyvern: 2.12,   // Ashwing Wyvern
+      dragon_small: 1.78,    // Firebreath Drake
+      carnosaur: 2.68,       // Apex Carnosaur T-Rex
+      mech_titan: 2.68,      // Colossus Titan-X
+      eld_sleeper: 2.66,     // The Deep Sleeper
+      treant: 2.22,          // Ancient Treant
+      dwarf_colossus: 2.18,  // Forge Colossus
+      xeno_queen: 2.18,      // Hive Queen
+      colossus: 2.12,        // Bone Colossus
+      giant: 2.16,           // Rime Jotun Giant
+      alt_vamp_horror: 2.08, // Transformed Dread Bat-Horror
+      oni: 2.02,             // Shogun Oni Titan
+      dreadnought: 1.86,     // Iron Dreadnought walker
+      seraph: 1.48,          // Archangel Seraph
+      grail_lord: 1.32,      // Sun-Grail Lord
       jedi_master: 1.04,     // Grandmaster Prime (humanoid Jedi): ~46×42 px (vs soldier 44×38)
       vamp_count: 0.98       // Crimson Count (humanoid vampire): ~45×45 px (grows hugely on transform!)
     };

@@ -236,8 +236,8 @@
         baseWeight: def.mass || 1.0,
         radius: def.radius,
         baseRadius: def.radius,
-        hitRadius: def.radius * (def.role === 'legendary' || def.role === 'unique' || def.role === 'chariot' ? 1.08 : 1.0),
-        baseHitRadius: def.radius * (def.role === 'legendary' || def.role === 'unique' || def.role === 'chariot' ? 1.08 : 1.0),
+        hitRadius: def.radius * (hasTrait('large') || def.role === 'legendary' ? 1.12 : def.role === 'unique' ? 1.08 : def.role === 'chariot' ? 1.08 : 1.0),
+        baseHitRadius: def.radius * (hasTrait('large') || def.role === 'legendary' ? 1.12 : def.role === 'unique' ? 1.08 : def.role === 'chariot' ? 1.08 : 1.0),
         rangeVal: def.range,
         baseRange: def.range,
         manaRegenMult: mod ? mod.manaMult : 1,
@@ -2461,7 +2461,12 @@
         u.atkVal = u.baseAtkVal * (tf.atkMult || 1.0);
         if (tf.massMult) u.weight = u.baseWeight * tf.massMult;
         if (tf.radiusAdd) u.radius = u.baseRadius + tf.radiusAdd;
-        u.hitRadius = u.radius * (u.def.role === 'legendary' || u.def.role === 'unique' || u.def.role === 'chariot' ? 1.08 : 1.0);
+        const transformedIsLarge =
+          (u.extraTraits && u.extraTraits.indexOf('large') !== -1) ||
+          (u.def.traits && u.def.traits.indexOf('large') !== -1) ||
+          u.def.role === 'legendary' ||
+          u.def.role === 'unique';
+        u.hitRadius = u.radius * (transformedIsLarge ? 1.12 : u.def.role === 'chariot' ? 1.08 : 1.0);
         if (tf.rangeAdd) u.rangeVal = u.baseRange + tf.rangeAdd;
         if (tf.armorAdd) u.armorVal = (u.def.armor || 0) + tf.armorAdd;
         if (tf.addTraits) u.extraTraits = tf.addTraits.slice();

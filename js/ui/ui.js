@@ -1480,7 +1480,7 @@
             '</div></div>' +
             '<button type="button" class="btn-pixel-close" id="btn-gr-menu">⌂ EXIT</button>' +
           '</div>' +
-          '<div class="tcg-grid">' + cardsHtml + '</div>' +
+          '<div class="tcg-grid reward-grid">' + cardsHtml + '</div>' +
         '</div>';
 
       ov.querySelectorAll('canvas[data-rew-art]').forEach(cv => {

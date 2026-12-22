@@ -93,8 +93,10 @@
       const unit = D.UNITS[s.unitId];
       const formation = C.FORMATIONS[s.formation] ? s.formation : 'line';
       const order = C.ORDERS[s.order] ? s.order : (unit.role === 'mage' ? 'cast' : unit.role === 'ranged' ? 'skirmish' : 'advance');
-      const rx = Math.max(0.05, Math.min(0.95, s.relX !== undefined ? s.relX : 0.55));
-      const ry = Math.max(0.05, Math.min(0.95, s.relY !== undefined ? s.relY : 0.5));
+      const rawRx = Number(s.relX);
+      const rawRy = Number(s.relY);
+      const rx = Number.isFinite(rawRx) ? Math.max(0.05, Math.min(0.95, rawRx)) : 0.55;
+      const ry = Number.isFinite(rawRy) ? Math.max(0.05, Math.min(0.95, rawRy)) : 0.5;
       const xLeft = C.DEPLOY_MARGIN_X + rx * C.DEPLOY_ZONE_W;
       return {
         uid: side + '_sv_' + Date.now() + '_' + idx + '_' + Math.floor(Math.random() * 999),

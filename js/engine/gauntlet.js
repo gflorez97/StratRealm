@@ -1,7 +1,7 @@
 /* ============================================================
    StratRealm — Roguelike Gauntlet Engine
    Escalating wave progression, persistent army carryover,
-   veteran ranks, relics/boons, and 1-of-3 card rewards.
+   veteran ranks, relics/boons, and 1-of-4 card rewards.
    ============================================================ */
 (function (M) {
   'use strict';
@@ -56,6 +56,24 @@
       desc: 'Legendary heirloom: +12% HP, +12% ATK, and unbreakable morale.',
       stat: 'ALL +12%',
       apply(stats) { stats.hpMult *= 1.12; stats.atkMult *= 1.12; stats.fearless = true; }
+    },
+    {
+      id: 'rel_mercy', name: 'Phoenix Token', tier: 'rare', icon: '❖',
+      desc: 'Raises every unit recovery floor with +10% Max Health and +8% Attack.',
+      stat: '+10% HP · +8% ATK',
+      apply(stats) { stats.hpMult *= 1.10; stats.atkMult *= 1.08; }
+    },
+    {
+      id: 'rel_quickmarch', name: 'Mercury Sigil', tier: 'rare', icon: '»',
+      desc: 'Accelerates the whole army with +12% movement and +8% attack speed.',
+      stat: '+12% MOVE · +8% SPD',
+      apply(stats) { stats.speedMult *= 1.12; stats.cdMult *= 0.92; }
+    },
+    {
+      id: 'rel_resolve', name: 'Crimson Standard', tier: 'legendary', icon: '⚑',
+      desc: 'A war banner that grants +30 Energy Shield and makes every unit fearless.',
+      stat: '+30 E-SHD · FEARLESS',
+      apply(stats) { stats.shieldAdd += 30; stats.fearless = true; }
     }
   ];
 
@@ -374,7 +392,7 @@
       };
     }
 
-    /** Reestablish EVERY unit at 100% strength & max HP, preserve veteran ranks, and roll 3 reward cards! */
+    /** Reestablish EVERY unit at 100% strength & max HP, preserve veteran ranks, and roll 4 reward cards! */
     processVictory(sim) {
       this.totalSlain += sim.stats.sides[0].killed || 0;
       if (this.wave > this.bestWave) {
@@ -458,15 +476,20 @@
         desc: rel.desc
       });
 
-      // Card 3: Drill & Expand (grow existing squads + veteran rank!) OR Boss Bounty Champion on Wave 3/6/9+
+      // Card 3: randomized army doctrine OR Boss Bounty Champion on Wave 3/6/9+
       if (this.wave % 3 === 0) {
         const otherF = D.FACTION_ORDER.filter(f => f !== this.factionId);
         const fId = otherF[Math.floor(Math.random() * otherF.length)];
         const poolU = D.FACTIONS[fId].unitIds.map(id => D.UNITS[id]).filter(Boolean);
-        const champ = this.wave >= 6
-          ? (poolU.find(u => u.role === 'legendary') || poolU[poolU.length - 1])
-          : (poolU.filter(u => u.role !== 'legendary' && u.role !== 'mage').sort((a, b) => b.cost - a.cost)[0] || poolU[0]);
-        const cQty = champ.role === 'legendary' ? 1 : (champ.cost >= 80 ? 1 : 2);
+        const available = poolU.filter(u =>
+          u.role !== 'mage' &&
+          (u.role !== 'unique' || !this.squads.some(sq => sq.unitId === u.id))
+        );
+        const champPool = this.wave >= 6
+          ? available.filter(u => u.role === 'legendary' || u.role === 'unique')
+          : available.filter(u => u.role !== 'legendary');
+        const champ = champPool.sort((a, b) => b.cost - a.cost)[0] || available[0] || poolU[0];
+        const cQty = (champ.role === 'legendary' || champ.role === 'unique' || champ.unique) ? 1 : (champ.cost >= 80 ? 1 : 2);
         cards.push({
           id: 'rew_boss_' + champ.id,
           kind: 'unit',
@@ -479,13 +502,61 @@
           desc: champ.desc
         });
       } else {
+        const rallyVariant = Math.floor(Math.random() * 3);
+        if (rallyVariant === 0) {
+          cards.push({
+            id: 'rew_rally_expand_' + this.wave,
+            kind: 'rally',
+            rallyType: 'expand',
+            tier: 'uncommon',
+            title: 'Drill & Expand Ranks',
+            sub: 'ARMY UPGRADE',
+            desc: 'Expand every non-Legendary and non-Unique squad by +35% (+2 min).'
+          });
+        } else if (rallyVariant === 1) {
+          cards.push({
+            id: 'rew_rally_veterans_' + this.wave,
+            kind: 'rally',
+            rallyType: 'veterans',
+            tier: 'rare',
+            title: 'Veteran Council',
+            sub: 'ELITE TRAINING',
+            desc: 'Promote up to three squads by +1 Veteran Rank (★★ max).'
+          });
+        } else {
+          cards.push({
+            id: 'rew_rally_legendary_' + this.wave,
+            kind: 'rally',
+            rallyType: 'legion',
+            tier: 'rare',
+            title: 'Battlefield Legion',
+            sub: 'MASS REINFORCEMENT',
+            desc: 'Expand every infantry, pike and ranged squad by +18%, without exceeding 240 units.'
+          });
+        }
+      }
+
+      // Card 4: cross-realm bounty reinforcement or a second tactical army option.
+      const bountyFactions = D.FACTION_ORDER.filter(f => f !== this.factionId);
+      const bountyFactionId = bountyFactions[Math.floor(Math.random() * bountyFactions.length)];
+      const bountyPool = D.FACTIONS[bountyFactionId].unitIds
+        .map(id => D.UNITS[id])
+        .filter(u => u && u.role !== 'mage' && (u.role !== 'unique' || !this.squads.some(sq => sq.unitId === u.id)));
+      const bountyUnit = bountyPool.sort((a, b) => b.cost - a.cost)[Math.floor(Math.random() * Math.min(3, bountyPool.length))] || bountyPool[0];
+      if (bountyUnit) {
+        const bountyQty = bountyUnit.role === 'legendary' || bountyUnit.role === 'unique' || bountyUnit.unique
+          ? 1
+          : Math.max(1, Math.min(12, Math.round((nextBudget * 0.18) / bountyUnit.cost)));
         cards.push({
-          id: 'rew_rally_' + this.wave,
-          kind: 'rally',
-          tier: 'uncommon',
-          title: 'Drill & Expand Ranks',
-          sub: 'ARMY UPGRADE',
-          desc: 'Expand every non-Legendary squad by +35% (+2 min) and promote one squad by +1 Veteran Rank (★).'
+          id: 'rew_bounty_' + bountyUnit.id + '_' + Math.floor(Math.random() * 9999),
+          kind: 'unit',
+          unitId: bountyUnit.id,
+          factionId: bountyFactionId,
+          count: bountyQty,
+          isMerc: true,
+          title: 'Bounty: ' + bountyUnit.name,
+          sub: '×' + bountyQty + ' ' + D.FACTIONS[bountyFactionId].shortName + ' · BATTLEFORGED',
+          desc: bountyUnit.desc
         });
       }
 
@@ -516,16 +587,29 @@
       } else if (reward.kind === 'relic' && reward.relic) {
         this.relics.push(reward.relic.id);
       } else if (reward.kind === 'rally') {
-        let promoted = false;
-        for (const sq of this.squads) {
-          const def = M.data.UNITS[sq.unitId];
-          const baseMax = sq.maxCount || sq.count;
-          const nextMax = (def.role === 'legendary' || def.role === 'unique' || def.unique) ? baseMax : Math.max(baseMax + 2, Math.ceil(baseMax * 1.35));
-          sq.maxCount = Math.min(180, nextMax);
-          sq.count = sq.maxCount;
-          if (!promoted && (sq.vetRank || 0) < 2) {
-            sq.vetRank = (sq.vetRank || 0) + 1;
-            promoted = true;
+        if (reward.rallyType === 'veterans') {
+          const eligible = this.squads
+            .filter(sq => (sq.vetRank || 0) < 2)
+            .sort((a, b) => ((b.maxCount || b.count) * M.data.UNITS[b.unitId].cost) - ((a.maxCount || a.count) * M.data.UNITS[a.unitId].cost));
+          for (let i = 0; i < Math.min(3, eligible.length); i++) {
+            eligible[i].vetRank = (eligible[i].vetRank || 0) + 1;
+            eligible[i].count = eligible[i].maxCount || eligible[i].count;
+          }
+        } else if (reward.rallyType === 'legion') {
+          for (const sq of this.squads) {
+            const def = M.data.UNITS[sq.unitId];
+            if (!def || (def.role !== 'infantry' && def.role !== 'pike' && def.role !== 'ranged')) continue;
+            const baseMax = sq.maxCount || sq.count;
+            sq.maxCount = Math.min(240, Math.max(baseMax + 2, Math.ceil(baseMax * 1.18)));
+            sq.count = sq.maxCount;
+          }
+        } else {
+          for (const sq of this.squads) {
+            const def = M.data.UNITS[sq.unitId];
+            if (!def || def.role === 'legendary' || def.role === 'unique' || def.unique) continue;
+            const baseMax = sq.maxCount || sq.count;
+            sq.maxCount = Math.min(240, Math.max(baseMax + 2, Math.ceil(baseMax * 1.35)));
+            sq.count = sq.maxCount;
           }
         }
       }
