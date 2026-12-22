@@ -448,7 +448,7 @@
           const simSq = this.sim.squads.find(s => s.uid === this.draggingSquadUid);
           if (cfgSq && simSq) { cfgSq.x = simSq.anchorX; cfgSq.y = simSq.anchorY; }
         } else if (this.panning) {
-          this.cam.panBy(dx, dy);
+          this.cam.panBy(dx, dy, this.renderer.viewW, this.renderer.viewH);
           this.ui.syncControls();
         }
       });
@@ -530,7 +530,7 @@
           const mid = { x: (ax + bx) * 0.5, y: (ay + by) * 0.5 };
           if (this._pinchDist > 0 && this._pinchMid) {
             const ratio = dist / this._pinchDist;
-            this.cam.panBy(mid.x - this._pinchMid.x, mid.y - this._pinchMid.y);
+            this.cam.panBy(mid.x - this._pinchMid.x, mid.y - this._pinchMid.y, this.renderer.viewW, this.renderer.viewH);
             this.cam.zoomAt(ratio, mid.x, mid.y, this.renderer.viewW, this.renderer.viewH);
             this.ui.syncControls();
           }
@@ -555,7 +555,7 @@
             const simSq = this.sim.squads.find(s => s.uid === this.draggingSquadUid);
             if (cfgSq && simSq) { cfgSq.x = simSq.anchorX; cfgSq.y = simSq.anchorY; }
           } else if (this.panning) {
-            this.cam.panBy(dx, dy);
+            this.cam.panBy(dx, dy, this.renderer.viewW, this.renderer.viewH);
             this.ui.syncControls();
           }
         }
@@ -590,8 +590,7 @@
           e.preventDefault();
           this.togglePause();
         } else if (e.code === 'KeyC' && this.mode === 'battle') {
-          this.cam.cinematic = !this.cam.cinematic;
-          this.cam.followUnitId = -1;
+          this.cam.setCinematic(!this.cam.cinematic);
           this.ui.syncControls();
         } else if (e.code === 'KeyF') {
           this.cam.cinematic = false;
@@ -617,12 +616,13 @@
     }
 
     _jumpCameraMinimap(sx, sy, mr) {
-      this.cam.cinematic = false;
+      this.cam.setCinematic(false);
       this.cam.followUnitId = -1;
       const fx = M.utils.clamp((sx - mr.x) / mr.w, 0, 1);
       const fy = M.utils.clamp((sy - mr.y) / mr.h, 0, 1);
       this.cam.targetX = fx * M.const.WORLD_W;
       this.cam.targetY = fy * M.const.WORLD_H;
+      this.cam._clampTargets(this.renderer.viewW, this.renderer.viewH);
       this.ui.syncControls();
     }
 
@@ -635,7 +635,7 @@
       if (this.keys.KeyA || this.keys.ArrowLeft) dx += panSpeed;
       if (this.keys.KeyD || this.keys.ArrowRight) dx -= panSpeed;
       if (dx !== 0 || dy !== 0) {
-        this.cam.panBy(dx, dy);
+        this.cam.panBy(dx, dy, this.renderer.viewW, this.renderer.viewH);
       }
     }
 

@@ -12,7 +12,15 @@
       const raw = localStorage.getItem(KEY);
       if (!raw) return [];
       const arr = JSON.parse(raw);
-      return Array.isArray(arr) ? arr.filter(x => x && x.id && x.name && Array.isArray(x.squads)) : [];
+      return Array.isArray(arr) ? arr.filter(x => {
+        if (!x || typeof x.id !== 'string' || typeof x.name !== 'string' || !Array.isArray(x.squads)) return false;
+        return x.squads.every(s =>
+          s && typeof s.unitId === 'string' &&
+          M.data.UNITS[s.unitId] &&
+          Number.isFinite(Number(s.count)) &&
+          Number(s.count) > 0
+        );
+      }).slice(0, 24) : [];
     } catch (_) {
       return [];
     }
@@ -65,6 +73,9 @@
     const C = M.const;
     const D = M.data;
     return (entry.squads || []).filter(s => D.UNITS[s.unitId]).map((s, idx) => {
+      const unit = D.UNITS[s.unitId];
+      const formation = C.FORMATIONS[s.formation] ? s.formation : 'line';
+      const order = C.ORDERS[s.order] ? s.order : (unit.role === 'mage' ? 'cast' : unit.role === 'ranged' ? 'skirmish' : 'advance');
       const rx = Math.max(0.05, Math.min(0.95, s.relX !== undefined ? s.relX : 0.55));
       const ry = Math.max(0.05, Math.min(0.95, s.relY !== undefined ? s.relY : 0.5));
       const xLeft = C.DEPLOY_MARGIN_X + rx * C.DEPLOY_ZONE_W;
@@ -76,8 +87,8 @@
         count: Math.max(1, Math.min(240, s.count | 0)),
         x: side === 0 ? xLeft : C.WORLD_W - xLeft,
         y: C.DEPLOY_MARGIN_Y + ry * (C.WORLD_H - C.DEPLOY_MARGIN_Y * 2),
-        formation: s.formation || 'line',
-        order: s.order || 'advance'
+        formation,
+        order
       };
     });
   }

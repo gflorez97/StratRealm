@@ -48,12 +48,19 @@
       this.shakeMag = Math.min(20, Math.max(this.shakeMag, mag));
     }
 
-    panBy(dxScreen, dyScreen) {
+    setCinematic(enabled) {
+      this.cinematic = !!enabled;
+      this.followUnitId = -1;
+      if (enabled) this.cinematicTimer = 0;
+    }
+
+    panBy(dxScreen, dyScreen, viewW, viewH) {
       this.cinematic = false;
       this.followUnitId = -1;
       this.targetX -= dxScreen / this.zoom;
       this.targetY -= dyScreen / this.zoom;
-      this._clampTargets();
+      if (viewW && viewH) this._clampTargets(viewW, viewH);
+      else this._clampTargets();
     }
 
     zoomAt(factor, screenX, screenY, viewW, viewH) {
@@ -66,13 +73,24 @@
       this.targetZoom = nextZoom;
       this.targetX = wx - (screenX - viewW * 0.5) / nextZoom;
       this.targetY = wy - (screenY - viewH * 0.5) / nextZoom;
-      this._clampTargets();
+      this._clampTargets(viewW, viewH);
     }
 
-    _clampTargets() {
+    _clampTargets(viewW, viewH) {
       const C = M.const;
-      this.targetX = clamp(this.targetX, 120, C.WORLD_W - 120);
-      this.targetY = clamp(this.targetY, 100, C.WORLD_H - 100);
+      if (viewW && viewH) {
+        const halfViewW = (viewW * 0.5) / this.targetZoom;
+        const halfViewH = (viewH * 0.5) / this.targetZoom;
+        const minX = Math.min(C.WORLD_W * 0.5, halfViewW);
+        const maxX = Math.max(C.WORLD_W * 0.5, C.WORLD_W - halfViewW);
+        const minY = Math.min(C.WORLD_H * 0.5, halfViewH);
+        const maxY = Math.max(C.WORLD_H * 0.5, C.WORLD_H - halfViewH);
+        this.targetX = clamp(this.targetX, minX, maxX);
+        this.targetY = clamp(this.targetY, minY, maxY);
+      } else {
+        this.targetX = clamp(this.targetX, 120, C.WORLD_W - 120);
+        this.targetY = clamp(this.targetY, 100, C.WORLD_H - 100);
+      }
     }
 
     screenToWorld(sx, sy, viewW, viewH) {
@@ -89,19 +107,22 @@
         if (u) {
           this.targetX = u.x;
           this.targetY = u.y;
-          this.targetZoom = Math.max(this.targetZoom, 1.05);
+          this.targetZoom = clamp(Math.max(this.targetZoom, 0.82), Math.max(0.18, this._computeMinZoom(viewW, viewH)), 1.35);
+          this._clampTargets(viewW, viewH);
         } else {
           this.followUnitId = -1;
         }
       } else if (this.cinematic && sim.phase === 'running') {
         this.cinematicTimer += dt;
-        // Gently orbit/zoom between battle hotspot and sweeping mid-shot
-        const wave = Math.sin(this.cinematicTimer * 0.22);
-        this.targetX = sim.hotspot.x + Math.sin(this.cinematicTimer * 0.31) * 140;
-        this.targetY = sim.hotspot.y + Math.cos(this.cinematicTimer * 0.27) * 70;
+        // Track the hottest clash, with a slow restrained drift instead of
+        // orbiting a stale or empty battlefield point.
+        const driftX = Math.sin(this.cinematicTimer * 0.22) * 38;
+        const driftY = Math.cos(this.cinematicTimer * 0.18) * 24;
+        this.targetX = sim.hotspot.x + driftX;
+        this.targetY = sim.hotspot.y + driftY;
         const baseZ = this._computeMinZoom(viewW, viewH);
-        this.targetZoom = clamp(baseZ * (1.28 + wave * 0.36 + sim.hotspot.intensity * 0.22), Math.max(0.18, baseZ * 1.1), 1.25);
-        this._clampTargets();
+        this.targetZoom = clamp(baseZ * (1.55 + sim.hotspot.intensity * 0.34), Math.max(0.18, baseZ * 1.15), 1.18);
+        this._clampTargets(viewW, viewH);
       }
 
       const smooth = 1 - Math.exp(-8.5 * dt);

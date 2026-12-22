@@ -89,11 +89,11 @@
   }
 
   // Compact roguelike wave ramp: starts as a tiny skirmish warband (~6-16 units) and builds into a grand host!
-  const WAVE_BUDGETS = [0, 155, 265, 440, 700, 1020, 1450, 2000, 2700];
+  const WAVE_BUDGETS = [0, 120, 210, 330, 500, 720, 980, 1280, 1650];
 
   function getWaveBudget(wave) {
     if (wave < WAVE_BUDGETS.length) return WAVE_BUDGETS[wave];
-    return Math.round(WAVE_BUDGETS[WAVE_BUDGETS.length - 1] * Math.pow(1.24, wave - (WAVE_BUDGETS.length - 1)));
+    return Math.round(WAVE_BUDGETS[WAVE_BUDGETS.length - 1] * Math.pow(1.16, wave - (WAVE_BUDGETS.length - 1)));
   }
 
   /** Build a tight 3-squad starter warband (~210-260 pts, ~7-16 units) for any of the 15 realms! */
@@ -194,13 +194,52 @@
     }
 
     getEnemyMods() {
-      // Gentle boss scaling past Wave 8
-      if (this.wave <= 8) return emptyMods();
+      // Early and mid-run encounters are intentionally forgiving. Bosses remain
+      // dangerous, but the run now scales in small increments instead of a spike.
+      if (this.wave <= 2) {
+        return {
+          hpMult: 0.82,
+          atkMult: 0.84,
+          armorAdd: 0,
+          cdMult: 1.05,
+          speedMult: 0.96,
+          shieldAdd: 0,
+          manaMult: 1,
+          fearless: false
+        };
+      }
+      if (this.wave <= 5) {
+        const growth = this.wave - 2;
+        return {
+          hpMult: 0.88 + growth * 0.015,
+          atkMult: 0.90 + growth * 0.015,
+          armorAdd: 0,
+          cdMult: 1.03,
+          speedMult: 0.98,
+          shieldAdd: 0,
+          manaMult: 1,
+          fearless: false
+        };
+      }
+      if (this.wave <= 8) {
+        const growth = this.wave - 5;
+        return {
+          hpMult: 0.96 + growth * 0.035,
+          atkMult: 0.95 + growth * 0.025,
+          armorAdd: growth,
+          cdMult: 1,
+          speedMult: 1,
+          shieldAdd: 0,
+          manaMult: 1,
+          fearless: false
+        };
+      }
+
       const extra = this.wave - 8;
       return {
-        hpMult: 1 + extra * 0.08,
-        atkMult: 1 + extra * 0.06,
-        armorAdd: Math.min(8, extra),
+        hpMult: 1.07 + extra * 0.055,
+        atkMult: 1.025 + extra * 0.04,
+        armorAdd: Math.min(6, 2 + extra),
         cdMult: 1,
         speedMult: 1,
         shieldAdd: 0,
@@ -298,24 +337,8 @@
         });
 
         // Milestone / Boss waves!
-        // Wave 3: bonus Elite Champion squad; Wave 6, 9, ... & Wave 8 finale: Boss Titan!
-        if (this.wave === 3) {
-          const fac = D.FACTIONS[this.enemyFaction];
-          const champId = fac.unitIds.map(id => D.UNITS[id]).filter(u => u && u.role !== 'legendary' && u.role !== 'mage').sort((a, b) => b.cost - a.cost)[0];
-          if (champId) {
-            enemySquads.push({
-              uid: '1_gboss_' + this.wave,
-              side: 1,
-              factionId: this.enemyFaction,
-              unitId: champId.id,
-              count: champId.cost >= 80 ? 1 : 2,
-              x: C.WORLD_W - C.DEPLOY_MARGIN_X - C.DEPLOY_ZONE_W * 0.68,
-              y: C.WORLD_H * 0.5,
-              formation: 'wedge',
-              order: 'charge'
-            });
-          }
-        } else if (this.wave % 3 === 0 || this.wave === this.maxMilestone) {
+        // Wave 3, 6, 9, ... and the Wave 8 finale receive a bonus Legendary or fallback boss unit.
+        if (this.wave % 3 === 0 || this.wave === this.maxMilestone) {
           const fac = D.FACTIONS[this.enemyFaction];
           const bossId = fac.unitIds.find(id => D.UNITS[id].role === 'legendary') || fac.unitIds[fac.unitIds.length - 1];
           enemySquads.push({
@@ -397,7 +420,7 @@
         return true;
       });
       const pickU = candidates[Math.floor(Math.random() * candidates.length)] || D.UNITS[myFac.unitIds[0]];
-      const targetSpend = nextBudget * (pickU.role === 'legendary' ? 0.24 : 0.36);
+      const targetSpend = nextBudget * (pickU.role === 'legendary' ? 0.28 : 0.44);
       const addCount = Math.max(1, Math.round(targetSpend / pickU.cost));
       const qty = pickU.role === 'legendary' ? Math.max(1, Math.min(this.wave >= 7 ? 2 : 1, addCount)) : Math.max(1, Math.min(28, addCount));
       cards.push({
@@ -453,7 +476,7 @@
           tier: 'uncommon',
           title: 'Drill & Expand Ranks',
           sub: 'ARMY UPGRADE',
-          desc: 'Expand every non-Legendary squad by +25% (+1 min) and promote one squad by +1 Veteran Rank (★).'
+          desc: 'Expand every non-Legendary squad by +35% (+2 min) and promote one squad by +1 Veteran Rank (★).'
         });
       }
 
@@ -487,7 +510,7 @@
         for (const sq of this.squads) {
           const def = M.data.UNITS[sq.unitId];
           const baseMax = sq.maxCount || sq.count;
-          const nextMax = def.role === 'legendary' ? baseMax : Math.max(baseMax + 1, Math.ceil(baseMax * 1.25));
+          const nextMax = def.role === 'legendary' ? baseMax : Math.max(baseMax + 2, Math.ceil(baseMax * 1.35));
           sq.maxCount = Math.min(180, nextMax);
           sq.count = sq.maxCount;
           if (!promoted && (sq.vetRank || 0) < 2) {

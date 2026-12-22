@@ -105,12 +105,16 @@
     _spawnSquad(sqCfg) {
       const def = M.data.UNITS[sqCfg.unitId];
       if (!def) return;
+      const remaining = M.const.MAX_UNITS - this.units.length;
+      if (remaining <= 0) return;
+      const requestedCount = Math.max(1, Math.min(240, sqCfg.count | 0));
+      const count = Math.min(requestedCount, remaining);
       const sq = {
         uid: sqCfg.uid,
         side: sqCfg.side,
         factionId: sqCfg.factionId,
         unitId: sqCfg.unitId,
-        targetCount: sqCfg.count,
+        targetCount: count,
         anchorX: sqCfg.x,
         anchorY: sqCfg.y,
         formation: sqCfg.formation || 'line',
@@ -124,7 +128,7 @@
       };
       this.squads.push(sq);
 
-      const slots = this.computeFormationOffsets(def, sqCfg.count, sq.formation, sqCfg.side);
+      const slots = this.computeFormationOffsets(def, count, sq.formation, sqCfg.side);
       for (let i = 0; i < slots.length; i++) {
         const u = this._createUnit(def, sqCfg.side, sq.uid, sqCfg.x + slots[i].x, sqCfg.y + slots[i].y, i, sqCfg.vetRank || 0);
         u.slotOffX = slots[i].x;
@@ -218,6 +222,8 @@
         baseWeight: def.mass || 1.0,
         radius: def.radius,
         baseRadius: def.radius,
+        hitRadius: def.radius * (def.role === 'legendary' || def.role === 'chariot' ? 1.08 : 1.0),
+        baseHitRadius: def.radius * (def.role === 'legendary' || def.role === 'chariot' ? 1.08 : 1.0),
         rangeVal: def.range,
         baseRange: def.range,
         manaRegenMult: mod ? mod.manaMult : 1,
@@ -275,6 +281,11 @@
         slowTimer: 0,
         burnTimer: 0,
         poisonTimer: 0,
+        burnStacks: 0,
+        poisonStacks: 0,
+        burnTickTimer: 0,
+        poisonTickTimer: 0,
+        slowStrength: 1.0,
         rootTimer: 0,
         blindTimer: 0,
         shieldTimer: 0,
@@ -502,16 +513,22 @@
         // Burn & Poison DoT
         if (u.burnTimer > 0) {
           u.burnTimer -= dt;
-          if ((this.frameCounter + i) % 15 === 0) {
-            this._applyRawDamage(u, 4.5, 'fire', null);
+          u.burnTickTimer -= dt;
+          if (u.burnTickTimer <= 0) {
+            u.burnTickTimer = 0.25;
+            const burnStacks = clamp(u.burnStacks || 1, 1, 4);
+            this._applyRawDamage(u, 4.5 * burnStacks, 'fire', null);
             if (!u.alive) continue;
             this._spawnParticle(u.x + (this.rng() - 0.5) * 10, u.y - 6, (this.rng() - 0.5) * 14, -36, '#ff7722', 3.5, 0.4);
           }
         }
         if (u.poisonTimer > 0) {
           u.poisonTimer -= dt;
-          if ((this.frameCounter + i) % 18 === 0) {
-            this._applyRawDamage(u, 3.2, 'poison', null);
+          u.poisonTickTimer -= dt;
+          if (u.poisonTickTimer <= 0) {
+            u.poisonTickTimer = 0.30;
+            const poisonStacks = clamp(u.poisonStacks || 1, 1, 5);
+            this._applyRawDamage(u, 3.2 * poisonStacks, 'poison', null);
             if (!u.alive) continue;
           }
         }
@@ -592,7 +609,8 @@
         if (u.routing) {
           const fleeX = u.side === 0 ? -80 : C.WORLD_W + 80;
           const dx = fleeX - u.x;
-          const fleeSpeed = (u.spdVal || def.speed) * 1.18 * (u.slowTimer > 0 ? 0.55 : 1) * terrainSpeed;
+          const slowStrength = u.slowTimer > 0 ? (u.slowStrength || 0.56) : 1.0;
+          const fleeSpeed = (u.spdVal || def.speed) * 1.18 * slowStrength * terrainSpeed;
           u.vx = Math.sign(dx) * fleeSpeed;
           u.vy = Math.sin(u.id * 1.7 + this.time) * 14;
           u.x += u.vx * dt;
@@ -680,7 +698,8 @@
         // Steering & separation
         let desiredX = 0;
         let desiredY = 0;
-        const speedMult = (u.slowTimer > 0 ? 0.56 : 1.0) * terrainSpeed;
+        const slowStrength = u.slowTimer > 0 ? (u.slowStrength || 0.56) : 1.0;
+        const speedMult = slowStrength * terrainSpeed;
         const maxSpd = (u.spdVal || def.speed) * speedMult;
         let inRange = false;
 
@@ -689,7 +708,9 @@
           const dy = target.y - u.y;
           const d = Math.hypot(dx, dy) || 0.001;
           const myRange = u.rangeVal || def.range;
-          const baseRange = myRange + (target.radius || target.def.radius) + (myRange <= 60 ? (u.radius || def.radius) * 0.45 : 0);
+          const targetHitRadius = target.hitRadius || target.radius || target.def.radius;
+          const attackerHitRadius = u.hitRadius || u.radius || def.radius;
+          const baseRange = myRange + targetHitRadius + (myRange <= 60 ? attackerHitRadius * 0.45 : 0);
           // Range hysteresis stops units from stuttering on the edge of weapon reach
           const effectiveRange = u.inRangeLocked ? baseRange + 16 : baseRange;
           const isRanged = def.range > 80;
@@ -882,7 +903,7 @@
         // Fast local separation using spatial grid (rock-solid stillness for braced phalanxes & ranged lines!)
         let sepX = 0;
         let sepY = 0;
-        const myR = u.radius || def.radius;
+        const myR = u.hitRadius || u.radius || def.radius;
         let neighbors = 0;
         this.grid.queryRadius(u.x, u.y, myR * 2.5 + 10, (idx) => {
           if (idx === i || neighbors > 7) return;
@@ -955,6 +976,33 @@
           }
         }
 
+        // Hard, bounded collision pass: prevents units from fully stacking while
+        // keeping the work local (no O(n^2) pair scan).
+        if (!u.rootTimer) {
+          const hitR = u.hitRadius || u.radius || def.radius;
+          let collisions = 0;
+          this.grid.queryRadius(u.x, u.y, hitR * 2.2 + 8, (idx) => {
+            if (collisions >= 6 || idx === i) return;
+            const o = units[idx];
+            if (!o.alive || o.flying !== u.flying) return;
+            const ox = u.x - o.x;
+            const oy = u.y - o.y;
+            const minD = hitR + (o.hitRadius || o.radius || o.def.radius);
+            const ds = ox * ox + oy * oy;
+            if (ds > 0.001 && ds < minD * minD) {
+              const d = Math.sqrt(ds);
+              const overlap = (minD - d) * 0.38;
+              const nx = clamp(u.x + (ox / d) * overlap, 24, C.WORLD_W - 24);
+              const ny = clamp(u.y + (oy / d) * overlap, 28, C.WORLD_H - 28);
+              if (u.flying || !terrain || !terrain.isBlocked(nx, ny)) {
+                u.x = nx;
+                u.y = ny;
+              }
+              collisions++;
+            }
+          });
+        }
+
         // Perform attack when in range & cooldown ready
         if (inRange && target && u.attackTimer <= 0) {
           const frenzyMult = (def.traits && def.traits.indexOf('frenzy') !== -1 && u.hp < u.maxHp * 0.65) ? 0.78 : 1.0;
@@ -1015,6 +1063,18 @@
         }
       }
       return baseAngle + 1.57 * s;
+    }
+
+    _segmentCircleHit(ax, ay, bx, by, cx, cy, radius) {
+      const abx = bx - ax;
+      const aby = by - ay;
+      const lenSq = abx * abx + aby * aby;
+      if (lenSq <= 0.0001) return distSq(ax, ay, cx, cy) <= radius * radius;
+      let t = ((cx - ax) * abx + (cy - ay) * aby) / lenSq;
+      t = clamp(t, 0, 1);
+      const px = ax + abx * t;
+      const py = ay + aby * t;
+      return distSq(px, py, cx, cy) <= radius * radius;
     }
 
     _scoreTarget(u, foe, prevTarget, isRanged, isAP, isAntiLarge, huntBackline, peelMap, forwardSign) {
@@ -1273,8 +1333,8 @@
           }
         }
 
-        if (foe.alive && traits.indexOf('chill') !== -1) foe.slowTimer = Math.max(foe.slowTimer, 2.2);
-        if (foe.alive && traits.indexOf('poisonHit') !== -1) foe.poisonTimer = Math.max(foe.poisonTimer, 3.6);
+        if (foe.alive && traits.indexOf('chill') !== -1) this._applyStatusEffect(foe, 'slow', 2.2, 0.56);
+        if (foe.alive && traits.indexOf('poisonHit') !== -1) this._applyStatusEffect(foe, 'poison', 3.6, 1);
       };
 
       if (isCleave) {
@@ -1354,8 +1414,26 @@
         ty += (this.rng() - 0.5) * 90;
       }
 
-      const arcH = def.projType === 'arc_bolt' || def.projType === 'bolt' ? 14 :
-                   def.projType === 'firebomb' || def.projType === 'boulder_lava' ? Math.min(130, d * 0.34) :
+      const projectileType = def.projType || 'arrow_green';
+      const isStraightFire =
+        projectileType === 'bolt_round' ||
+        projectileType === 'laser_orb' ||
+        projectileType === 'plasma_bolt' ||
+        projectileType === 'arc_bolt';
+      const isBallistic =
+        projectileType === 'firebomb' ||
+        projectileType === 'boulder_lava' ||
+        projectileType.indexOf('arrow') !== -1 ||
+        projectileType === 'javelin' ||
+        projectileType === 'ballista_bolt';
+      const isMagicOrb =
+        projectileType.indexOf('orb') !== -1 ||
+        projectileType === 'bolt';
+      const arcH = isStraightFire ? 0 :
+                   projectileType === 'missile' ? Math.min(10, d * 0.012) :
+                   projectileType === 'firebomb' || projectileType === 'boulder_lava' ? Math.min(130, d * 0.34) :
+                   isBallistic ? Math.min(82, d * 0.20) :
+                   isMagicOrb ? Math.min(42, d * 0.10) :
                    Math.min(82, d * 0.20);
 
       this.projectiles.push({
@@ -1510,10 +1588,10 @@
           if (!foe.alive || foe.side === caster.side) return;
           if (Math.hypot(foe.x - tx, foe.y - ty) <= spell.radius) {
             this._applyAttackDamage(caster, foe, spell.damage, spell.damageType);
-            if (spell.slowDuration) foe.slowTimer = Math.max(foe.slowTimer, spell.slowDuration);
-            if (spell.burnDuration) foe.burnTimer = Math.max(foe.burnTimer, spell.burnDuration);
-            if (spell.rootDuration) foe.rootTimer = Math.max(foe.rootTimer, spell.rootDuration);
-            if (spell.blindDuration) foe.blindTimer = Math.max(foe.blindTimer, spell.blindDuration);
+            if (spell.slowDuration) this._applyStatusEffect(foe, 'slow', spell.slowDuration, spell.slowStrength || 0.56);
+            if (spell.burnDuration) this._applyStatusEffect(foe, 'burn', spell.burnDuration, 1);
+            if (spell.rootDuration) this._applyStatusEffect(foe, 'root', spell.rootDuration);
+            if (spell.blindDuration) this._applyStatusEffect(foe, 'blind', spell.blindDuration);
             if (spell.id === 'emp_pulse' && foe.energyShield > 0) {
               foe.energyShield *= 0.45;
               foe.shieldDelay = 5.0;
@@ -1545,7 +1623,7 @@
           const t = clamp(((foe.x - caster.x) * dx + (foe.y - caster.y) * dy) / lenSq, 0, 1);
           const px = caster.x + t * dx;
           const py = caster.y + t * dy;
-          if (Math.hypot(foe.x - px, foe.y - py) <= spell.width * 0.8 + foe.def.radius) {
+          if (Math.hypot(foe.x - px, foe.y - py) <= spell.width * 0.8 + (foe.hitRadius || foe.def.radius)) {
             this._applyAttackDamage(caster, foe, spell.damage, spell.damageType);
           }
         }
@@ -1586,8 +1664,8 @@
           const d = Math.hypot(foe.x - caster.x, foe.y - caster.y);
           if (d <= spell.length && Math.abs(angleDiff(Math.atan2(foe.y - caster.y, foe.x - caster.x), baseA)) <= spell.angle) {
             this._applyAttackDamage(caster, foe, spell.damage, spell.damageType);
-            if (spell.slowDuration) foe.slowTimer = Math.max(foe.slowTimer, spell.slowDuration);
-            if (spell.burnDuration) foe.burnTimer = Math.max(foe.burnTimer, spell.burnDuration);
+            if (spell.slowDuration) this._applyStatusEffect(foe, 'slow', spell.slowDuration, spell.slowStrength || 0.56);
+            if (spell.burnDuration) this._applyStatusEffect(foe, 'burn', spell.burnDuration, 1);
           }
         });
       } else if (spell.type === 'storm' || spell.type === 'gravity') {
@@ -1614,8 +1692,8 @@
         this.grid.queryRadius(tx, ty, spell.radius, (idx) => {
           const ally = this.units[idx];
           if (!ally.alive || ally.side !== caster.side) return;
-          if (spell.buff === 'shield') ally.shieldTimer = Math.max(ally.shieldTimer, spell.duration);
-          if (spell.buff === 'armor') ally.armorTimer = Math.max(ally.armorTimer, spell.duration);
+          if (spell.buff === 'shield') this._applyStatusEffect(ally, 'shield', spell.duration);
+          if (spell.buff === 'armor') this._applyStatusEffect(ally, 'armor', spell.duration);
           ally.morale = Math.min(ally.maxMorale, ally.morale + 10);
         });
       } else if (spell.type === 'summon') {
@@ -1640,6 +1718,8 @@
       const units = this.units;
       for (let i = this.projectiles.length - 1; i >= 0; i--) {
         const p = this.projectiles[i];
+        const previousX = p.x;
+        const previousY = p.y;
         p.t += dt / p.duration;
         if (p.t >= 1) {
           // Impact!
@@ -1656,7 +1736,7 @@
               if (!foe.alive || foe.side === p.side) return;
               if (Math.hypot(foe.x - p.tx, foe.y - p.ty) <= p.splash) {
                 this._applyAttackDamage(p.attackerRef || { id: p.attackerId, side: p.side, def: p.attackerDef, kills: 0 }, foe, p.damage, p.damageType, true);
-                if (p.damageType === 'fire') foe.burnTimer = Math.max(foe.burnTimer, 2.2);
+                if (p.damageType === 'fire') this._applyStatusEffect(foe, 'burn', 2.2, 1);
               }
             });
           } else {
@@ -1665,7 +1745,8 @@
               if (hit) return;
               const foe = units[idx];
               if (!foe.alive || foe.side === p.side) return;
-              if (Math.hypot(foe.x - p.tx, foe.y - p.ty) <= foe.def.radius + 14) {
+              const foeHitRadius = foe.hitRadius || foe.def.radius;
+              if (Math.hypot(foe.x - p.tx, foe.y - p.ty) <= foeHitRadius + 14) {
                 hit = true;
                 // Agile dodge vs non-splash projectiles
                 if (foe.def.traits && foe.def.traits.indexOf('agile') !== -1 && this.rng() < 0.10) return;
@@ -1677,8 +1758,8 @@
                 }
                 this._applyAttackDamage(p.attackerRef || { id: p.attackerId, side: p.side, def: p.attackerDef, kills: 0 }, foe, p.damage, p.damageType, true);
                 if (p.attackerDef && p.attackerDef.traits) {
-                  if (p.attackerDef.traits.indexOf('chill') !== -1) foe.slowTimer = Math.max(foe.slowTimer, 2.0);
-                  if (p.attackerDef.traits.indexOf('poisonHit') !== -1) foe.poisonTimer = Math.max(foe.poisonTimer, 3.0);
+                  if (p.attackerDef.traits.indexOf('chill') !== -1) this._applyStatusEffect(foe, 'slow', 2.0, 0.56);
+                  if (p.attackerDef.traits.indexOf('poisonHit') !== -1) this._applyStatusEffect(foe, 'poison', 3.0, 1);
                 }
               }
             });
@@ -1696,6 +1777,32 @@
         }
         p.x = p.sx + (p.tx - p.sx) * p.t;
         p.y = p.sy + (p.ty - p.sy) * p.t;
+        if (!p.splash && p.t < 1) {
+          const target = this._idMap.get(p.targetId);
+          if (target && target.alive && target.side !== p.side) {
+            const hitRadius = (target.hitRadius || target.radius || target.def.radius) + 4;
+            if (this._segmentCircleHit(previousX, previousY, p.x, p.y, target.x, target.y, hitRadius)) {
+              let hit = true;
+              if (target.def.traits && target.def.traits.indexOf('agile') !== -1 && this.rng() < 0.10) hit = false;
+              if (hit) {
+                const shieldChance = target.def.shield * 0.75 + (target.shieldTimer > 0 ? 0.25 : 0);
+                if (this.rng() < shieldChance) {
+                  this._spawnParticle(target.x, target.y - 8, (this.rng() - 0.5) * 40, -25, '#e8e8e8', 2.0, 0.2);
+                  hit = false;
+                }
+              }
+              if (hit) {
+                this._applyAttackDamage(p.attackerRef || { id: p.attackerId, side: p.side, def: p.attackerDef, kills: 0 }, target, p.damage, p.damageType, true);
+                if (p.attackerDef && p.attackerDef.traits) {
+                  if (p.attackerDef.traits.indexOf('chill') !== -1) this._applyStatusEffect(target, 'slow', 2.0, 0.56);
+                  if (p.attackerDef.traits.indexOf('poisonHit') !== -1) this._applyStatusEffect(target, 'poison', 3.0, 1);
+                }
+              }
+              this.projectiles.splice(i, 1);
+              continue;
+            }
+          }
+        }
         // Trail ember/arcane/missile smoke particle
         if ((p.type === 'boulder_lava' || p.type === 'firebomb' || p.type === 'orb_arcane' || p.type === 'arc_bolt' || p.type === 'missile' || p.type === 'plasma_bolt') && this.rng() < 0.55) {
           const z = Math.sin(p.t * Math.PI) * p.arcH;
@@ -1738,7 +1845,7 @@
             if (d <= sp.radius) {
               const falloff = 1 - (d / sp.radius) * 0.4;
               this._applyAttackDamage(m.caster, foe, sp.damage * falloff, sp.damageType);
-              if (sp.burnDuration) foe.burnTimer = Math.max(foe.burnTimer, sp.burnDuration);
+              if (sp.burnDuration) this._applyStatusEffect(foe, 'burn', sp.burnDuration, 1);
               if (!foe.fearless) foe.morale -= 18;
             }
           });
@@ -1782,7 +1889,7 @@
             if (!foe.alive || foe.side === z.caster.side) return;
             if (Math.hypot(foe.x - z.x, foe.y - z.y) <= z.radius) {
               this._applyAttackDamage(z.caster, foe, sp.damage, sp.damageType);
-              if (sp.slowDuration) foe.slowTimer = Math.max(foe.slowTimer, sp.slowDuration);
+              if (sp.slowDuration) this._applyStatusEffect(foe, 'slow', sp.slowDuration, sp.slowStrength || 0.56);
             }
           });
         }
@@ -1795,13 +1902,50 @@
       }
     }
 
+    _applyStatusEffect(target, type, duration, strength) {
+      if (!target || !target.alive || !duration || duration <= 0) return;
+      if (type === 'burn') {
+        const wasActive = (target.burnTimer || 0) > 0;
+        target.burnTimer = Math.max(target.burnTimer || 0, duration);
+        target.burnStacks = clamp(wasActive ? (target.burnStacks || 0) + (strength || 1) : (strength || 1), 1, 4);
+        if (!wasActive) target.burnTickTimer = 0;
+      } else if (type === 'poison') {
+        const wasActive = (target.poisonTimer || 0) > 0;
+        target.poisonTimer = Math.max(target.poisonTimer || 0, duration);
+        target.poisonStacks = clamp(wasActive ? (target.poisonStacks || 0) + (strength || 1) : (strength || 1), 1, 5);
+        if (!wasActive) target.poisonTickTimer = 0;
+      } else if (type === 'slow') {
+        const wasActive = (target.slowTimer || 0) > 0;
+        target.slowTimer = Math.max(target.slowTimer || 0, duration);
+        target.slowStrength = wasActive
+          ? Math.min(target.slowStrength || 1.0, clamp(strength || 0.56, 0.25, 0.95))
+          : clamp(strength || 0.56, 0.25, 0.95);
+      } else if (type === 'root') {
+        target.rootTimer = Math.max(target.rootTimer || 0, duration);
+      } else if (type === 'blind') {
+        target.blindTimer = Math.max(target.blindTimer || 0, duration);
+      } else if (type === 'shield') {
+        target.shieldTimer = Math.max(target.shieldTimer || 0, duration);
+      } else if (type === 'armor') {
+        target.armorTimer = Math.max(target.armorTimer || 0, duration);
+      }
+    }
+
     _applyAttackDamage(attacker, foe, rawDmg, dmgType, isProjectile) {
       if (!foe.alive) return;
-      const resist = (foe.def.resists && foe.def.resists[dmgType] !== undefined) ? foe.def.resists[dmgType] : 1.0;
+      const resist = clamp((foe.def.resists && foe.def.resists[dmgType] !== undefined) ? foe.def.resists[dmgType] : 1.0, 0.15, 1.75);
       const armorVal = (foe.armorVal !== undefined ? foe.armorVal : (foe.def.armor || 0)) + (foe.armorTimer > 0 ? 10 : 0);
       const isAP = attacker && attacker.def && attacker.def.traits && attacker.def.traits.indexOf('armorPierce') !== -1;
       const effArmor = isAP ? armorVal * 0.42 : armorVal;
-      const armorMit = 1 - effArmor / (effArmor + 28);
+      const armorTypeScale =
+        dmgType === 'pierce' ? 0.72 :
+        dmgType === 'slash' ? 0.86 :
+        dmgType === 'blunt' ? 1.12 :
+        dmgType === 'poison' || dmgType === 'arcane' ? 0.45 :
+        dmgType === 'lightning' ? 0.80 :
+        1.0;
+      const effectiveArmor = effArmor * armorTypeScale;
+      const armorMit = 28 / (28 + effectiveArmor);
       // Tree canopy cover reduces ranged projectile damage by 20%
       const forestCover = (isProjectile && !foe.flying && this.terrain && this.terrain.getTerrainAt(foe.x, foe.y) === M.const.TERRAIN.FOREST) ? 0.80 : 1.0;
       let finalDmg = Math.max(1, rawDmg * resist * armorMit * 0.72 * forestCover);
@@ -2049,6 +2193,7 @@
         u.atkVal = u.baseAtkVal * (tf.atkMult || 1.0);
         if (tf.massMult) u.weight = u.baseWeight * tf.massMult;
         if (tf.radiusAdd) u.radius = u.baseRadius + tf.radiusAdd;
+        u.hitRadius = u.radius * (u.def.role === 'legendary' || u.def.role === 'chariot' ? 1.08 : 1.0);
         if (tf.rangeAdd) u.rangeVal = u.baseRange + tf.rangeAdd;
         if (tf.armorAdd) u.armorVal = (u.def.armor || 0) + tf.armorAdd;
         if (tf.addTraits) u.extraTraits = tf.addTraits.slice();
@@ -2070,6 +2215,7 @@
         u.atkVal = u.baseAtkVal;
         u.weight = u.baseWeight;
         u.radius = u.baseRadius;
+        u.hitRadius = u.baseHitRadius;
         u.rangeVal = u.baseRange;
         u.extraTraits = [];
         this.shockwaves.push({ x: u.x, y: u.y, r: 4, maxR: 30, color: '#7a1936', life: 0.28, maxLife: 0.28 });
@@ -2201,7 +2347,7 @@
       for (let i = 0; i < this.units.length; i++) {
         const u = this.units[i];
         if (!u.alive) continue;
-        const uR = u.radius || u.def.radius;
+        const uR = u.hitRadius || u.radius || u.def.radius;
         const r = Math.max(rLimit * 0.72, uR + 14);
         const cy = u.y - Math.max(8, uR * 0.95) - (u.flying ? 14 : 0);
         const ds = distSq(wx, wy, u.x, cy);

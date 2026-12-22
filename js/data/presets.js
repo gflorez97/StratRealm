@@ -207,12 +207,13 @@
     const scale = C.BATTLE_SCALES[scaleKey] || C.BATTLE_SCALES.standard;
     const budget = scale.budget || 5000;
     const tpl = DEFAULT_TEMPLATES[factionId] || DEFAULT_TEMPLATES.hoplites;
+    const templateWeight = tpl.reduce((sum, item) => sum + (item.weight || 0), 0) || 1;
     const zoneMinY = C.DEPLOY_MARGIN_Y + 40;
     const zoneMaxY = C.WORLD_H - C.DEPLOY_MARGIN_Y - 40;
 
     return tpl.map((item, idx) => {
       const def = UNITS[item.unitId];
-      const allocPts = budget * item.weight;
+      const allocPts = budget * ((item.weight || 0) / templateWeight);
       let count = Math.max(1, Math.round(allocPts / def.cost));
       // Keep single mage/legendary squads tasteful while spending full budget naturally
       if (def.role === 'mage') count = Math.min(10, count);
