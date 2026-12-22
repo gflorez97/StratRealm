@@ -195,6 +195,9 @@
       { unitId: 'vam_count',    fx: 0.76, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.12 },
       { unitId: 'vam_crossbow', fx: 0.42, fy: 0.50, formation: 'loose', order: 'skirmish', weight: 0.12 },
       { unitId: 'vam_matron',   fx: 0.22, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.08 }
+    ],
+    temporal: [
+      { unitId: 'tmp_superman', fx: 0.70, fy: 0.50, formation: 'wedge', order: 'charge', weight: 1.00 }
     ]
   };
 
@@ -218,6 +221,7 @@
       // Keep single mage/legendary squads tasteful while spending full budget naturally
       if (def.role === 'mage') count = Math.min(10, count);
       if (def.role === 'legendary') count = Math.max(1, Math.min(18, count));
+      if (def.role === 'unique' || def.unique) count = 1;
 
       const xLeft = C.DEPLOY_MARGIN_X + item.fx * C.DEPLOY_ZONE_W;
       const x = side === 0 ? xLeft : C.WORLD_W - xLeft;

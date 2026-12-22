@@ -10,6 +10,7 @@
     shield: '🛡',
     leaf: '❧',
     wings: '✧',
+    temporal: '⧖',
     dragon: '🐉',
     snowflake: '❄',
     skull: '☠',
@@ -79,6 +80,7 @@
     chariot: '◆',
     flying: '✧',
     legendary: '♛',
+    unique: '◈',
     mage: '✦'
   };
 
@@ -112,16 +114,18 @@
     transform: 'SHIFT'
   };
 
-  const TIER_RANK = { common: 0, uncommon: 1, rare: 2, mythic: 3 };
-  const ROLE_RANK = { pike: 0, infantry: 1, ranged: 2, cavalry: 3, chariot: 4, flying: 5, mage: 6, legendary: 7 };
+  const TIER_RANK = { common: 0, uncommon: 1, rare: 2, mythic: 3, unique: 4 };
+  const ROLE_RANK = { pike: 0, infantry: 1, ranged: 2, cavalry: 3, chariot: 4, flying: 5, mage: 6, legendary: 7, unique: 8 };
   const TIER_TINTS = {
     common: '#6d727c',
     uncommon: '#22a360',
     rare: '#2e6ef0',
-    mythic: '#eba014'
+    mythic: '#eba014',
+    unique: '#ef6cff'
   };
 
   function getUnitTier(def) {
+    if (def.role === 'unique' || def.unique) return { key: 'unique', label: 'UNIQUE', pips: '◈◈◈' };
     if (def.role === 'legendary' || def.cost >= 140) return { key: 'mythic', label: 'LEGENDARY', pips: '★' };
     if (def.cost >= 65 || def.role === 'mage') return { key: 'rare', label: 'RARE', pips: '◆◆◆' };
     if (def.cost >= 22) return { key: 'uncommon', label: 'UNCOMMON', pips: '◆◆' };
@@ -194,6 +198,7 @@
     const mtnCol = mixHex(skyTop, '#07080d', 0.42);
     const glowCol = fac.colors.glow || fac.colors.secondary || '#ffe074';
     const isMythic = tier.key === 'mythic';
+    const isUnique = tier.key === 'unique';
 
     // Sky color bands
     for (let y = 0; y < horizon; y++) {
@@ -219,7 +224,7 @@
     }
 
     // Subtle pixel aura halo behind titans & mages
-    if (isMythic || def.role === 'mage' || def.role === 'flying') {
+    if (isMythic || isUnique || def.role === 'mage' || def.role === 'flying') {
       const cx = gw * 0.5;
       const cy = horizon * 0.62;
       const maxR = isWide ? 19 : 11;
@@ -227,8 +232,10 @@
         for (let x = 0; x < gw; x++) {
           const d = Math.hypot((x - cx) * (isWide ? 0.78 : 1), y - cy);
           if (d < maxR && ((x + y) & 1) === 0) {
-            ctx.globalAlpha = (1 - d / maxR) * (isMythic ? 0.32 : 0.2);
-            ctx.fillStyle = glowCol;
+            ctx.globalAlpha = (1 - d / maxR) * (isUnique ? 0.38 : isMythic ? 0.32 : 0.2);
+            ctx.fillStyle = isUnique
+              ? (x + y) % 3 === 0 ? '#66e4ff' : (x + y) % 3 === 1 ? '#ff65d4' : '#fff08a'
+              : glowCol;
             ctx.fillRect(x * px, y * px, px, px);
           }
         }
@@ -844,8 +851,9 @@
       const cardsHtml = orderedUnitIds.map(uid => {
         const u = D.UNITS[uid];
         const tier = getUnitTier(u);
-        const draftQty = Math.max(1, Math.round((budget * 0.10) / u.cost));
         const inArmy = squadCountsByUnit[uid] || 0;
+        const uniqueAlready = !!(u.unique || u.role === 'unique') && inArmy > 0;
+        const draftQty = (u.unique || u.role === 'unique') ? 1 : Math.max(1, Math.round((budget * 0.10) / u.cost));
         const dmgCol = DMG_COLORS[u.damageType] || '#eee6d4';
         const roleIcon = ROLE_ICONS[u.role] || '⚔';
         const isSpot = this.deckSpotlight === uid;
@@ -855,6 +863,12 @@
         for (const t of (u.traits || [])) {
           if (tags.length >= 3) break;
           tags.push('<span class="px-badge">' + (SHORT_TRAITS[t] || formatTrait(t)) + '</span>');
+        }
+        if (u.abilities) {
+          for (const ability of u.abilities) {
+            if (tags.length >= 4) break;
+            tags.push('<span class="px-badge spell">◈ ' + ability.name + '</span>');
+          }
         }
         const resEntries = Object.entries(u.resists || {});
         for (const [k, v] of resEntries) {
@@ -874,7 +888,7 @@
         else if (u.shield > 0) { specialKey = 'BLK'; specialVal = Math.round(u.shield * 100) + '%'; specialCol = '#cfe0f5'; }
 
         return (
-          '<article class="tcg-card tier-' + tier.key + (isSpot ? ' spotlight' : '') + '" data-draft-uid="' + u.id + '">' +
+          '<article class="tcg-card tier-' + tier.key + (isSpot ? ' spotlight' : '') + (uniqueAlready ? ' unique-locked' : '') + '" data-draft-uid="' + u.id + '">' +
             '<div class="tcg-head">' +
               '<span class="tcg-name" title="' + u.name + '">' + u.name + '</span>' +
               '<span class="cost-gem tcg-cost">' + u.cost + 'g</span>' +
@@ -903,8 +917,8 @@
               '<div class="tcg-stat"><span class="tcg-stat-k">QTY</span><span class="tcg-stat-v" style="color:#ffe38e">×' + draftQty + '</span></div>' +
             '</div>' +
             '<div class="tcg-action-row">' +
-              '<button type="button" class="tcg-add-btn" data-draft-btn="' + u.id + '">+ ADD ×' + draftQty + ' (' + M.utils.formatNum(draftQty * u.cost) + ')</button>' +
-              (draftQty > 1 ? '<button type="button" class="tcg-add-one-btn" data-draft-one="' + u.id + '" title="Add just 1 unit">+1</button>' : '') +
+              '<button type="button" class="tcg-add-btn" data-draft-btn="' + u.id + '"' + (uniqueAlready ? ' disabled' : '') + '>' + (uniqueAlready ? '◈ UNIQUE DEPLOYED' : '+ ADD ×' + draftQty + ' (' + M.utils.formatNum(draftQty * u.cost) + ')') + '</button>' +
+              (!uniqueAlready && draftQty > 1 ? '<button type="button" class="tcg-add-one-btn" data-draft-one="' + u.id + '" title="Add just 1 unit">+1</button>' : '') +
             '</div>' +
           '</article>'
         );
@@ -1091,6 +1105,9 @@
       }).join('');
       const allTraits = Array.from(new Set([...(def.traits || []), ...(u.extraTraits || [])]));
       const traitChips = allTraits.map(t => '<span class="tag-pill">' + formatTrait(t) + '</span>').join('');
+      const abilityChips = (def.abilities || []).map(a =>
+        '<span class="tag-pill tag-spell" title="' + a.desc.replace(/"/g, '&quot;') + '">◈ ' + a.name + '</span>'
+      ).join('');
 
       const vetTag = (u.vetRank || 0) >= 2 ? ' · ★★ HERO' : (u.vetRank || 0) === 1 ? ' · ★ VET' : '';
       const tfTag = (u.transformed && def.transform) ? (' · ' + (def.transform.label || 'SHIFTED').toUpperCase()) : '';
@@ -1133,7 +1150,7 @@
           '<div><div class="ins-stat-val">' + (u.weight || def.mass || 1).toFixed(1) + '</div><div class="ins-stat-lbl">Weight</div></div>' +
           '<div><div class="ins-stat-val">' + Math.round((u.weight || def.mass || 1) * (u.spdVal || def.speed)) + '</div><div class="ins-stat-lbl">Force</div></div>' +
         '</div>' +
-        '<div class="ins-tags">' + traitChips + resChips.join('') + spellChips + '</div>' +
+        '<div class="ins-tags">' + abilityChips + traitChips + resChips.join('') + spellChips + '</div>' +
         '<div style="display:flex;gap:6px;margin-top:8px">' +
           '<button class="btn btn-xs ' + (following ? 'btn-gold' : 'btn-dark') + '" id="ins-follow" style="flex:1">' + (following ? 'Following Cam' : '🎥 Follow Unit') + '</button>' +
         '</div>';

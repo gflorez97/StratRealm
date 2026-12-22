@@ -19,7 +19,8 @@
           M.data.UNITS[s.unitId] &&
           Number.isFinite(Number(s.count)) &&
           Number(s.count) > 0
-        );
+          ) && x.squads.filter(s => M.data.UNITS[s.unitId] && (M.data.UNITS[s.unitId].unique || M.data.UNITS[s.unitId].role === 'unique')).length ===
+            new Set(x.squads.filter(s => M.data.UNITS[s.unitId] && (M.data.UNITS[s.unitId].unique || M.data.UNITS[s.unitId].role === 'unique')).map(s => s.unitId)).size;
       }).slice(0, 24) : [];
     } catch (_) {
       return [];
@@ -38,10 +39,18 @@
   function saveArmy(name, factionId, squads) {
     const cleanName = String(name || '').trim().slice(0, 32) || 'Custom Army';
     const D = M.data;
-    const validSquads = (squads || []).filter(s => D.UNITS[s.unitId] && s.count > 0).map(s => ({
+    const savedUniqueIds = new Set();
+    const validSquads = (squads || []).filter(s => D.UNITS[s.unitId] && s.count > 0).filter(s => {
+      const unit = D.UNITS[s.unitId];
+      if (unit.unique || unit.role === 'unique') {
+        if (savedUniqueIds.has(unit.id)) return false;
+        savedUniqueIds.add(unit.id);
+      }
+      return true;
+    }).map(s => ({
       factionId: s.factionId || factionId,
       unitId: s.unitId,
-      count: Math.max(1, Math.min(240, s.count | 0)),
+      count: (D.UNITS[s.unitId].unique || D.UNITS[s.unitId].role === 'unique') ? 1 : Math.max(1, Math.min(240, s.count | 0)),
       // Save normalized horizontal offset (0..1 from own rear) so loading onto EITHER West or East mirrors cleanly!
       relX: s.side === 0
         ? (s.x - M.const.DEPLOY_MARGIN_X) / M.const.DEPLOY_ZONE_W
@@ -72,7 +81,15 @@
   function instantiateOnSide(entry, side) {
     const C = M.const;
     const D = M.data;
-    return (entry.squads || []).filter(s => D.UNITS[s.unitId]).map((s, idx) => {
+    const uniqueIds = new Set();
+    return (entry.squads || []).filter(s => D.UNITS[s.unitId]).filter(s => {
+      const unit = D.UNITS[s.unitId];
+      if (unit.unique || unit.role === 'unique') {
+        if (uniqueIds.has(unit.id)) return false;
+        uniqueIds.add(unit.id);
+      }
+      return true;
+    }).map((s, idx) => {
       const unit = D.UNITS[s.unitId];
       const formation = C.FORMATIONS[s.formation] ? s.formation : 'line';
       const order = C.ORDERS[s.order] ? s.order : (unit.role === 'mage' ? 'cast' : unit.role === 'ranged' ? 'skirmish' : 'advance');
@@ -84,7 +101,7 @@
         side,
         factionId: s.factionId || entry.factionId,
         unitId: s.unitId,
-        count: Math.max(1, Math.min(240, s.count | 0)),
+        count: (unit.unique || unit.role === 'unique') ? 1 : Math.max(1, Math.min(240, s.count | 0)),
         x: side === 0 ? xLeft : C.WORLD_W - xLeft,
         y: C.DEPLOY_MARGIN_Y + ry * (C.WORLD_H - C.DEPLOY_MARGIN_Y * 2),
         formation,

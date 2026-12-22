@@ -1,7 +1,7 @@
 /* ============================================================
    StratRealm — Handcrafted Pixel-Art Sprite Engine
    Renders crisp, outlined, multi-tone pixel-art miniatures for
-   all 102 units across 17 realms (+ alt transformation forms!)
+   all 103 units across 18 realms (+ alt transformation forms!)
    with 3 animated poses and left/right mirrors. Zero external assets!
    ============================================================ */
 (function (M) {

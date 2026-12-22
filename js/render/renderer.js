@@ -269,7 +269,7 @@
         }
 
         // Buff / Energy Shield shimmer ring around unit
-        if (u.shieldHitFlash > 0 || (u.energyShield > 0 && (uIsLarge || u.def.role === 'legendary'))) {
+        if (u.shieldHitFlash > 0 || (u.energyShield > 0 && (uIsLarge || u.def.role === 'legendary' || u.def.role === 'unique'))) {
           const alpha = u.shieldHitFlash > 0 ? Math.min(0.95, 0.45 + u.shieldHitFlash * 2.2) : 0.22;
           ctx.strokeStyle = 'rgba(84, 232, 255, ' + alpha + ')';
           ctx.lineWidth = u.shieldHitFlash > 0 ? 2.6 : 1.4;
@@ -293,15 +293,16 @@
         }
 
         // Soft glowing aura behind legendaries, large monsters, mages & flyers
-        if (u.def.visual && u.def.visual.glow && (u.def.role === 'legendary' || uIsLarge || u.def.role === 'mage' || u.def.role === 'flying')) {
+        if (u.def.visual && u.def.visual.glow && (u.def.role === 'legendary' || u.def.role === 'unique' || uIsLarge || u.def.role === 'mage' || u.def.role === 'flying')) {
           const glowImg = M.sprites.getGlowSprite(u.def.visual.glow);
-          const gs = u.def.role === 'legendary' && !uIsLarge ? uR * 4.4 : uR * 3.1;
-          ctx.globalAlpha = u.def.role === 'legendary' && !uIsLarge ? 0.56 : ((uIsLarge || u.def.role === 'legendary') ? 0.40 : 0.28);
+          const prestige = u.def.role === 'legendary' || u.def.role === 'unique';
+          const gs = prestige && !uIsLarge ? uR * 4.4 : uR * 3.1;
+          ctx.globalAlpha = prestige && !uIsLarge ? 0.56 : ((uIsLarge || prestige) ? 0.40 : 0.28);
           ctx.drawImage(glowImg, u.x - gs * 0.5, u.y - gs * 0.5 - 10 + bob, gs, gs);
           ctx.globalAlpha = 1;
         }
         // Subtle aristocratic rotating ground crest ring so regular-sized Legendaries pop in dense crowds!
-        if (u.def.role === 'legendary') {
+        if (u.def.role === 'legendary' || u.def.role === 'unique') {
           const legCol = (u.def.visual && u.def.visual.glow) || '#ffe48a';
           const rx = uR + (uIsLarge ? 12 : 10);
           ctx.save();
@@ -318,6 +319,15 @@
           ctx.beginPath();
           ctx.ellipse(0, 0, rx + 3, (rx + 3) * 0.52, 0, 0, Math.PI * 2);
           ctx.stroke();
+          if (u.def.role === 'unique') {
+            for (let gem = 0; gem < 3; gem++) {
+              const phase = tNow * 1.8 + gem * Math.PI * 2 / 3;
+              const gx = Math.cos(phase) * (rx + 3);
+              const gy = Math.sin(phase) * (rx + 3) * 0.52;
+              ctx.fillStyle = gem === 0 ? '#65dfff' : gem === 1 ? '#ff65d4' : '#fff08a';
+              ctx.fillRect(Math.round(gx - 1), Math.round(gy - 1), 3, 3);
+            }
+          }
           ctx.restore();
         }
 
@@ -440,7 +450,7 @@
           ctx.ellipse(u.x, u.y + 1, u.def.radius + 6, (u.def.radius + 6) * 0.5, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
-        if ((u.def.role === 'legendary' || (u.vetRank || 0) >= 2) && u.hp < u.maxHp * 0.30) {
+        if ((u.def.role === 'legendary' || u.def.role === 'unique' || (u.vetRank || 0) >= 2) && u.hp < u.maxHp * 0.30) {
           const pulse = 0.4 + 0.45 * Math.sin(tNow * 9 + u.id);
           ctx.strokeStyle = 'rgba(255, 68, 52, ' + pulse.toFixed(2) + ')';
           ctx.lineWidth = 2.4;
@@ -450,7 +460,7 @@
         }
 
         // Rising subtle twinkling pixel sparks around regular-sized Legendary heroes
-        if (u.def.role === 'legendary' && !uIsLarge) {
+        if ((u.def.role === 'legendary' || u.def.role === 'unique') && !uIsLarge) {
           const sCol = (u.def.visual && u.def.visual.glow) || '#ffe48a';
           for (let m = 0; m < 3; m++) {
             const ph = (tNow * 1.1 + u.id * 0.37 + m * 0.33) % 1;
@@ -465,30 +475,41 @@
         }
 
         // Clean mini HP bars for Legendaries, Heroes, or Selected Unit
-        if (u.id === selectedId || u.def.role === 'legendary' || (u.vetRank || 0) >= 2) {
-          const bw = uIsLarge ? 60 : (u.def.role === 'legendary' ? 40 : 34);
+        if (u.id === selectedId || u.def.role === 'legendary' || u.def.role === 'unique' || (u.vetRank || 0) >= 2) {
+          const bw = uIsLarge ? 60 : (u.def.role === 'legendary' || u.def.role === 'unique' ? 40 : 34);
           const by = u.y - sp.anchorY - 6 + bob;
           const pct = clamp(u.hp / u.maxHp, 0, 1);
           ctx.fillStyle = 'rgba(0,0,0,0.68)';
           ctx.fillRect(u.x - bw * 0.5, by, bw, 5);
           ctx.fillStyle = u.side === 0 ? '#ffd05c' : '#ff5e47';
           ctx.fillRect(u.x - bw * 0.5 + 1, by + 1, (bw - 2) * pct, 3);
-          if (u.def.role === 'legendary') {
-            // Crisp pixel-art golden crown icon (avoids ugly font-fallback glyph distortion!)
+          if (u.def.role === 'legendary' || u.def.role === 'unique') {
             const cx = Math.round(u.x - bw * 0.5 - 9);
             const cy = Math.round(by - 1);
-            ctx.fillStyle = '#191004';
-            ctx.fillRect(cx - 1, cy + 1, 9, 6);
-            ctx.fillRect(cx - 1, cy, 2, 2);
-            ctx.fillRect(cx + 2, cy - 1, 3, 3);
-            ctx.fillRect(cx + 6, cy, 2, 2);
-            ctx.fillStyle = '#f5b82e';
-            ctx.fillRect(cx, cy + 4, 7, 2);
-            ctx.fillRect(cx, cy + 2, 2, 2);
-            ctx.fillRect(cx + 2, cy + 1, 3, 3);
-            ctx.fillRect(cx + 5, cy + 2, 2, 2);
-            ctx.fillStyle = '#fff5b8';
-            ctx.fillRect(cx, cy + 1, 1, 1);
+            if (u.def.role === 'unique') {
+              ctx.fillStyle = '#21143e';
+              ctx.fillRect(cx + 1, cy - 1, 7, 9);
+              ctx.fillStyle = '#59dfff';
+              ctx.fillRect(cx + 4, cy - 2, 2, 12);
+              ctx.fillRect(cx + 1, cy + 2, 8, 2);
+              ctx.fillStyle = '#ff62d6';
+              ctx.fillRect(cx + 2, cy + 1, 5, 5);
+              ctx.fillStyle = '#fff3ff';
+              ctx.fillRect(cx + 4, cy, 2, 2);
+            } else {
+              ctx.fillStyle = '#191004';
+              ctx.fillRect(cx - 1, cy + 1, 9, 6);
+              ctx.fillRect(cx - 1, cy, 2, 2);
+              ctx.fillRect(cx + 2, cy - 1, 3, 3);
+              ctx.fillRect(cx + 6, cy, 2, 2);
+              ctx.fillStyle = '#f5b82e';
+              ctx.fillRect(cx, cy + 4, 7, 2);
+              ctx.fillRect(cx, cy + 2, 2, 2);
+              ctx.fillRect(cx + 2, cy + 1, 3, 3);
+              ctx.fillRect(cx + 5, cy + 2, 2, 2);
+              ctx.fillStyle = '#fff5b8';
+              ctx.fillRect(cx, cy + 1, 1, 1);
+            }
             ctx.fillRect(cx + 3, cy, 1, 1);
             ctx.fillRect(cx + 6, cy + 1, 1, 1);
             ctx.fillStyle = '#ff4b5c';
@@ -504,7 +525,7 @@
           ctx.font = 'bold 9px Silkscreen, "Courier New", monospace';
           ctx.textAlign = 'center';
           const starTxt = u.vetRank >= 2 ? '★★' : '★';
-          const sy = u.y - sp.anchorY - ((u.id === selectedId || u.def.role === 'legendary' || u.vetRank >= 2) ? 10 : 4) + bob;
+          const sy = u.y - sp.anchorY - ((u.id === selectedId || u.def.role === 'legendary' || u.def.role === 'unique' || u.vetRank >= 2) ? 10 : 4) + bob;
           ctx.strokeText(starTxt, u.x, sy);
           ctx.fillText(starTxt, u.x, sy);
         }
@@ -1194,7 +1215,7 @@
         const u = sim.units[i];
         if (!u.alive) continue;
         ctx.fillStyle = u.side === 0 ? c0 : c1;
-        const ps = (u.def.traits && u.def.traits.indexOf('large') !== -1) || (u.extraTraits && u.extraTraits.indexOf('large') !== -1) ? 4 : (u.def.role === 'legendary' ? 3 : 2);
+        const ps = (u.def.traits && u.def.traits.indexOf('large') !== -1) || (u.extraTraits && u.extraTraits.indexOf('large') !== -1) ? 4 : (u.def.role === 'legendary' || u.def.role === 'unique' ? 3 : 2);
         ctx.fillRect(u.x * sx - ps * 0.5, u.y * sy - ps * 0.5, ps, ps);
       }
 

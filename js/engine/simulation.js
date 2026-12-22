@@ -47,6 +47,7 @@
       this.frameCounter = 0;
       this._idMap = new Map();
       this._sqMap = new Map();
+      this._uniqueUnitIdsBySide = [new Set(), new Set()];
     }
 
     _emptyStats() {
@@ -93,6 +94,7 @@
       this.winner = -1;
       this.nextUnitId = 1;
       this.stats = this._emptyStats();
+      this._uniqueUnitIdsBySide = [new Set(), new Set()];
 
       const rawSquads = (config.squads || []);
       for (let i = 0; i < rawSquads.length; i++) {
@@ -107,7 +109,12 @@
       if (!def) return;
       const remaining = M.const.MAX_UNITS - this.units.length;
       if (remaining <= 0) return;
-      const requestedCount = Math.max(1, Math.min(240, sqCfg.count | 0));
+      const isUnique = !!def.unique || def.role === 'unique';
+      if (isUnique) {
+        if (this._uniqueUnitIdsBySide[sqCfg.side].has(def.id)) return;
+        this._uniqueUnitIdsBySide[sqCfg.side].add(def.id);
+      }
+      const requestedCount = isUnique ? 1 : Math.max(1, Math.min(240, sqCfg.count | 0));
       const count = Math.min(requestedCount, remaining);
       const sq = {
         uid: sqCfg.uid,
@@ -202,7 +209,7 @@
       const vetHp = vr >= 2 ? 1.32 : vr === 1 ? 1.18 : 1.0;
       const vetAtk = vr >= 2 ? 1.30 : vr === 1 ? 1.16 : 1.0;
       const maxHp = Math.round(def.hp * (mod ? mod.hpMult : 1) * vetHp);
-      const baseSh = (def.energyShield || 0) + (mod && mod.shieldAdd ? (def.role === 'legendary' ? mod.shieldAdd * 2.4 : mod.shieldAdd) : 0);
+      const baseSh = (def.energyShield || 0) + (mod && mod.shieldAdd ? (def.role === 'legendary' || def.role === 'unique' ? mod.shieldAdd * 2.4 : mod.shieldAdd) : 0);
       const maxMana = Math.round((def.mana || 0) * (mod ? mod.manaMult : 1));
       return {
         id: this.nextUnitId++,
@@ -229,8 +236,8 @@
         baseWeight: def.mass || 1.0,
         radius: def.radius,
         baseRadius: def.radius,
-        hitRadius: def.radius * (def.role === 'legendary' || def.role === 'chariot' ? 1.08 : 1.0),
-        baseHitRadius: def.radius * (def.role === 'legendary' || def.role === 'chariot' ? 1.08 : 1.0),
+        hitRadius: def.radius * (def.role === 'legendary' || def.role === 'unique' || def.role === 'chariot' ? 1.08 : 1.0),
+        baseHitRadius: def.radius * (def.role === 'legendary' || def.role === 'unique' || def.role === 'chariot' ? 1.08 : 1.0),
         rangeVal: def.range,
         baseRange: def.range,
         manaRegenMult: mod ? mod.manaMult : 1,
@@ -769,7 +776,7 @@
               u.facingLockTimer = 0.18;
             }
             u.angle = Math.atan2(dy, dx);
-            hotX += u.x; hotY += u.y; hotWeight += ((def.role === 'legendary' || this._isLarge(u)) ? 6 : 1);
+            hotX += u.x; hotY += u.y; hotWeight += ((def.role === 'legendary' || def.role === 'unique' || this._isLarge(u)) ? 6 : 1);
             u.aiState = sq && sq.order === 'hold' ? 'hold' : 'engage';
 
             const hpRatio = u.maxHp > 0 ? u.hp / u.maxHp : 1;
@@ -1227,7 +1234,7 @@
         // Ranged units answer immediate attackers and avoid spending volleys on heavily focused targets.
         if (foe.targetId === u.id) score *= 0.52;
         if (threatScore >= 4 && (foeRole === 'mage' || foeRole === 'ranged')) score *= 0.72;
-        if (threatScore >= 5 && (foeIsLarge || foeRole === 'legendary')) score *= 0.82;
+        if (threatScore >= 5 && (foeIsLarge || foeRole === 'legendary' || foeRole === 'unique')) score *= 0.82;
         let nearbyEnemies = 0;
         this.grid.queryRadius(foe.x, foe.y, 85, (idx) => {
           if (nearbyEnemies >= 8) return;
@@ -1269,7 +1276,7 @@
         }
         if (isAP && foeArmor >= 18) score *= 0.68;
         // Avoid 15 soldiers orbiting 1 lone enemy — outer soldiers smoothly peel onto free enemies!
-        const cap = foeIsLarge ? 6 : (foeRole === 'cavalry' || foeRole === 'chariot' || foeRole === 'legendary' ? 3 : 2);
+        const cap = foeIsLarge ? 6 : (foeRole === 'cavalry' || foeRole === 'chariot' || foeRole === 'legendary' || foeRole === 'unique' ? 3 : 2);
         if (foe.meleeLoad > cap) {
           score *= 1 + Math.min(2.6, (foe.meleeLoad - cap) * 0.42);
         }
@@ -1530,6 +1537,30 @@
         const slowKeep = tWt >= atkWt * 0.7 ? 0.38 : 0.72;
         attacker.vx *= slowKeep;
         attacker.vy *= slowKeep;
+      }
+
+      // Superman's signature heat vision: a short, high-energy vision burst
+      // is fired from each melee exchange and damages enemies along the beam.
+      if (attacker.def.id === 'tmp_superman') {
+        const beamAngle = attacker.angle;
+        const ex = attacker.x + Math.cos(beamAngle) * 420;
+        const ey = attacker.y + Math.sin(beamAngle) * 420;
+        this.beams.push({ sx: attacker.x, sy: attacker.y - 14, ex, ey, width: 22, color: '#ff5c7a', secondary: '#66dfff', life: 0.42, maxLife: 0.42 });
+        const dx = ex - attacker.x;
+        const dy = ey - attacker.y;
+        const lenSq = dx * dx + dy * dy;
+        let beamHits = 0;
+        for (let i = 0; i < this.units.length && beamHits < 8; i++) {
+          const foeAlongBeam = this.units[i];
+          if (!foeAlongBeam.alive || foeAlongBeam.side === attacker.side) continue;
+          const t = clamp(((foeAlongBeam.x - attacker.x) * dx + (foeAlongBeam.y - attacker.y) * dy) / lenSq, 0, 1);
+          const px = attacker.x + t * dx;
+          const py = attacker.y + t * dy;
+          if (Math.hypot(foeAlongBeam.x - px, foeAlongBeam.y - py) <= 22 + (foeAlongBeam.hitRadius || foeAlongBeam.def.radius)) {
+            this._applyAttackDamage(attacker, foeAlongBeam, (attacker.atkVal || def.attack) * 0.72, 'fire');
+            beamHits++;
+          }
+        }
       }
 
       if (def.faction === 'jedi') {
@@ -2233,8 +2264,8 @@
         }
       }
       const foeIsLarge = this._isLarge(foe);
-      if (finalDmg >= 65 || (foe.def.role === 'legendary' || foeIsLarge) && finalDmg >= 28) {
-        if (this.rng() < ((foe.def.role === 'legendary' || foeIsLarge) ? 0.55 : 0.32)) {
+      if (finalDmg >= 65 || (foe.def.role === 'legendary' || foe.def.role === 'unique' || foeIsLarge) && finalDmg >= 28) {
+        if (this.rng() < ((foe.def.role === 'legendary' || foe.def.role === 'unique' || foeIsLarge) ? 0.55 : 0.32)) {
           this._spawnFloatText(foe.x + (this.rng() - 0.5) * 14, foe.y - (foe.radius || foe.def.radius) - 10, String(Math.round(finalDmg)), finalDmg >= 110 ? '#ffcf48' : '#fff0c4', 0.65);
         }
       }
@@ -2266,13 +2297,13 @@
       this.stats.sides[1 - foe.side].killed++;
 
       // Nearby allies feel concentrated losses; disciplined troops and Legendaries resist the shock.
-      const shockRadius = this._isLarge(foe) || foe.def.role === 'legendary' ? 210 : 150;
+      const shockRadius = this._isLarge(foe) || foe.def.role === 'legendary' || foe.def.role === 'unique' ? 210 : 150;
       let shockCount = 0;
       this.grid.queryRadius(foe.x, foe.y, shockRadius, (idx) => {
         if (shockCount >= 10) return;
         const ally = this.units[idx];
         if (!ally || !ally.alive || ally.side !== foe.side || ally.fearless || ally.routing) return;
-        const shock = this._isLarge(foe) || foe.def.role === 'legendary' ? 7.5 : 3.2;
+        const shock = this._isLarge(foe) || foe.def.role === 'legendary' || foe.def.role === 'unique' ? 7.5 : 3.2;
         const disc = ally.def.traits && ally.def.traits.indexOf('disciplined') !== -1 ? 0.55 : 1.0;
         ally.morale = Math.max(0, ally.morale - shock * disc);
         shockCount++;
@@ -2376,11 +2407,11 @@
       }
 
       // Nearby ally morale shock & dramatic slow-mo banner when Legendaries fall!
-      if (foe.def.role === 'legendary') {
+      if (foe.def.role === 'legendary' || foe.def.role === 'unique') {
         this.slowMoTimer = 0.34;
         const fCol = M.data.FACTIONS[foe.def.faction].colors.glow;
         this.legendaryBanner = {
-          title: foe.def.name.toUpperCase() + ' SLAIN!',
+          title: foe.def.name.toUpperCase() + (foe.def.role === 'unique' ? ' · UNIQUE FALLEN!' : ' SLAIN!'),
           sub: killer && killer.def ? ('Felled by ' + killer.def.name) : 'Claimed by the battlefield',
           color: fCol,
           life: 3.0,
@@ -2396,8 +2427,8 @@
         this.shockwaves.push({ x: foe.x, y: foe.y, r: 10, maxR: 150, color: fCol, life: 0.9, maxLife: 0.9 });
       }
       if (!foe.fearless && this.rng() < 0.45) {
-        const shock = foe.def.role === 'legendary' ? 28 : 2.5;
-        this.grid.queryRadius(foe.x, foe.y, foe.def.role === 'legendary' ? 260 : 65, (idx) => {
+        const shock = foe.def.role === 'legendary' || foe.def.role === 'unique' ? 28 : 2.5;
+        this.grid.queryRadius(foe.x, foe.y, (foe.def.role === 'legendary' || foe.def.role === 'unique') ? 260 : 65, (idx) => {
           const a = this.units[idx];
           if (a.alive && a.side === foe.side && !a.fearless) {
             const discMult = (a.def.traits && a.def.traits.indexOf('disciplined') !== -1) ? 0.65 : 1.0;
@@ -2414,6 +2445,10 @@
       return Boolean((t && t.indexOf('large') !== -1) || (et && et.indexOf('large') !== -1));
     }
 
+    _isUnique(u) {
+      return Boolean(u && u.def && (u.def.unique || u.def.role === 'unique' || (u.def.traits && u.def.traits.indexOf('unique') !== -1)));
+    }
+
     _setTransformed(u, on, tf) {
       if (u.transformed === on) return;
       u.transformed = on;
@@ -2426,7 +2461,7 @@
         u.atkVal = u.baseAtkVal * (tf.atkMult || 1.0);
         if (tf.massMult) u.weight = u.baseWeight * tf.massMult;
         if (tf.radiusAdd) u.radius = u.baseRadius + tf.radiusAdd;
-        u.hitRadius = u.radius * (u.def.role === 'legendary' || u.def.role === 'chariot' ? 1.08 : 1.0);
+        u.hitRadius = u.radius * (u.def.role === 'legendary' || u.def.role === 'unique' || u.def.role === 'chariot' ? 1.08 : 1.0);
         if (tf.rangeAdd) u.rangeVal = u.baseRange + tf.rangeAdd;
         if (tf.armorAdd) u.armorVal = (u.def.armor || 0) + tf.armorAdd;
         if (tf.addTraits) u.extraTraits = tf.addTraits.slice();

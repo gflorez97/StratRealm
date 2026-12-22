@@ -1,6 +1,6 @@
 /* ============================================================
-   StratRealm — 15 Iconic Fantasy, Historical, Sci-Fi & Cosmic Realms
-   Each realm has a crisp silhouette, 6 distinct units (90 total),
+   StratRealm — 17 Iconic Fantasy, Historical, Sci-Fi & Cosmic Realms
+   Each realm has a crisp silhouette, 6 distinct units (103 total),
    clear strengths/weaknesses, and equal-budget point balance.
    ============================================================ */
 (function (M) {
@@ -617,10 +617,41 @@
         'vam_matron',
         'vam_count'
       ]
+    },
+
+    temporal: {
+      id: 'temporal',
+      name: 'Temporal Testing Realm',
+      shortName: 'Temporal',
+      title: 'Era-Bending Trial Grounds',
+      emblem: 'temporal',
+      colors: {
+        primary: '#173b69',
+        secondary: '#e32636',
+        trim: '#ffe067',
+        skin: '#d7ad8c',
+        steel: '#c9d8ef',
+        glow: '#66b7ff',
+        banner: '#7c1e27'
+      },
+      strengths: [
+        'Hosts experimental unique units with army-defining abilities',
+        'Ultra-durable champions turn local advantages into decisive charges',
+        'Built for testing future cross-era and cross-realm ideas'
+      ],
+      weaknesses: [
+        'Unique champions can be fielded only once per team',
+        'Losing a unique creates a much larger strategic gap',
+        'Experimental forces have limited ranged and support doctrine'
+      ],
+      doctrine: 'Test reality itself: deploy one irreplaceable champion and build the rest of the army around it.',
+      unitIds: [
+        'tmp_superman'
+      ]
     }
   };
 
-  const FACTION_ORDER = ['hoplites', 'elves', 'angels', 'grail', 'dragons', 'giants', 'undead', 'vampires', 'samurai', 'tercios', 'dwarves', 'lizardmen', 'marines', 'mechs', 'jedi', 'xenos', 'eldritch'];
+  const FACTION_ORDER = ['hoplites', 'elves', 'angels', 'grail', 'dragons', 'giants', 'undead', 'vampires', 'samurai', 'tercios', 'dwarves', 'lizardmen', 'marines', 'mechs', 'jedi', 'xenos', 'eldritch', 'temporal'];
 
   M.data = M.data || {};
   M.data.FACTIONS = FACTIONS;

@@ -1,11 +1,11 @@
 # StratRealm
 
-A zero-build, browser-based autonomous **Fantasy × Historical × Sci-Fi × Cosmic Horror** battle simulator inspired by *Dominions*, featuring **handcrafted 3-pose pixel-art sprites**, **17 iconic realms (`102` units)**, **unit transformations (Vampires ↔ Bats / Dread Bat-Horror)**, **8 battle environments** (including *Neon Megacity* & *Steel Orbital Deck*), **regenerating energy shields**, **retro pixel-art unit cards**, **momentum-based charge physics**, and **equal gold-budget army balancing**.
+A zero-build, browser-based autonomous **Fantasy × Historical × Sci-Fi × Cosmic Horror** battle simulator inspired by *Dominions*, featuring **handcrafted 3-pose pixel-art sprites**, **18 iconic realms (`103` units)**, **Unique champions limited to one copy per team**, **unit transformations (Vampires ↔ Bats / Dread Bat-Horror)**, **8 battle environments** (including *Neon Megacity* & *Steel Orbital Deck*), **regenerating energy shields**, **retro pixel-art unit cards**, **momentum-based charge physics**, and **equal gold-budget army balancing**.
 
 ## Game Modes
 
 - **Gauntlet Run (Roguelike)**: Start with a tight warband (~6–16 units) and grow it battle by battle through escalating enemy waves (Boss Legendary waves from Wave 6+, Wave 8 milestone + Endless scaling). After every victory, **all units are fully reestablished at 100% max health** while keeping earned **Veterans (`★`) / Heroes (`★★`)**, and you pick **1-of-3 card rewards** (Realm/Mercenary Reinforcements, Relics, or Drill & Expand Ranks). Best wave is saved in `localStorage`.
-- **Custom Battle**: Build equal-budget armies from scratch across 17 realms, browse **14 battle presets**, clear/draft single units, and **save/load custom army builds** to either side (automatically mirrored).
+- **Custom Battle**: Build equal-budget armies from scratch across 18 realms, browse **14 battle presets**, clear/draft single units, and **save/load custom army builds** to either side (automatically mirrored).
 - **Duel Arena**: Pit champions head-to-head (`1v1`, `3v3`, `5v5`, `10v10`, or `1 vs 20`) in a tight zoomed open arena with quick iconic showdowns.
 - **Battle Spectacle**: Live **Kill Feed**, **Legendary Slain banners** with brief slow-mo hit-stop & shake pulse, **Veteran/Hero promotions**, **persistent battlefield clutter** (broken spears, shields, torn banners), **biology-aware blood/acid/scorch wear**, **dynamic weather & mood escalation**, and distinct **weapon-family Web Audio cues**.
 
@@ -22,7 +22,7 @@ Play directly in your browser on **GitHub Pages**: [https://gflorez97.github.io/
   py -m http.server 8080
   ```
 
-## Realms (`17 × 6 = 102` units)
+## Realms (`17 × 6 + 1 Unique = 103` units)
 
 | Realm | Era | Theme & Signature Units |
 | :--- | :--- | :--- |
@@ -43,6 +43,7 @@ Play directly in your browser on **GitHub Pages**: [https://gflorez97.github.io/
 | **Saurian Dominion** | Fantasy / Primal | Venom Skink Skirmishers, Saurus Warriors, Raptor Riders, Sky-Wing Skinks, **Apex Carnosaur**, Sun-Scale Priests |
 | **Order of the Grail** | Fantasy / Arthurian | Citadel Halberdiers, Realm Longbows, Grail Paladins, heavy **Knights of the Realm**, flying **Pegasus Knights**, **Sun-Grail Lord** |
 | **Crimson Covenant** | Gothic / Horror | Life-draining Blood Thralls, Dusk Arbalests, **bat-shifting Vampire Duelists**, Blood Knights, Nocturne Countesses, transforming **Crimson Count** |
+| **Temporal Testing Realm** | Experimental / Cross-Era | **Superman** and future Unique champions that may be deployed once per team |
 
 ## Battle Scales (Equal Gold Budgets)
 
@@ -74,8 +75,8 @@ js/
     utils.js                # Seeded PRNG, noise, math, spatial hash grid
     constants.js            # World size, damage types, budget scales, orders/formations
   data/
-    factions.js             # 17 realms, colors, strengths/weaknesses
-    units.js                # 102 balanced units with costs, weights, transforms, traits & visual specs
+    factions.js             # 18 realms, colors, strengths/weaknesses
+    units.js                # 103 units with costs, weights, transforms, traits & unique champions
     spells.js               # 31 active spells / 32 defined (Solar Beam, Meteor Strike, Crimson Bat Storm...)
     biomes.js               # 8 battle environments
     presets.js              # Weighted equal-budget army generator & 14 matchup presets

@@ -96,13 +96,13 @@
     return Math.round(WAVE_BUDGETS[WAVE_BUDGETS.length - 1] * Math.pow(1.16, wave - (WAVE_BUDGETS.length - 1)));
   }
 
-  /** Build a tight 3-squad starter warband (~210-260 pts, ~7-16 units) for any of the 15 realms! */
+  /** Build a tight 3-squad starter warband (~210-260 pts, ~7-16 units) for any of the 18 realms! */
   function buildStarterWarband(factionId, side) {
     const D = M.data;
     const C = M.const;
     const fac = D.FACTIONS[factionId] || D.FACTIONS.hoplites;
     const units = fac.unitIds.map(id => D.UNITS[id]).filter(Boolean);
-    const nonTitan = units.filter(u => u.role !== 'legendary' && u.role !== 'mage').sort((a, b) => a.cost - b.cost);
+    const nonTitan = units.filter(u => u.role !== 'legendary' && u.role !== 'unique' && u.role !== 'mage').sort((a, b) => a.cost - b.cost);
 
     // Pick 3 iconic starter roles: frontline core, ranged/support, and 1 small elite/cavalry squad
     const front = nonTitan.find(u => u.role === 'pike' || u.role === 'infantry') || nonTitan[0] || units[0];
@@ -269,7 +269,7 @@
         // Early waves: compact matching warband (2-3 crisp enemy squads, no overwhelming spam!)
         const eFac = D.FACTIONS[this.enemyFaction] || D.FACTIONS.undead;
         const eUnits = eFac.unitIds.map(id => D.UNITS[id]).filter(Boolean);
-        const nonTitan = eUnits.filter(u => u.role !== 'legendary' && u.role !== 'mage').sort((a, b) => a.cost - b.cost);
+        const nonTitan = eUnits.filter(u => u.role !== 'legendary' && u.role !== 'unique' && u.role !== 'mage').sort((a, b) => a.cost - b.cost);
         const front = nonTitan.find(u => u.role === 'pike' || u.role === 'infantry') || nonTitan[0] || eUnits[0];
         const second = nonTitan.find(u => u.id !== front.id && (u.role === 'ranged' || u.range > 80)) ||
                        nonTitan.find(u => u.id !== front.id) || front;
@@ -312,6 +312,7 @@
           if (!def) continue;
           // Hold back full Legendaries until Wave 5+ so early battles stay balanced and dramatic
           if (def.role === 'legendary' && this.wave < 5) continue;
+          if (def.role === 'unique' || def.unique) continue;
           picked.push(item);
         }
         if (picked.length === 0) picked.push(tpl[0]);
@@ -322,6 +323,7 @@
           let count = Math.max(1, Math.round((budget * (item.weight / sumW)) / def.cost));
           if (def.role === 'mage') count = Math.min(this.wave <= 4 ? 1 : 6, count);
           if (def.role === 'legendary') count = Math.max(1, Math.min(this.wave <= 6 ? 1 : 4, count));
+          if (def.role === 'unique' || def.unique) count = 1;
           const xLeft = C.DEPLOY_MARGIN_X + item.fx * C.DEPLOY_ZONE_W;
           return {
             uid: '1_g' + this.wave + '_' + idx,
@@ -340,7 +342,9 @@
         // Wave 3, 6, 9, ... and the Wave 8 finale receive a bonus Legendary or fallback boss unit.
         if (this.wave % 3 === 0 || this.wave === this.maxMilestone) {
           const fac = D.FACTIONS[this.enemyFaction];
-          const bossId = fac.unitIds.find(id => D.UNITS[id].role === 'legendary') || fac.unitIds[fac.unitIds.length - 1];
+          const bossId = fac.unitIds.find(id => D.UNITS[id].role === 'unique') ||
+            fac.unitIds.find(id => D.UNITS[id].role === 'legendary') ||
+            fac.unitIds[fac.unitIds.length - 1];
           enemySquads.push({
             uid: '1_gboss_' + this.wave,
             side: 1,
@@ -417,12 +421,17 @@
       const candidates = srcFac.unitIds.map(id => D.UNITS[id]).filter(u => {
         if (this.wave < 4 && u.role === 'legendary') return false;
         if (this.wave === 1 && u.cost > 95) return false;
+        if (u.role === 'unique' || u.unique) {
+          if (this.squads.some(sq => sq.unitId === u.id)) return false;
+        }
         return true;
       });
       const pickU = candidates[Math.floor(Math.random() * candidates.length)] || D.UNITS[myFac.unitIds[0]];
       const targetSpend = nextBudget * (pickU.role === 'legendary' ? 0.28 : 0.44);
       const addCount = Math.max(1, Math.round(targetSpend / pickU.cost));
-      const qty = pickU.role === 'legendary' ? Math.max(1, Math.min(this.wave >= 7 ? 2 : 1, addCount)) : Math.max(1, Math.min(28, addCount));
+      const qty = (pickU.role === 'unique' || pickU.unique)
+        ? 1
+        : pickU.role === 'legendary' ? Math.max(1, Math.min(this.wave >= 7 ? 2 : 1, addCount)) : Math.max(1, Math.min(28, addCount));
       cards.push({
         id: 'rew_unit_' + pickU.id + '_' + Math.floor(Math.random() * 9999),
         kind: 'unit',
@@ -488,6 +497,7 @@
       if (!reward) return;
       if (reward.kind === 'unit') {
         const def = M.data.UNITS[reward.unitId];
+        if ((def.role === 'unique' || def.unique) && this.squads.some(sq => sq.unitId === def.id)) return;
         const isBack = def.role === 'mage' || def.role === 'ranged';
         const x = C.DEPLOY_MARGIN_X + C.DEPLOY_ZONE_W * (isBack ? (0.36 + Math.random() * 0.16) : (0.66 + Math.random() * 0.22));
         const y = C.DEPLOY_MARGIN_Y + 90 + Math.random() * (C.WORLD_H - C.DEPLOY_MARGIN_Y * 2 - 180);
@@ -510,7 +520,7 @@
         for (const sq of this.squads) {
           const def = M.data.UNITS[sq.unitId];
           const baseMax = sq.maxCount || sq.count;
-          const nextMax = def.role === 'legendary' ? baseMax : Math.max(baseMax + 2, Math.ceil(baseMax * 1.35));
+          const nextMax = (def.role === 'legendary' || def.role === 'unique' || def.unique) ? baseMax : Math.max(baseMax + 2, Math.ceil(baseMax * 1.35));
           sq.maxCount = Math.min(180, nextMax);
           sq.count = sq.maxCount;
           if (!promoted && (sq.vetRank || 0) < 2) {

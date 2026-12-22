@@ -1,6 +1,6 @@
 /* ============================================================
-   StratRealm — 90 Iconic, Balanced Unit Types
-   6 distinct units per realm (15 realms): Core, Ranged/Siege,
+   StratRealm — 103 Iconic, Balanced Unit Types
+   6 units per realm across 17 realms plus the Temporal Testing Realm:
    Elite, Mobile/Cavalry/Flyer, Signature Legendary, Signature Mage.
    Costs scale sharply with power (e.g. Elder Fire Dragon = 420g
    vs Bronze Hoplite = 10g) for genuine few-vs-many balance!
@@ -1321,6 +1321,27 @@
       },
       desc: 'Regal Vampire Lord who transforms below 55% HP into a colossal winged Dread Bat-Horror!',
       visual: { body: 'vamp_count', glow: '#ff3b5c' }
+    },
+
+    // ========================================================
+    //  TEMPORAL TESTING REALM (Future Unique Units)
+    // ========================================================
+    tmp_superman: {
+      id: 'tmp_superman', faction: 'temporal', name: 'Superman',
+      role: 'unique', unique: true, uniqueLabel: 'One per team', cost: 1800, squadSize: 1,
+      hp: 5200, armor: 30, shield: 0.20, speed: 210,
+      attack: 260, damageType: 'blunt', cooldown: 0.82, range: 38,
+      energyShield: 900,
+      radius: 17, scale: 1.55, mass: 18.0, morale: 100,
+      resists: { blunt: 0.55, pierce: 0.35, slash: 0.55, fire: 0.25, frost: 0.25, lightning: 0.35, sacred: 0.55, poison: 0.05, arcane: 0.45 },
+      traits: ['unique', 'flying', 'fearless', 'large', 'cleave', 'charge', 'antiLarge', 'armorPierce', 'stomp', 'regen'],
+      abilities: [
+        { id: 'solar_vision', name: 'Solar Heat Vision', desc: 'Long-range superheated attacks pierce armor and tear through dense ranks.' },
+        { id: 'godlike_strength', name: 'Godlike Strength', desc: 'Cleave strikes scatter armies and heavy charges launch entire formations.' },
+        { id: 'solar_resilience', name: 'Solar Resilience', desc: 'Regenerates health and carries exceptional physical and elemental protection.' }
+      ],
+      desc: 'A singular alien champion whose speed, strength and invulnerability redefine the battlefield.',
+      visual: { body: 'human', armorStyle: 'super_suit', weapon: 'punch', cape: true, helm: 'none', glow: '#66b7ff' }
     }
   };
 

@@ -45,7 +45,7 @@
         seed: 2026
       };
 
-      // Pre-bake all 102 unit miniatures + transformation forms for zero stutter when titans clash
+      // Pre-bake all 103 unit miniatures + transformation forms for zero stutter when titans clash
       M.sprites.warmAllSprites();
 
       this.ui = new M.UIController(this);
@@ -280,11 +280,17 @@
     addSquad(side, unitId, customCount) {
       const C = M.const;
       const def = M.data.UNITS[unitId];
+      if (!def) return false;
+      const isUnique = !!def.unique || def.role === 'unique';
+      if (isUnique) {
+        const alreadyDeployed = this.config.squads.some(s => s.side === side && s.unitId === unitId);
+        if (alreadyDeployed) return false;
+      }
       const scale = C.BATTLE_SCALES[this.config.scale] || C.BATTLE_SCALES.standard;
       const alloc = (scale.budget || 5000) * 0.10;
-      const count = customCount !== undefined
+      const count = isUnique ? 1 : (customCount !== undefined
         ? Math.max(1, Math.min(240, customCount | 0))
-        : Math.max(1, Math.round(alloc / def.cost));
+        : Math.max(1, Math.round(alloc / def.cost)));
       const x = side === 0 ? C.DEPLOY_MARGIN_X + C.DEPLOY_ZONE_W * (0.4 + Math.random() * 0.45)
                            : C.WORLD_W - C.DEPLOY_MARGIN_X - C.DEPLOY_ZONE_W * (0.4 + Math.random() * 0.45);
       const y = C.DEPLOY_MARGIN_Y + 90 + Math.random() * (C.WORLD_H - C.DEPLOY_MARGIN_Y * 2 - 180);
@@ -299,6 +305,7 @@
       this.selectedSquadUid = sq.uid;
       this.rebuildSetupPreview();
       this.ui.renderArmyDrawer(side);
+      return true;
     }
 
     clearSideArmy(side) {
@@ -321,6 +328,13 @@
       const sq = this.config.squads.find(s => s.uid === uid);
       if (!sq) return;
       const def = M.data.UNITS[sq.unitId];
+      const isUnique = !!def.unique || def.role === 'unique';
+      if (isUnique) {
+        sq.count = 1;
+        this.rebuildSetupPreview();
+        this.ui.renderArmyDrawer(sq.side);
+        return;
+      }
       const step = def.role === 'legendary' || def.role === 'mage' ? 1 : 4;
       sq.count = Math.max(1, Math.min(240, sq.count + dir * step));
       this.rebuildSetupPreview();
