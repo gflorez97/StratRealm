@@ -503,7 +503,7 @@
 
     setMode(mode) {
       el('title-overlay').classList.toggle('hidden', mode !== 'title');
-      el('gauntlet-setup-overlay').classList.toggle('hidden', mode !== 'gauntlet_setup');
+      el('gauntlet-setup-overlay').classList.toggle('hidden', mode !== 'gauntlet_setup' && mode !== 'gauntlet_encounter');
       el('gauntlet-reward-overlay').classList.toggle('hidden', mode !== 'gauntlet_reward');
       el('duel-setup-overlay').classList.toggle('hidden', mode !== 'duel_setup');
       el('setup-topbar').classList.toggle('hidden', mode !== 'setup');
@@ -535,6 +535,9 @@
       }
       if (mode === 'gauntlet_reward') {
         this.renderGauntletRewards();
+      }
+      if (mode === 'gauntlet_encounter') {
+        this.renderGauntletEncounter();
       }
       if (mode === 'duel_setup') {
         this.renderDuelSetup();
@@ -1419,6 +1422,8 @@
         '</div>';
       ov.querySelectorAll('[data-gauntlet-encounter]').forEach(btn => {
         btn.addEventListener('click', () => {
+          if (btn.disabled) return;
+          ov.querySelectorAll('[data-gauntlet-encounter]').forEach(choiceBtn => { choiceBtn.disabled = true; });
           g.chooseEncounter(btn.dataset.gauntletEncounter);
           ov.classList.add('hidden');
           ov.innerHTML = '';
@@ -1566,6 +1571,7 @@
       if (rerollBtn) {
         rerollBtn.addEventListener('click', () => {
           if (g.rerolls <= 0) return;
+          rerollBtn.disabled = true;
           g.rerolls--;
           g.rewards = g._rollRewards();
           this.renderGauntletRewards();

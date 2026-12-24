@@ -12,7 +12,7 @@
       this.cam = new M.Camera();
       this.sound = new M.SoundEngine();
 
-      this.mode = 'title'; // 'title' | 'setup' | 'battle' | 'victory' | 'gauntlet_setup' | 'gauntlet_reward' | 'duel_setup'
+      this.mode = 'title'; // 'title' | 'setup' | 'battle' | 'victory' | 'gauntlet_setup' | 'gauntlet_reward' | 'gauntlet_encounter' | 'duel_setup'
       this.gameMode = 'custom'; // 'custom' | 'gauntlet' | 'duel'
       this.gauntlet = new M.gauntlet.GauntletRun();
       this.duelConfig = {
@@ -134,13 +134,11 @@
 
     pickGauntletReward(reward) {
       if (!reward) return;
-      if (this.mode === 'gauntlet_reward') {
-        this.mode = 'gauntlet_transition';
-      }
+      if (this.mode !== 'gauntlet_reward') return;
       this.gauntlet.applyReward(reward);
       if (this.gauntlet.encounterChoices && this.gauntlet.encounterChoices.length > 0) {
         this.mode = 'gauntlet_encounter';
-        this.ui.renderGauntletEncounter();
+        this.ui.setMode('gauntlet_encounter');
       } else {
         this.launchGauntletWave();
       }
