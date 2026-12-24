@@ -133,6 +133,10 @@
     }
 
     pickGauntletReward(reward) {
+      if (!reward) return;
+      if (this.mode === 'gauntlet_reward') {
+        this.mode = 'gauntlet_transition';
+      }
       this.gauntlet.applyReward(reward);
       if (this.gauntlet.encounterChoices && this.gauntlet.encounterChoices.length > 0) {
         this.mode = 'gauntlet_encounter';

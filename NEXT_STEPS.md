@@ -1,5 +1,14 @@
 # StratRealm — Future Improvements
 
+## Terrain advantages, cover and height
+- Add lightweight terrain advantages without changing base unit stats: forest cover, high-ground bonuses, fortified chokepoints and river/ford positioning.
+- Use 10–20% ranged cover, minor high-ground damage or accuracy bonuses, and role-specific speed penalties instead of binary immunity or large counters.
+- Keep terrain lookup grid-based and sampled periodically; avoid per-projectile and per-unit terrain scans.
+- Add clear visual indicators for cover, high ground and hazardous terrain.
+- Start with soft bonuses: ranged units behind cover receive reduced incoming ranged damage, units on high ground gain modest targeting or visibility benefits, and cavalry/infantry receive small terrain penalties.
+- Scale from existing forest, lava, ice, water, plasma and blocked-terrain grids rather than adding a new physics engine.
+- Do not implement deep cover stacking or exact line-of-sight until deterministic, low-cost terrain tests prove the benefit.
+
 ## Battlefield spectacle and presentation
 - Add pre-battle faction title cards, biome introductions, and army banners.
 - Expand destructive terrain with collapsible bridges, cracked structures, and environmental props.

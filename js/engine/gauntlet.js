@@ -727,10 +727,6 @@
           }
           this.squads = this.squads.filter(sq => (sq.count || sq.maxCount || 0) > 0);
         }
-        this.wave++;
-        this.pendingMilestone = false;
-        this.rewards = [];
-        this.rollNextEncounter();
       } else if (reward.kind === 'unit') {
         const def = M.data.UNITS[reward.unitId];
         if ((def.role === 'unique' || def.unique) && this.squads.some(sq => sq.unitId === def.id)) return;
