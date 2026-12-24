@@ -1052,17 +1052,6 @@
       el('hud-timer').textContent = mm + ':' + ss;
       el('hud-kills').textContent = M.utils.formatNum(sim.stats.totalKills) + ' slain';
       el('hud-fps').textContent = Math.round(fps) + ' fps';
-      const hudTactic = el('hud-tactic');
-      if (hudTactic) {
-        const selectedUid = this.app.selectedSquadUid;
-        const sq = selectedUid ? sim.squads.find(s => s.uid === selectedUid) : null;
-        if (sq) {
-          const threat = sq.threatLevel >= 1.2 ? 'HIGH THREAT' : sq.threatLevel >= 0.55 ? 'CONTACT' : 'CLEAR';
-          hudTactic.textContent = 'Tactic: ' + (sq.order || 'advance').toUpperCase() + ' · ' + threat;
-        } else {
-          hudTactic.textContent = 'Tactic: —';
-        }
-      }
 
       // Refresh kill feed, legendary banner & selected unit inspector live
       const kf = el('kill-feed');
@@ -1531,12 +1520,12 @@
           );
         }
         const tierKey = rw.kind === 'relic' ? rw.relic.tier : (rw.tier || 'uncommon');
-        const icon = rw.kind === 'relic' ? rw.relic.icon : '▲';
+        const icon = rw.kind === 'relic' ? rw.relic.icon : rw.kind === 'gamble' ? '⚄' : '▲';
         return (
           '<article class="tcg-card tier-' + tierKey + '" data-rew-idx="' + idx + '">' +
             '<div class="tcg-head">' +
               '<span class="tcg-name">' + rw.title + '</span>' +
-              '<span class="cost-gem tcg-cost">' + (rw.kind === 'relic' ? 'RELIC' : 'DRILL') + '</span>' +
+              '<span class="cost-gem tcg-cost">' + (rw.kind === 'relic' ? 'RELIC' : rw.kind === 'gamble' ? 'GAMBLE' : 'DRILL') + '</span>' +
             '</div>' +
             '<div class="tcg-art-box reward-icon-stage">' +
               '<div class="reward-big-icon">' + icon + '</div>' +
@@ -1584,10 +1573,14 @@
       }
       ov.querySelectorAll('[data-rew-idx]').forEach(elCard => {
         elCard.addEventListener('click', () => {
+          if (elCard.classList.contains('claimed')) return;
           const idx = parseInt(elCard.dataset.rewIdx, 10);
+          const reward = g.rewards[idx];
+          if (!reward) return;
+          ov.querySelectorAll('[data-rew-idx]').forEach(card => card.classList.add('claimed'));
           if (g.pendingMilestone) g.endless = true;
           this.app.sound.unlock();
-          this.app.pickGauntletReward(g.rewards[idx]);
+          this.app.pickGauntletReward(reward);
         });
       });
     }

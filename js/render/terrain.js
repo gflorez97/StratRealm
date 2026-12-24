@@ -563,6 +563,50 @@
       ctx.beginPath();
       ctx.arc(0, -s * 1.25, s * 0.28, 0, Math.PI * 2);
       ctx.fill();
+    } else if (
+      p.type === 'marble_acropolis' ||
+      p.type === 'cherry_torii' ||
+      p.type === 'tercio_rampart' ||
+      p.type === 'brassforge' ||
+      p.type === 'sun_temple' ||
+      p.type === 'starlight_obelisk' ||
+      p.type === 'grail_pavilions' ||
+      p.type === 'vampire_crypt' ||
+      p.type === 'eldritch_monolith' ||
+      p.type === 'temporal_machine'
+    ) {
+      const palette = p.type === 'cherry_torii'
+        ? ['#8d1f28', '#d4b1a1', '#ffb0bd']
+        : p.type === 'brassforge'
+          ? ['#5c5140', '#c18b35', '#74e4ff']
+          : p.type === 'vampire_crypt'
+            ? ['#241b24', '#7d2638', '#ff5577']
+            : p.type === 'eldritch_monolith'
+              ? ['#21172e', '#68458b', '#c46cff']
+              : p.type === 'temporal_machine'
+                ? ['#263841', '#6d888b', '#65dcff']
+                : p.type === 'starlight_obelisk'
+                  ? ['#5f7180', '#d8e8ee', '#62ddff']
+                  : p.type === 'sun_temple'
+                    ? ['#536347', '#d3c56b', '#75d78c']
+                    : p.type === 'grail_pavilions'
+                      ? ['#35518a', '#d2b45d', '#fff2a8']
+                      : p.type === 'tercio_rampart'
+                        ? ['#665a48', '#9b4b45', '#d2aa58']
+                        : ['#b7ad91', '#6d684f', '#dcb85d'];
+      ctx.fillStyle = palette[0];
+      ctx.strokeStyle = '#16131b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-s * 0.55, -s * 1.15, s * 1.1, s * 1.35, p.type === 'temporal_machine' ? 8 : 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = palette[1];
+      ctx.fillRect(-s * 0.48, -s * 0.55, s * 0.96, Math.max(3, s * 0.12));
+      ctx.fillStyle = palette[2];
+      ctx.beginPath();
+      ctx.arc(0, -s * 1.15, s * 0.18, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     ctx.restore();

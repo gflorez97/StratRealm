@@ -555,18 +555,28 @@
 
       // Card 2: Relic / Army Boon
       const relPool = RELICS.filter(r => !this.relics.includes(r.id));
-      const rel = relPool.length > 0
-        ? relPool[Math.floor(Math.random() * relPool.length)]
-        : RELICS[Math.floor(Math.random() * RELICS.length)];
-      const synergy = this.getRelicSynergy(rel);
-      cards.push({
-        id: 'rew_rel_' + rel.id + '_' + Math.floor(Math.random() * 9999),
-        kind: 'relic',
-        relic: rel,
-        title: rel.name,
-        sub: 'RELIC · ' + rel.stat,
-        desc: rel.desc + (synergy ? ' ' + synergy : '')
-      });
+      if (relPool.length > 0) {
+        const rel = relPool[Math.floor(Math.random() * relPool.length)];
+        const synergy = this.getRelicSynergy(rel);
+        cards.push({
+          id: 'rew_rel_' + rel.id + '_' + Math.floor(Math.random() * 9999),
+          kind: 'relic',
+          relic: rel,
+          title: rel.name,
+          sub: 'RELIC · ' + rel.stat,
+          desc: rel.desc + (synergy ? ' ' + synergy : '')
+        });
+      } else {
+        cards.push({
+          id: 'rew_full_army_' + this.wave,
+          kind: 'rally',
+          rallyType: 'secondwind',
+          tier: 'legendary',
+          title: 'Second Wind',
+          sub: 'FULL RELIC ARMORY',
+          desc: 'Every non-Legendary and non-Unique squad expands by +25% (+2 minimum).'
+        });
+      }
 
       // Card 3: randomized army doctrine OR Boss Bounty Champion on Wave 3/6/9+
       if (this.wave % 3 === 0) {
@@ -700,8 +710,13 @@
       if (reward.kind === 'gamble') {
         if (Math.random() < 0.50) {
           const pool = RELICS.filter(r => !this.relics.includes(r.id));
-          const rel = pool.length ? pool[Math.floor(Math.random() * pool.length)] : RELICS[Math.floor(Math.random() * RELICS.length)];
-          this.relics.push(rel.id);
+          if (pool.length) {
+            const rel = pool[Math.floor(Math.random() * pool.length)];
+            this.relics.push(rel.id);
+          } else {
+            const eligible = this.squads.filter(sq => (sq.vetRank || 0) < 2).slice(0, 2);
+            for (const sq of eligible) sq.vetRank = (sq.vetRank || 0) + 1;
+          }
         } else {
           const candidates = this.squads.filter(sq => M.data.UNITS[sq.unitId] && M.data.UNITS[sq.unitId].cost < 30);
           if (candidates.length) {
@@ -744,6 +759,14 @@
           for (let i = 0; i < Math.min(3, eligible.length); i++) {
             eligible[i].vetRank = (eligible[i].vetRank || 0) + 1;
             eligible[i].count = eligible[i].maxCount || eligible[i].count;
+          }
+        } else if (reward.rallyType === 'secondwind') {
+          for (const sq of this.squads) {
+            const def = M.data.UNITS[sq.unitId];
+            if (!def || def.role === 'legendary' || def.role === 'unique' || def.unique) continue;
+            const baseMax = sq.maxCount || sq.count;
+            sq.maxCount = Math.min(240, Math.max(baseMax + 2, Math.ceil(baseMax * 1.25)));
+            sq.count = sq.maxCount;
           }
         } else if (reward.rallyType === 'legion') {
           for (const sq of this.squads) {

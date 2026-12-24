@@ -1,6 +1,6 @@
 # StratRealm
 
-A zero-build, browser-based autonomous **Fantasy × Historical × Sci-Fi × Cosmic Horror** battle simulator inspired by *Dominions*, featuring **handcrafted 3-pose pixel-art sprites**, **18 iconic realms (`103` units)**, **Unique champions limited to one copy per team**, **unit transformations (Vampires ↔ Bats / Dread Bat-Horror)**, **8 battle environments** (including *Neon Megacity* & *Steel Orbital Deck*), **regenerating energy shields**, **retro pixel-art unit cards**, **momentum-based charge physics**, and **equal gold-budget army balancing**.
+A zero-build, browser-based autonomous **Fantasy × Historical × Sci-Fi × Cosmic Horror** battle simulator inspired by *Dominions*, featuring **handcrafted 3-pose pixel-art sprites**, **18 iconic realms (`103` units)**, **Unique champions limited to one copy per team**, **unit transformations (Vampires ↔ Bats / Dread Bat-Horror)**, **18 faction-themed battle environments** (including *Neon Megacity*, *Temporal Nexus* & *Crimson Vampire Keep*), **regenerating energy shields**, **retro pixel-art unit cards**, **momentum-based charge physics**, and **equal gold-budget army balancing**.
 
 ## Game Modes
 
@@ -78,7 +78,7 @@ js/
     factions.js             # 18 realms, colors, strengths/weaknesses
     units.js                # 103 units with costs, weights, transforms, traits & unique champions
     spells.js               # 31 active spells / 32 defined (Solar Beam, Meteor Strike, Crimson Bat Storm...)
-    biomes.js               # 8 battle environments
+    biomes.js               # 18 faction-themed battle environments
     presets.js              # Weighted equal-budget army generator & 14 matchup presets
   audio/
     sound.js                # Procedural Web Audio warhorn, clashes, weapons, roar & spells

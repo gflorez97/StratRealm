@@ -396,17 +396,6 @@
       this.ui.syncControls();
     }
 
-    setSelectedSquadOrder(order) {
-      if (!this.selectedSquadUid) return false;
-      const simSquad = this.sim.squads.find(sq => sq.uid === this.selectedSquadUid);
-      if (!simSquad) return false;
-      simSquad.order = order;
-      simSquad.holdBroken = order === 'hold' ? false : simSquad.holdBroken;
-      simSquad.flankPhase = 0;
-      this.ui.syncControls();
-      return true;
-    }
-
     setSpeed(s) {
       this.speed = s;
       if (this.paused && s > 0) this.paused = false;
@@ -616,13 +605,6 @@
       };
       c.addEventListener('touchend', endTouch, { passive: false });
       c.addEventListener('touchcancel', endTouch, { passive: false });
-
-      document.querySelectorAll('[data-squad-order]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          this.setSelectedSquadOrder(btn.dataset.squadOrder);
-          document.querySelectorAll('[data-squad-order]').forEach(other => other.classList.toggle('active', other === btn));
-        });
-      });
 
       window.addEventListener('keydown', (e) => {
         this.keys[e.code] = true;
