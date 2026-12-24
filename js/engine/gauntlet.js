@@ -174,6 +174,12 @@
     constructor() {
       this.active = false;
       this.factionId = 'hoplites';
+      this.path = 'vanguard';
+      this.encounterChoices = [];
+      this.nextEncounter = null;
+      this.rerolls = 1;
+      this.objective = null;
+      this.objectiveReward = null;
       this.wave = 1;
       this.maxMilestone = 8;
       this.endless = false;
@@ -187,15 +193,20 @@
       this.pendingMilestone = false;
     }
 
-    startNew(factionId) {
+    startNew(factionId, pathId) {
       this.active = true;
       this.factionId = factionId || 'hoplites';
+      this.path = pathId || 'vanguard';
       this.wave = 1;
       this.endless = false;
       this.relics = [];
       this.rewards = [];
       this.totalSlain = 0;
       this.pendingMilestone = false;
+      this.encounterChoices = [];
+      this.nextEncounter = null;
+      this.rerolls = 1;
+      this.objective = null;
 
       // Start small! A tight ~210-260 pt warband (3 compact squads) that builds up battle by battle.
       this.squads = buildStarterWarband(this.factionId, 0);
@@ -208,14 +219,26 @@
         const r = RELICS.find(x => x.id === rid);
         if (r) r.apply(m);
       }
+      if (this.path === 'vanguard') {
+        m.armorAdd += 2;
+        m.speedMult *= 0.98;
+      } else if (this.path === 'swarm') {
+        m.hpMult *= 0.92;
+        m.speedMult *= 1.12;
+        m.cdMult *= 0.96;
+      } else if (this.path === 'champions') {
+        m.hpMult *= 1.08;
+        m.atkMult *= 1.08;
+      }
       return m;
     }
 
     getEnemyMods() {
       // Early and mid-run encounters are intentionally forgiving. Bosses remain
       // dangerous, but the run now scales in small increments instead of a spike.
+      let base;
       if (this.wave <= 2) {
-        return {
+        base = {
           hpMult: 0.82,
           atkMult: 0.84,
           armorAdd: 0,
@@ -225,10 +248,9 @@
           manaMult: 1,
           fearless: false
         };
-      }
-      if (this.wave <= 5) {
+      } else if (this.wave <= 5) {
         const growth = this.wave - 2;
-        return {
+        base = {
           hpMult: 0.88 + growth * 0.015,
           atkMult: 0.90 + growth * 0.015,
           armorAdd: 0,
@@ -238,10 +260,9 @@
           manaMult: 1,
           fearless: false
         };
-      }
-      if (this.wave <= 8) {
+      } else if (this.wave <= 8) {
         const growth = this.wave - 5;
-        return {
+        base = {
           hpMult: 0.96 + growth * 0.035,
           atkMult: 0.95 + growth * 0.025,
           armorAdd: growth,
@@ -251,19 +272,30 @@
           manaMult: 1,
           fearless: false
         };
+      } else {
+        const extra = this.wave - 8;
+        base = {
+          hpMult: 1.07 + extra * 0.055,
+          atkMult: 1.025 + extra * 0.04,
+          armorAdd: Math.min(6, 2 + extra),
+          cdMult: 1,
+          speedMult: 1,
+          shieldAdd: 0,
+          manaMult: 1,
+          fearless: false
+        };
       }
-
-      const extra = this.wave - 8;
-      return {
-        hpMult: 1.07 + extra * 0.055,
-        atkMult: 1.025 + extra * 0.04,
-        armorAdd: Math.min(6, 2 + extra),
-        cdMult: 1,
-        speedMult: 1,
-        shieldAdd: 0,
-        manaMult: 1,
-        fearless: false
-      };
+      const encounter = this.nextEncounter ? this.nextEncounter.path : null;
+      if (encounter === 'swarm') {
+        base.hpMult *= 0.82;
+        base.atkMult *= 0.90;
+        base.speedMult *= 1.05;
+      } else if (encounter === 'champions') {
+        base.hpMult *= 1.14;
+        base.atkMult *= 1.10;
+        base.armorAdd += 2;
+      }
+      return base;
     }
 
     rollNextEncounter() {
@@ -273,10 +305,47 @@
       this.enemyFaction = pickList[Math.floor(Math.random() * pickList.length)];
       const bList = M.data.BIOME_ORDER;
       this.biomeId = bList[Math.floor(Math.random() * bList.length)];
+      this._rollEncounterChoices();
+    }
+
+    _rollEncounterChoices() {
+      const D = M.data;
+      const paths = [
+        { id: 'vanguard', name: 'Vanguard Advance', icon: '⚔', desc: 'Standard composition with an elite front line and balanced pressure.' },
+        { id: 'swarm', name: 'Overwhelming Swarm', icon: '♟', desc: 'More enemies, lower individual strength. Better Bounty rewards.' },
+        { id: 'champions', name: 'Champion Host', icon: '♛', desc: 'Fewer enemies, stronger troops and a richer Relic reward.' }
+      ];
+      this.encounterChoices = paths.map((p, idx) => {
+        let faction = D.FACTION_ORDER.filter(f => f !== this.factionId)[Math.floor(Math.random() * (D.FACTION_ORDER.length - 1))];
+        let biome = D.BIOME_ORDER[Math.floor(Math.random() * D.BIOME_ORDER.length)];
+        return {
+          id: 'enc_' + this.wave + '_' + idx,
+          path: p.id,
+          name: p.name,
+          icon: p.icon,
+          desc: p.desc,
+          faction,
+          biome,
+          rewardHint: p.id === 'champions' ? 'Relic quality: rare+' : p.id === 'swarm' ? 'Army Bounty: extra units' : 'Balanced reward'
+        };
+      });
+      this.nextEncounter = null;
+    }
+
+    chooseEncounter(choiceId) {
+      const choice = this.encounterChoices.find(c => c.id === choiceId);
+      if (!choice) return false;
+      this.enemyFaction = choice.faction;
+      this.biomeId = choice.biome;
+      this.nextEncounter = choice;
+      this.encounterChoices = [];
+      return true;
     }
 
     buildWaveConfig() {
-      const budget = getWaveBudget(this.wave);
+      let budget = getWaveBudget(this.wave);
+      if (this.nextEncounter && this.nextEncounter.path === 'swarm') budget = Math.round(budget * 1.12);
+      if (this.nextEncounter && this.nextEncounter.path === 'champions') budget = Math.round(budget * 0.88);
       const C = M.const;
       const D = M.data;
       const zoneMinY = C.DEPLOY_MARGIN_Y + 60;
@@ -372,7 +441,8 @@
             x: C.WORLD_W - C.DEPLOY_MARGIN_X - C.DEPLOY_ZONE_W * 0.72,
             y: C.WORLD_H * 0.5,
             formation: 'line',
-            order: 'charge'
+            order: 'charge',
+            bossMechanic: this.wave % 6 === 0 ? 'regeneration' : this.wave % 9 === 0 ? 'summon' : 'shield'
           });
         }
       }
@@ -422,6 +492,27 @@
 
       this.pendingMilestone = (this.wave === this.maxMilestone && !this.endless);
       this.rewards = this._rollRewards();
+      const duration = sim.time || 0;
+      const routes = sim.stats.sides[0].routed || 0;
+      if (duration <= 75 && sim.stats.sides[0].lost <= Math.max(2, sim.stats.sides[0].startCount * 0.20)) {
+        this.objective = 'Swift Victory';
+        this.objectiveReward = 'relic reroll';
+      } else if (routes === 0) {
+        this.objective = 'Stand Unbroken';
+        this.objectiveReward = 'extra veteran';
+      } else if (sim.stats.sides[0].killed >= sim.stats.sides[1].startCount) {
+        this.objective = 'Decisive Kill';
+        this.objectiveReward = 'bonus bounty';
+      } else {
+        this.objective = 'Surviving Host';
+        this.objectiveReward = 'army morale';
+      }
+      if (this.objectiveReward === 'relic reroll') this.rerolls = Math.min(3, (this.rerolls || 0) + 1);
+      else if (this.objectiveReward === 'extra veteran') {
+        for (const sq of this.squads) {
+          if (!sq.vetRank && sq.maxCount >= 4) sq.vetRank = 1;
+        }
+      }
     }
 
     _rollRewards() {
@@ -467,13 +558,14 @@
       const rel = relPool.length > 0
         ? relPool[Math.floor(Math.random() * relPool.length)]
         : RELICS[Math.floor(Math.random() * RELICS.length)];
+      const synergy = this.getRelicSynergy(rel);
       cards.push({
         id: 'rew_rel_' + rel.id + '_' + Math.floor(Math.random() * 9999),
         kind: 'relic',
         relic: rel,
         title: rel.name,
         sub: 'RELIC · ' + rel.stat,
-        desc: rel.desc
+        desc: rel.desc + (synergy ? ' ' + synergy : '')
       });
 
       // Card 3: randomized army doctrine OR Boss Bounty Champion on Wave 3/6/9+
@@ -537,6 +629,16 @@
       }
 
       // Card 4: cross-realm bounty reinforcement or a second tactical army option.
+      if (Math.random() < 0.28) {
+        cards.push({
+          id: 'rew_gamble_' + this.wave,
+          kind: 'gamble',
+          tier: 'legendary',
+          title: 'Fortune of War',
+          sub: '50% · DOUBLE REWARD',
+          desc: 'Risk this choice: 50% chance to gain a second Relic, 50% chance to lose a random common squad.'
+        });
+      } else {
       const bountyFactions = D.FACTION_ORDER.filter(f => f !== this.factionId);
       const bountyFactionId = bountyFactions[Math.floor(Math.random() * bountyFactions.length)];
       const bountyPool = D.FACTIONS[bountyFactionId].unitIds
@@ -559,14 +661,62 @@
           desc: bountyUnit.desc
         });
       }
+      }
 
       return cards;
+    }
+
+    getRelicSynergy(rel) {
+      if (!rel) return null;
+      let count = 0;
+      const roles = {};
+      for (const sq of this.squads) {
+        const def = M.data.UNITS[sq.unitId];
+        if (!def) continue;
+        count += sq.maxCount || sq.count;
+        roles[def.role] = (roles[def.role] || 0) + (sq.maxCount || sq.count);
+      }
+      if (rel.id === 'rel_boots' || rel.id === 'rel_quickmarch') {
+        return roles.cavalry || roles.flying ? 'Synergy: cavalry/flying hosts gain the strongest value.' : 'Best with cavalry or flying squads.';
+      }
+      if (rel.id === 'rel_arcane') {
+        return roles.mage ? 'Synergy: ' + roles.mage + ' mage units amplify this Relic.' : 'Best with a mage-heavy army.';
+      }
+      if (rel.id === 'rel_steel' || rel.id === 'rel_plate') {
+        return roles.legendary || roles.unique ? 'Synergy: elite units receive the full stat increase.' : 'Steady value for every squad.';
+      }
+      if (rel.id === 'rel_vitality' || rel.id === 'rel_mercy') {
+        return count ? 'Synergy: scales across ' + count + ' surviving units.' : null;
+      }
+      if (rel.id === 'rel_crown' || rel.id === 'rel_resolve') {
+        return 'Synergy: morale and durability benefit every frontline role.';
+      }
+      return null;
     }
 
     applyReward(reward) {
       const C = M.const;
       if (!reward) return;
-      if (reward.kind === 'unit') {
+      if (reward.kind === 'gamble') {
+        if (Math.random() < 0.50) {
+          const pool = RELICS.filter(r => !this.relics.includes(r.id));
+          const rel = pool.length ? pool[Math.floor(Math.random() * pool.length)] : RELICS[Math.floor(Math.random() * RELICS.length)];
+          this.relics.push(rel.id);
+        } else {
+          const candidates = this.squads.filter(sq => M.data.UNITS[sq.unitId] && M.data.UNITS[sq.unitId].cost < 30);
+          if (candidates.length) {
+            const sq = candidates[Math.floor(Math.random() * candidates.length)];
+            const loss = Math.min(sq.count || 1, 2);
+            sq.count = Math.max(0, sq.count - loss);
+            sq.maxCount = sq.count;
+          }
+          this.squads = this.squads.filter(sq => (sq.count || sq.maxCount || 0) > 0);
+        }
+        this.wave++;
+        this.pendingMilestone = false;
+        this.rewards = [];
+        this.rollNextEncounter();
+      } else if (reward.kind === 'unit') {
         const def = M.data.UNITS[reward.unitId];
         if ((def.role === 'unique' || def.unique) && this.squads.some(sq => sq.unitId === def.id)) return;
         const isBack = def.role === 'mage' || def.role === 'ranged';

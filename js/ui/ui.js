@@ -1052,6 +1052,17 @@
       el('hud-timer').textContent = mm + ':' + ss;
       el('hud-kills').textContent = M.utils.formatNum(sim.stats.totalKills) + ' slain';
       el('hud-fps').textContent = Math.round(fps) + ' fps';
+      const hudTactic = el('hud-tactic');
+      if (hudTactic) {
+        const selectedUid = this.app.selectedSquadUid;
+        const sq = selectedUid ? sim.squads.find(s => s.uid === selectedUid) : null;
+        if (sq) {
+          const threat = sq.threatLevel >= 1.2 ? 'HIGH THREAT' : sq.threatLevel >= 0.55 ? 'CONTACT' : 'CLEAR';
+          hudTactic.textContent = 'Tactic: ' + (sq.order || 'advance').toUpperCase() + ' · ' + threat;
+        } else {
+          hudTactic.textContent = 'Tactic: —';
+        }
+      }
 
       // Refresh kill feed, legendary banner & selected unit inspector live
       const kf = el('kill-feed');
@@ -1062,13 +1073,14 @@
       }
       const tb = el('legendary-banner');
       if (tb) {
-        if (sim.legendaryBanner) {
+        if (sim.legendaryBanner || sim.cinematicBanner) {
+          const banner = sim.legendaryBanner || sim.cinematicBanner;
           tb.classList.remove('hidden');
-          tb.style.borderColor = sim.legendaryBanner.color;
-          tb.style.opacity = String(Math.min(1, sim.legendaryBanner.life / 0.8));
+          tb.style.borderColor = banner.color;
+          tb.style.opacity = String(Math.min(1, banner.life / 0.8));
           tb.innerHTML =
-            '<div class="tb-title" style="color:' + sim.legendaryBanner.color + '">' + sim.legendaryBanner.title + '</div>' +
-            '<div class="tb-sub">' + sim.legendaryBanner.sub + '</div>';
+            '<div class="tb-title" style="color:' + banner.color + '">' + banner.title + '</div>' +
+            '<div class="tb-sub">' + banner.sub + '</div>';
         } else {
           tb.classList.add('hidden');
           tb.innerHTML = '';
@@ -1237,6 +1249,12 @@
             return '<div class="mvp-item"><span style="color:' + fc + '">' + stars + u.def.name + '</span><span>' + u.kills + (u.kills === 1 ? ' kill · ' : ' kills · ') + M.utils.formatNum(u.dmgDealt) + ' dmg</span></div>';
           }).join('')
         : '<div class="muted" style="grid-column:1/-1">No heroes recorded.</div>';
+      if (sim.battleTimeline && sim.battleTimeline.length) {
+        const timeline = sim.battleTimeline.slice(-8).map(t =>
+          '<span>' + t.time + 's · ' + t.left + '/' + t.right + ' alive · ' + M.utils.formatNum(t.damage0 + t.damage1) + ' dmg</span>'
+        ).join('');
+        el('vic-mvps').insertAdjacentHTML('beforeend', '<div class="battle-timeline" style="grid-column:1/-1">' + timeline + '</div>');
+      }
     }
 
     /* ---- Presets Browser Modal (inside Custom Setup) ---- */
@@ -1379,11 +1397,53 @@
     }
 
     /* ---- Roguelike Gauntlet Setup & Reward Screens ---- */
+    renderGauntletEncounter() {
+      const ov = el('gauntlet-setup-overlay');
+      const g = this.app.gauntlet;
+      const D = M.data;
+      if (!ov) return;
+      ov.classList.remove('hidden');
+      ov.innerHTML =
+        '<div class="card-deck-shell modal-shell" role="dialog" aria-label="Choose next Gauntlet encounter">' +
+          '<div class="deck-header">' +
+            '<div class="deck-title-group"><div>' +
+              '<div class="deck-kicker">WAVE ' + (g.wave + 1) + ' · CHOOSE THE NEXT THREAT</div>' +
+              '<h2 class="deck-title">ENCOUNTER ROUTE</h2>' +
+              '<div class="deck-sub">Each route changes the enemy faction, biome and reward pressure.</div>' +
+            '</div></div>' +
+          '</div>' +
+          '<div class="realm-pick-grid gauntlet-encounter-grid">' +
+            g.encounterChoices.map(choice => {
+              const fac = D.FACTIONS[choice.faction];
+              const biome = D.BIOMES[choice.biome];
+              return '<button type="button" class="realm-pick-card encounter-choice" data-gauntlet-encounter="' + choice.id + '">' +
+                '<span class="encounter-icon">' + choice.icon + '</span>' +
+                '<div class="rpc-info">' +
+                  '<div class="rpc-name">' + choice.name + '</div>' +
+                  '<div class="rpc-title" style="color:' + fac.colors.glow + '">' + fac.name + ' · ' + (biome ? biome.name : 'Unknown Battlefield') + '</div>' +
+                  '<div class="encounter-desc">' + choice.desc + '</div>' +
+                  '<div class="encounter-hint">' + choice.rewardHint + '</div>' +
+                '</div>' +
+              '</button>';
+            }).join('') +
+          '</div>' +
+        '</div>';
+      ov.querySelectorAll('[data-gauntlet-encounter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          g.chooseEncounter(btn.dataset.gauntletEncounter);
+          ov.classList.add('hidden');
+          ov.innerHTML = '';
+          this.app.launchGauntletWave();
+        });
+      });
+    }
+
     renderGauntletSetup() {
       const ov = el('gauntlet-setup-overlay');
       const D = M.data;
       const best = M.gauntlet.loadBestWave();
       const selected = this._gauntletFaction || 'samurai';
+      const selectedPath = this._gauntletPath || 'vanguard';
       ov.innerHTML =
         '<div class="card-deck-shell modal-shell" role="dialog" aria-label="Gauntlet Run Setup">' +
           '<div class="deck-header">' +
@@ -1408,6 +1468,19 @@
               );
             }).join('') +
           '</div>' +
+          '<div class="deck-kicker gauntlet-path-kicker">CHOOSE A RUN DOCTRINE</div>' +
+          '<div class="gauntlet-path-grid">' +
+            [
+              { id: 'vanguard', icon: '⚔', name: 'Vanguard', desc: '+2 armor · steady front line' },
+              { id: 'swarm', icon: '♟', desc: '+12% movement · faster attacks · 8% less HP', name: 'Rapid Swarm' },
+              { id: 'champions', icon: '♛', desc: '+8% HP · +8% attack · heroic presence', name: 'Champion Host' }
+            ].map(path =>
+              '<button type="button" class="realm-pick-card gauntlet-path-card' + (path.id === selectedPath ? ' selected' : '') + '" data-g-path="' + path.id + '">' +
+                '<span class="encounter-icon">' + path.icon + '</span>' +
+                '<div class="rpc-info"><div class="rpc-name">' + path.name + '</div><div class="encounter-desc">' + path.desc + '</div></div>' +
+              '</button>'
+            ).join('') +
+          '</div>' +
           '<div class="gauntlet-start-bar">' +
             '<button type="button" class="btn btn-gold btn-lg" id="btn-gs-start">🔥 BEGIN GAUNTLET (' + D.FACTIONS[selected].shortName.toUpperCase() + ')</button>' +
           '</div>' +
@@ -1419,9 +1492,15 @@
           this.renderGauntletSetup();
         });
       });
+      ov.querySelectorAll('[data-g-path]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this._gauntletPath = btn.dataset.gPath;
+          this.renderGauntletSetup();
+        });
+      });
       ov.querySelector('#btn-gs-start').addEventListener('click', () => {
         this.app.sound.unlock();
-        this.app.startGauntlet(selected);
+        this.app.startGauntlet(selected, selectedPath);
       });
     }
 
@@ -1480,6 +1559,11 @@
             '</div></div>' +
             '<button type="button" class="btn-pixel-close" id="btn-gr-menu">⌂ EXIT</button>' +
           '</div>' +
+          '<div class="reward-objective">' +
+            '<span>OBJECTIVE: ' + g.objective + '</span>' +
+            '<span>Reward: ' + g.objectiveReward + '</span>' +
+            '<button type="button" class="mini-px-btn" id="btn-gr-reroll"' + (g.rerolls > 0 ? '' : ' disabled') + '>↻ Reroll ×' + g.rerolls + '</button>' +
+          '</div>' +
           '<div class="tcg-grid reward-grid">' + cardsHtml + '</div>' +
         '</div>';
 
@@ -1489,6 +1573,15 @@
         paintCardArt(cv, uid, fac, D.UNITS[uid], 0, 1, true);
       });
       ov.querySelector('#btn-gr-menu').addEventListener('click', () => this.app.openTitle());
+      const rerollBtn = ov.querySelector('#btn-gr-reroll');
+      if (rerollBtn) {
+        rerollBtn.addEventListener('click', () => {
+          if (g.rerolls <= 0) return;
+          g.rerolls--;
+          g.rewards = g._rollRewards();
+          this.renderGauntletRewards();
+        });
+      }
       ov.querySelectorAll('[data-rew-idx]').forEach(elCard => {
         elCard.addEventListener('click', () => {
           const idx = parseInt(elCard.dataset.rewIdx, 10);

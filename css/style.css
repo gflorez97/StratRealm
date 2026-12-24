@@ -1813,6 +1813,78 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
 }
 .mode-card.featured .mode-meta { color: #ffc873; }
 
+.gauntlet-encounter-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 980px;
+  margin: 18px auto 0;
+}
+.encounter-choice {
+  min-height: 150px;
+  align-items: flex-start;
+  text-align: left;
+}
+.encounter-icon {
+  font-size: 26px;
+  color: #ffe38e;
+  text-shadow: 2px 2px 0 #090602, 0 0 12px rgba(255, 219, 112, 0.35);
+}
+.encounter-desc {
+  margin-top: 8px;
+  color: #d4d0c4;
+  font-family: var(--font-pixel-body);
+  font-size: 17px;
+  line-height: 1.15;
+}
+.encounter-hint {
+  margin-top: 9px;
+  color: #91dfff;
+  font-family: var(--font-pixel);
+  font-size: 8.5px;
+  text-transform: uppercase;
+}
+.gauntlet-path-kicker {
+  max-width: 980px;
+  margin: 14px auto 8px;
+  text-align: left;
+}
+.gauntlet-path-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 980px;
+  margin: 0 auto;
+}
+.gauntlet-path-card {
+  min-height: 92px;
+}
+.reward-objective {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  max-width: 980px;
+  margin: 10px auto;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 218, 126, 0.28);
+  background: rgba(10, 12, 18, 0.72);
+  color: #d8d1bc;
+  font-family: var(--font-pixel);
+  font-size: 8.5px;
+}
+.battle-timeline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  margin-top: 8px;
+  padding: 7px;
+  border: 1px solid rgba(156, 198, 255, 0.18);
+  background: rgba(8, 10, 16, 0.62);
+  color: #bdc7d7;
+  font-family: var(--font-pixel);
+  font-size: 7.5px;
+  line-height: 1.5;
+}
+
 /* ---- Shared Modals (Presets, Saved Armies, Gauntlet, Duel) ---- */
 .modal-shell {
   width: min(1020px, 100%);
@@ -2177,6 +2249,11 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
   .preset-card-desc { font-size: 15.5px; }
   .title-hint { font-size: 15.5px; }
   .mode-grid { grid-template-columns: 1fr; gap: 8px; margin-bottom: 12px; }
+  .gauntlet-encounter-grid,
+  .gauntlet-path-grid { grid-template-columns: 1fr; }
+  .encounter-choice,
+  .gauntlet-path-card { min-height: 82px; }
+  .reward-objective { flex-wrap: wrap; }
   .mode-card { padding: 11px 12px 10px; }
   .mode-badge { position: static; align-self: flex-start; margin-bottom: 2px; }
   .mode-title { font-size: 10.5px; }

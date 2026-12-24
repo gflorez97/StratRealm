@@ -105,9 +105,9 @@
       this.ui.setMode('gauntlet_setup');
     }
 
-    startGauntlet(factionId) {
+    startGauntlet(factionId, pathId) {
       this.gameMode = 'gauntlet';
-      this.gauntlet.startNew(factionId);
+      this.gauntlet.startNew(factionId, pathId);
       this.launchGauntletWave();
     }
 
@@ -134,7 +134,12 @@
 
     pickGauntletReward(reward) {
       this.gauntlet.applyReward(reward);
-      this.launchGauntletWave();
+      if (this.gauntlet.encounterChoices && this.gauntlet.encounterChoices.length > 0) {
+        this.mode = 'gauntlet_encounter';
+        this.ui.renderGauntletEncounter();
+      } else {
+        this.launchGauntletWave();
+      }
     }
 
     openDuelSetup() {
@@ -380,7 +385,8 @@
         this.launchGauntletWave();
         return;
       }
-      this.config.seed = Math.floor(Math.random() * 99999);
+      // Preserve the seed so Rematch is a reproducible replay of the same setup.
+      this.config.seed = this.config.seed || Math.floor(Math.random() * 99999);
       this.startConfiguredBattle();
     }
 
@@ -388,6 +394,17 @@
       if (this.mode !== 'battle') return;
       this.paused = !this.paused;
       this.ui.syncControls();
+    }
+
+    setSelectedSquadOrder(order) {
+      if (!this.selectedSquadUid) return false;
+      const simSquad = this.sim.squads.find(sq => sq.uid === this.selectedSquadUid);
+      if (!simSquad) return false;
+      simSquad.order = order;
+      simSquad.holdBroken = order === 'hold' ? false : simSquad.holdBroken;
+      simSquad.flankPhase = 0;
+      this.ui.syncControls();
+      return true;
     }
 
     setSpeed(s) {
@@ -474,6 +491,8 @@
           const pickR = Math.max(22, 22 / this.cam.zoom);
           const u = this.sim.pickUnitAt(w.x, w.y, pickR);
           this.selectedUnitId = u ? u.id : -1;
+          if (u) this.selectedSquadUid = u.squadUid;
+          if (u) this.selectedSquadUid = u.squadUid;
           if (!u) this.cam.followUnitId = -1;
           this.ui.renderInspector();
         }
@@ -597,6 +616,13 @@
       };
       c.addEventListener('touchend', endTouch, { passive: false });
       c.addEventListener('touchcancel', endTouch, { passive: false });
+
+      document.querySelectorAll('[data-squad-order]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.setSelectedSquadOrder(btn.dataset.squadOrder);
+          document.querySelectorAll('[data-squad-order]').forEach(other => other.classList.toggle('active', other === btn));
+        });
+      });
 
       window.addEventListener('keydown', (e) => {
         this.keys[e.code] = true;

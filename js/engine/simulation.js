@@ -30,7 +30,10 @@
       this.events = []; // audio & camera impulse events
       this.killFeed = [];
       this.legendaryBanner = null;
+      this.cinematicBanner = null;
       this.slowMoTimer = 0;
+      this.battleTimeline = [];
+      this.timelineTimer = 0;
       this.sideMods = [null, null];
 
       this.terrain = null;
@@ -87,6 +90,7 @@
       this.events = [];
       this.killFeed = [];
       this.legendaryBanner = null;
+      this.cinematicBanner = null;
       this.slowMoTimer = 0;
       this.sideMods = config.sideMods || [null, null];
       this.time = 0;
@@ -95,6 +99,8 @@
       this.nextUnitId = 1;
       this.stats = this._emptyStats();
       this._uniqueUnitIdsBySide = [new Set(), new Set()];
+      this.battleTimeline = [];
+      this.timelineTimer = 0;
 
       const rawSquads = (config.squads || []);
       for (let i = 0; i < rawSquads.length; i++) {
@@ -132,6 +138,7 @@
         underFireTimer: 0,
         centerX: sqCfg.x,
         centerY: sqCfg.y,
+        bossMechanic: sqCfg.bossMechanic || null,
         tacticTimer: 0,
         tactic: 'advance',
         tacticObjectiveX: sqCfg.x,
@@ -147,6 +154,13 @@
         const u = this._createUnit(def, sqCfg.side, sq.uid, sqCfg.x + slots[i].x, sqCfg.y + slots[i].y, i, sqCfg.vetRank || 0);
         u.slotOffX = slots[i].x;
         u.slotOffY = slots[i].y;
+        u.gauntletBossMechanic = sq.bossMechanic || null;
+        u.bossMechanicTimer = 0;
+        u.bossSummonCount = 0;
+        if (u.gauntletBossMechanic === 'shield') {
+          u.maxEnergyShield = Math.max(u.maxEnergyShield || 0, u.maxHp * 0.18);
+          u.energyShield = u.maxEnergyShield;
+        }
         this.units.push(u);
       }
       sq.aliveCount = slots.length;
@@ -355,6 +369,13 @@
       this.phase = 'running';
       this.events.push({ type: 'horn' });
       this._recomputeStats();
+      this.cinematicBanner = bannerTitle ? {
+        title: bannerTitle,
+        sub: bannerSub || 'CLASH OF REALMS',
+        color: '#bfe9ff',
+        life: 2.2,
+        maxLife: 2.2
+      } : null;
       if (bannerTitle) {
         this.flashColor = '#ffe6a3';
         this.flashAlpha = 0.16;
@@ -382,6 +403,19 @@
       }
 
       this.time += dt;
+      this.timelineTimer -= dt;
+      if (this.timelineTimer <= 0) {
+        this.timelineTimer = 5;
+        if (this.battleTimeline.length < 24) {
+          this.battleTimeline.push({
+            time: Math.floor(this.time),
+            left: this.stats.sides[0].alive,
+            right: this.stats.sides[1].alive,
+            damage0: Math.round(this.stats.sides[0].dmgDealt),
+            damage1: Math.round(this.stats.sides[1].dmgDealt)
+          });
+        }
+      }
       const C = M.const;
       const units = this.units;
       const n = units.length;
@@ -526,6 +560,25 @@
         // Mana regeneration
         if (u.maxMana > 0) {
           u.mana = Math.min(u.maxMana, u.mana + (def.manaRegen || 8) * (u.manaRegenMult || 1) * dt);
+        }
+
+        // Gauntlet boss mechanics: deliberately sparse, bounded effects.
+        if (u.gauntletBossMechanic) {
+          u.bossMechanicTimer = (u.bossMechanicTimer || 0) - dt;
+          if (u.bossMechanicTimer <= 0) {
+            u.bossMechanicTimer = u.gauntletBossMechanic === 'summon' ? 8.0 : 5.0;
+            if (u.gauntletBossMechanic === 'regeneration') {
+              u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.035);
+            } else if (u.gauntletBossMechanic === 'shield') {
+              u.energyShield = Math.min(u.maxEnergyShield || u.maxHp * 0.18, (u.energyShield || 0) + u.maxHp * 0.08);
+            } else if (u.gauntletBossMechanic === 'summon' && (u.bossSummonCount || 0) < 3) {
+              const summonSpell = M.data.SPELLS.spawn_brood;
+              if (summonSpell && this.units.length < M.const.MAX_UNITS - 20) {
+                this._executeSpell(u, summonSpell, u.x - u.facing * 70, u.y, idMap);
+                u.bossSummonCount = (u.bossSummonCount || 0) + 1;
+              }
+            }
+          }
         }
 
         // Regeneration trait (disabled while burning)
@@ -1821,6 +1874,17 @@
 
     _executeSpell(caster, spell, tx, ty, idMap) {
       if (spell.sound) this.events.push({ type: 'spell', sound: spell.sound, shake: spell.shake || 0 });
+      if (['meteor','orbital_strike','starfall','solar_beam','rail_beam','missile_barrage','orbital_strike'].indexOf(spell.id) !== -1 ||
+          spell.type === 'meteor' || spell.type === 'beam') {
+        this.cinematicBanner = {
+          title: spell.name.toUpperCase(),
+          sub: caster.def.name + ' unleashes a signature technique',
+          color: spell.color || '#dff5ff',
+          life: 1.25,
+          maxLife: 1.25
+        };
+        this.slowMoTimer = Math.max(this.slowMoTimer, spell.shake && spell.shake >= 10 ? 0.28 : 0.12);
+      }
       if (spell.id === 'meteor_strike' || spell.id === 'orbital_strike' || spell.id === 'starfall') {
         this._pushFeed('✦ ' + caster.def.name + ' calls ' + spell.name + '!', spell.color, 'spell');
       }
@@ -2521,6 +2585,10 @@
 
     _updateVisuals(dt) {
       if (this.flashAlpha > 0) this.flashAlpha = Math.max(0, this.flashAlpha - dt * 0.95);
+      if (this.cinematicBanner) {
+        this.cinematicBanner.life -= dt;
+        if (this.cinematicBanner.life <= 0) this.cinematicBanner = null;
+      }
       for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
         const ft = this.floatingTexts[i];
         ft.life -= dt;
