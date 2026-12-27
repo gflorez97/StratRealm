@@ -49,11 +49,11 @@ Use a **two-canvas layered stack** so 3D terrain looks crisp and dimensional whi
   - `threeY = getElevationHeight(simX, simY)` (e.g., `0` baseline open ground, `+110..+145` plateau summits, `-26..-38` recessed riverbed/oasis bed)
   - `threeZ = simY`
 - Units with `airZ` or `flying` hover above terrain height: `threeY = max(terrainY, waterY) + flyHeight + bob`.
-- **Camera**: Fixed tilted perspective (`FOV ~34–38°`, pitch `~44–50°` above horizontal, looking north toward `-Z`) so vertical elevation, cliff sides, riverbanks, bridges, and barricades read instantly — with optional tilt/orbit toggle later if desired.
+- **Camera**: Fixed tilted perspective (`FOV ~34–38°`, pitch `~44–50°` above horizontal, looking north toward `-Z`) — no orbit/tilt controls, chosen specifically so 2D pixel-art billboard sprites always face the viewer cleanly while vertical elevation, cliff sides, riverbanks, bridges, and barricades read unmistakably.
 
 ### Why Vendored Three.js Over Raw WebGL
-- **Three.js (`js/vendor/three.min.js`)**: ~600 KB static file; handles context resize, raycasting, `InstancedMesh`, shadow maps, `CanvasTexture`, tone mapping, and lighting out of the box with low maintenance burden.
-- **Alternative (Raw WebGL1/2)**: Saves ~600 KB, zero vendor files, but requires hand-writing and maintaining ~500–800 lines of GLSL shaders, matrix math, raycasting, and resize/context-loss handling. Recommend **Three.js** unless minimizing repo size is a strict requirement.
+- **Locked choice — Vendored Three.js (`js/vendor/three.min.js`)**: ~600 KB static file; handles context resize, raycasting, `InstancedMesh`, shadow maps, `CanvasTexture`, tone mapping, and lighting out of the box with low maintenance burden.
+- (Raw WebGL1/2 was considered and ruled out due to ~500–800 lines of custom shaders/math maintenance.)
 
 ---
 
@@ -65,13 +65,13 @@ Use a **two-canvas layered stack** so 3D terrain looks crisp and dimensional whi
 | `js/render/renderer3d.js` | **Add** | New `BattleRenderer3D` implementing the same public surface as `BattleRenderer` (`resize`, `clearDecals`, `flushDecals`, `render`, `getMinimapRect`, `viewW`, `viewH`, plus `screenToWorld(sx, sy, sim)` raycast). |
 | `js/render/terrain.js` | **Modify** | Export `props`, `riverPts`, `oasis`, and `patches` arrays plus continuous `sampleHeight(wx, wy)` (or export `terrain.elevationGrid` helper with bilinear interpolation). Stop relying solely on painted 2D ellipse contours for hill height readability. |
 | `js/render/sprites.js` | **Modify** | Add `buildWebGLAtlas()` packing all ready unit PNGs + procedural fallbacks (including alt forms and pose 2 attack-FX frames) into a single `NEAREST`-filtered sprite atlas with UV lookup metadata `{ u0, v0, u1, v1, w, h, anchorY }`. Rebuild/patch slot when async PNG finishes loading. |
-| `js/render/renderer.js` | **Keep (Fallback)** | Remains intact for `?renderer=2d`, `file://` direct open, and WebGL failure fallback. |
-| `js/engine/director.js` | **Modify** | Extend `Camera` with `pitch`, `fov`, optional `yaw`, 3D frustum clamping, and `screenToWorld` hook delegating to renderer ground-plane/heightmap raycast when 3D is active. |
+| `js/render/renderer.js` | **Keep (Best-Effort Fallback)** | Remains intact for `?renderer=2d`, `file://` direct open, and WebGL failure fallback. Must **never** constrain simulation capabilities or 3D visual features. |
+| `js/engine/director.js` | **Modify** | Extend `Camera` with fixed `pitch`, `fov`, 3D frustum clamping, and `screenToWorld` hook delegating to renderer ground-plane/heightmap raycast when 3D is active. |
 | `js/core/constants.js` | **Modify** | Add `RENDER_3D` config block (`ELEV_SCALE`, `WATER_Y`, `DEFAULT_PITCH_DEG`, `FOV`, `MESH_SEG_X`, `MESH_SEG_Y`). |
 | `js/main.js` | **Modify** | Select `BattleRenderer3D` vs `BattleRenderer` (auto-fallback if WebGL unavailable, `file:`, or `?renderer=2d`), pass `#battle-hud-canvas`, route pointer picking/dragging through 3D raycast `screenToWorld`. |
 | `index.html` | **Modify** | Add `<canvas id="battle-hud-canvas">`, load `js/vendor/three.min.js` and `js/render/renderer3d.js`, bump `?v=` cache-bust tags. |
 | `css/style.css` | **Modify** | Position `#battle-hud-canvas` directly over `#battle-canvas` (`position: fixed; inset: 0; pointer-events: none; z-index: 1;`). |
-| `js/ui/ui.js` | **Minor / Optional** | Optional graphics toggle (`3D / 2D Classic` or `Pitch / Shadows` preset in menu/HUD) and `renderer=2d` note if fallback triggers. |
+| `js/ui/ui.js` | **Minor / Optional** | Optional graphics toggle (`3D / 2D Safe Mode`) and subtle fallback banner if WebGL is unavailable. |
 
 ---
 
@@ -134,9 +134,9 @@ Use a **two-canvas layered stack** so 3D terrain looks crisp and dimensional whi
 
 ### Phase 5 — 3D Props, Trees & Persistent Terrain Decals
 - [ ] Convert `decalCanvas` (`2400×1400`) updates in `flushDecals(sim)` to mark a Three.js `CanvasTexture` dirty (`needsUpdate = true`) only on frames when new decals arrive (`sim.decalQueue.length > 0`). Clear via `clearDecals()`.
-- [ ] Render scenic props from `terrain.props` using terrain-grounded 3D geometry / crisp billboards:
-  - Trees (`deep_forest`, `ice_pines`, `ruins_trees`): layered stylized low-poly trunks + foliage tiers OR crisp pixel-art tree billboards with translucent canopy alpha when a unit stands behind (optional readability pass).
-  - Pillars / obelisks / crypts / torii / pylons / monoliths: simple textured low-poly extruded boxes/cylinders/obelisks with biome palettes matching existing `drawProp()` colors so shadows fall across the ground cleanly.
+- [ ] Render scenic props from `terrain.props` as **stylized low-poly 3D meshes** grounded at `getSmoothElevationAt(p.x, p.y)`:
+  - Trees (`deep_forest`, `ice_pines`, `ruins_trees`): layered low-poly trunks + tiered foliage cones/icosahedrons with biome tints (soft canopy fade/transparency if a selected/hovered unit sits behind a tall tree).
+  - Pillars / obelisks / crypts / torii / pylons / monoliths: textured low-poly extruded boxes/cylinders/arches/obelisks matching existing `drawProp()` biome palettes and casting crisp shadows onto lower ground.
   - Ensure props stay strictly clear of army spawn bands (preserve the `bd39d26` fix).
 - [ ] **Done when:** Units visibly walk **behind** hills, barricades, pillars, and trees with accurate occlusion, and corpses/blood/craters wrap faithfully across sloped hillsides.
 
@@ -196,10 +196,11 @@ Use a **two-canvas layered stack** so 3D terrain looks crisp and dimensional whi
 
 ---
 
-## 7. Open Decisions Before Starting Implementation
+## 7. Locked Decisions
 
-Confirm these before kicking off Phase 0:
-1. **Library**: Vendor **Three.js** (`js/vendor/three.min.js`, recommended) vs write custom raw WebGL shaders?
-2. **Camera**: Keep camera **fixed pitch** (with pan/zoom only, like today) or also expose an optional **tilt/orbit toggle** (e.g. `Q`/`E` or right-drag)?
-3. **Props & barricades**: Keep **pixel-art billboards** for trees/ruins (cohesive retro look) or build **stylized low-poly 3D meshes** (crisper silhouettes & cast shadows)?
-4. **2D Renderer Fallback**: Keep `BattleRenderer` (2D) permanently as `?renderer=2d` / `file://` safe mode (recommended) or retire it once 3D is mature?
+All pre-implementation decisions are confirmed (status: **approved for planning — implementation not started yet**):
+
+1. **Library**: **Vendored Three.js** (`js/vendor/three.min.js`) — zero-build, no CDN dependency, works on GitHub Pages and `play.bat`.
+2. **Camera**: **Fixed pitch** (pan/zoom/shake/follow only, no orbit or tilt controls) to keep 2D pixel-art billboard sprites reading cleanly from a consistent angle.
+3. **Props & Barricades**: **Stylized low-poly 3D meshes** for trees, pillars, ruins, crypts, torii, obelisks, pylons, bridges, fords, and barricades (with biome palettes and grounded shadows).
+4. **2D Renderer Fallback**: **Keep `BattleRenderer` (2D) as best-effort `?renderer=2d` / `file://` safe mode only.** All new terrain, lighting, and visual features target `BattleRenderer3D` first — 2D fallback parity must **never** hold back simulation capabilities or 3D visual quality.
