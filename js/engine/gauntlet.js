@@ -123,7 +123,8 @@
     const nonTitan = units.filter(u => u.role !== 'legendary' && u.role !== 'unique' && u.role !== 'mage').sort((a, b) => a.cost - b.cost);
 
     // Pick 3 iconic starter roles: frontline core, ranged/support, and 1 small elite/cavalry squad
-    const front = nonTitan.find(u => u.role === 'pike' || u.role === 'infantry') || nonTitan[0] || units[0];
+    const nonUnique = units.filter(u => !u.unique && u.role !== 'unique');
+    const front = nonTitan.find(u => u.role === 'pike' || u.role === 'infantry') || nonTitan[0] || nonUnique[0] || units[0];
     const ranged = nonTitan.find(u => u.id !== front.id && (u.role === 'ranged' || u.range > 80)) ||
                    nonTitan.find(u => u.id !== front.id) || front;
     const elite = nonTitan.find(u => u.id !== front.id && u.id !== ranged.id && u.cost >= ranged.cost) ||
@@ -144,7 +145,9 @@
     specs.forEach((sp, idx) => {
       const def = sp.def;
       if (!def) return;
-      const cnt = Math.max(sp.min, Math.min(sp.max, Math.round((baseBudget * sp.share) / def.cost)));
+      const isUnique = !!(def.unique || def.role === 'unique');
+      if (isUnique && mergedById[def.id]) return;
+      const cnt = isUnique ? 1 : Math.max(sp.min, Math.min(sp.max, Math.round((baseBudget * sp.share) / def.cost)));
       if (mergedById[def.id]) {
         mergedById[def.id].count += cnt;
         mergedById[def.id].maxCount += cnt;
@@ -180,6 +183,7 @@
       this.rerolls = 1;
       this.objective = null;
       this.objectiveReward = null;
+      this.moraleBoostWaves = 0;
       this.wave = 1;
       this.maxMilestone = 8;
       this.endless = false;
@@ -207,6 +211,8 @@
       this.nextEncounter = null;
       this.rerolls = 1;
       this.objective = null;
+      this.objectiveReward = null;
+      this.moraleBoostWaves = 0;
 
       // Start small! A tight ~210-260 pt warband (3 compact squads) that builds up battle by battle.
       this.squads = buildStarterWarband(this.factionId, 0);
@@ -230,6 +236,7 @@
         m.hpMult *= 1.08;
         m.atkMult *= 1.08;
       }
+      if ((this.moraleBoostWaves || 0) > 0) m.fearless = true;
       return m;
     }
 
@@ -298,8 +305,12 @@
       return base;
     }
 
+    _eligibleEnemyFactions() {
+      return M.data.FACTION_ORDER.filter(f => f !== this.factionId && f !== 'temporal');
+    }
+
     rollNextEncounter() {
-      const fList = M.data.FACTION_ORDER.filter(f => f !== this.factionId);
+      const fList = this._eligibleEnemyFactions();
       const pool = fList.filter(f => f !== this.enemyFaction);
       const pickList = pool.length > 0 ? pool : fList;
       this.enemyFaction = pickList[Math.floor(Math.random() * pickList.length)];
@@ -315,9 +326,18 @@
         { id: 'swarm', name: 'Overwhelming Swarm', icon: '♟', desc: 'More enemies, lower individual strength. Better Bounty rewards.' },
         { id: 'champions', name: 'Champion Host', icon: '♛', desc: 'Fewer enemies, stronger troops and a richer Relic reward.' }
       ];
+      const usedFacs = new Set();
+      const usedBiomes = new Set();
+      const allFacs = this._eligibleEnemyFactions();
       this.encounterChoices = paths.map((p, idx) => {
-        let faction = D.FACTION_ORDER.filter(f => f !== this.factionId)[Math.floor(Math.random() * (D.FACTION_ORDER.length - 1))];
-        let biome = D.BIOME_ORDER[Math.floor(Math.random() * D.BIOME_ORDER.length)];
+        const fPool = allFacs.filter(f => !usedFacs.has(f));
+        const pickFacs = fPool.length ? fPool : allFacs;
+        const faction = pickFacs[Math.floor(Math.random() * pickFacs.length)];
+        usedFacs.add(faction);
+        const bPool = D.BIOME_ORDER.filter(b => !usedBiomes.has(b));
+        const pickBiomes = bPool.length ? bPool : D.BIOME_ORDER;
+        const biome = pickBiomes[Math.floor(Math.random() * pickBiomes.length)];
+        usedBiomes.add(biome);
         return {
           id: 'enc_' + this.wave + '_' + idx,
           path: p.id,
@@ -356,11 +376,13 @@
         // Early waves: compact matching warband (2-3 crisp enemy squads, no overwhelming spam!)
         const eFac = D.FACTIONS[this.enemyFaction] || D.FACTIONS.undead;
         const eUnits = eFac.unitIds.map(id => D.UNITS[id]).filter(Boolean);
-        const nonTitan = eUnits.filter(u => u.role !== 'legendary' && u.role !== 'unique' && u.role !== 'mage').sort((a, b) => a.cost - b.cost);
-        const front = nonTitan.find(u => u.role === 'pike' || u.role === 'infantry') || nonTitan[0] || eUnits[0];
-        const second = nonTitan.find(u => u.id !== front.id && (u.role === 'ranged' || u.range > 80)) ||
-                       nonTitan.find(u => u.id !== front.id) || front;
-        const third = (this.wave >= 2) ? (nonTitan.find(u => u.id !== front.id && u.id !== second.id) || second) : null;
+        const nonUnique = eUnits.filter(u => !u.unique && u.role !== 'unique');
+        const nonTitan = nonUnique.filter(u => u.role !== 'legendary' && u.role !== 'mage').sort((a, b) => a.cost - b.cost);
+        const fallbackUnits = nonTitan.length ? nonTitan : (nonUnique.length ? nonUnique : D.FACTIONS.undead.unitIds.map(id => D.UNITS[id]).filter(u => u && !u.unique && u.role !== 'legendary'));
+        const front = fallbackUnits.find(u => u.role === 'pike' || u.role === 'infantry') || fallbackUnits[0];
+        const second = fallbackUnits.find(u => u.id !== front.id && (u.role === 'ranged' || u.range > 80)) ||
+                       fallbackUnits.find(u => u.id !== front.id) || front;
+        const third = (this.wave >= 2) ? (fallbackUnits.find(u => u.id !== front.id && u.id !== second.id) || second) : null;
 
         const eSpecs = third
           ? [
@@ -496,22 +518,33 @@
       const routes = sim.stats.sides[0].routed || 0;
       if (duration <= 75 && sim.stats.sides[0].lost <= Math.max(2, sim.stats.sides[0].startCount * 0.20)) {
         this.objective = 'Swift Victory';
-        this.objectiveReward = 'relic reroll';
+        this.objectiveReward = 'relic reroll (+1)';
+        this.rerolls = Math.min(3, (this.rerolls || 0) + 1);
       } else if (routes === 0) {
         this.objective = 'Stand Unbroken';
         this.objectiveReward = 'extra veteran';
-      } else if (sim.stats.sides[0].killed >= sim.stats.sides[1].startCount) {
-        this.objective = 'Decisive Kill';
-        this.objectiveReward = 'bonus bounty';
-      } else {
-        this.objective = 'Surviving Host';
-        this.objectiveReward = 'army morale';
-      }
-      if (this.objectiveReward === 'relic reroll') this.rerolls = Math.min(3, (this.rerolls || 0) + 1);
-      else if (this.objectiveReward === 'extra veteran') {
         for (const sq of this.squads) {
           if (!sq.vetRank && sq.maxCount >= 4) sq.vetRank = 1;
         }
+      } else if (sim.stats.sides[0].killed >= sim.stats.sides[1].startCount) {
+        this.objective = 'Decisive Kill';
+        this.objectiveReward = 'bonus bounty (+2 units)';
+        const elig = this.squads
+          .filter(sq => {
+            const d = M.data.UNITS[sq.unitId];
+            return d && d.role !== 'legendary' && d.role !== 'unique' && !d.unique;
+          })
+          .sort((a, b) => (a.maxCount || a.count) - (b.maxCount || b.count));
+        if (elig.length) {
+          const sq = elig[0];
+          const next = Math.min(240, (sq.maxCount || sq.count) + 2);
+          sq.maxCount = next;
+          sq.count = next;
+        }
+      } else {
+        this.objective = 'Surviving Host';
+        this.objectiveReward = 'army morale (fearless next wave)';
+        this.moraleBoostWaves = 1;
       }
     }
 
@@ -521,10 +554,11 @@
       const myFac = D.FACTIONS[this.factionId];
       const nextBudget = getWaveBudget(this.wave + 1);
 
-      // Card 1: Realm Reinforcement or Mercenary Unit (scales steadily with wave — Titans unlock Wave 4+!)
+      // Card 1: Realm Reinforcement or Mercenary Unit (scales steadily with wave — Legendaries unlock Wave 4+!)
       const isMerc = Math.random() < 0.42;
+      const mercPool = this._eligibleEnemyFactions();
       const srcFacId = isMerc
-        ? D.FACTION_ORDER.filter(f => f !== this.factionId)[Math.floor(Math.random() * (D.FACTION_ORDER.length - 1))]
+        ? mercPool[Math.floor(Math.random() * mercPool.length)]
         : this.factionId;
       const srcFac = D.FACTIONS[srcFacId];
       const candidates = srcFac.unitIds.map(id => D.UNITS[id]).filter(u => {
@@ -580,7 +614,7 @@
 
       // Card 3: randomized army doctrine OR Boss Bounty Champion on Wave 3/6/9+
       if (this.wave % 3 === 0) {
-        const otherF = D.FACTION_ORDER.filter(f => f !== this.factionId);
+        const otherF = this._eligibleEnemyFactions();
         const fId = otherF[Math.floor(Math.random() * otherF.length)];
         const poolU = D.FACTIONS[fId].unitIds.map(id => D.UNITS[id]).filter(Boolean);
         const available = poolU.filter(u =>
@@ -645,15 +679,15 @@
           kind: 'gamble',
           tier: 'legendary',
           title: 'Fortune of War',
-          sub: '50% · DOUBLE REWARD',
-          desc: 'Risk this choice: 50% chance to gain a second Relic, 50% chance to lose a random common squad.'
+          sub: '50% · BONUS RELIC',
+          desc: 'Risk this choice: 50% chance to gain a bonus Relic, 50% chance to lose up to 2 units from a random light squad.'
         });
       } else {
-      const bountyFactions = D.FACTION_ORDER.filter(f => f !== this.factionId);
+      const bountyFactions = this._eligibleEnemyFactions();
       const bountyFactionId = bountyFactions[Math.floor(Math.random() * bountyFactions.length)];
       const bountyPool = D.FACTIONS[bountyFactionId].unitIds
         .map(id => D.UNITS[id])
-        .filter(u => u && u.role !== 'mage' && (u.role !== 'unique' || !this.squads.some(sq => sq.unitId === u.id)));
+        .filter(u => u && u.role !== 'mage' && !(this.wave === 1 && u.cost > 95) && (u.role !== 'unique' || !this.squads.some(sq => sq.unitId === u.id)));
       const bountyUnit = bountyPool.sort((a, b) => b.cost - a.cost)[Math.floor(Math.random() * Math.min(3, bountyPool.length))] || bountyPool[0];
       if (bountyUnit) {
         const bountyQty = bountyUnit.role === 'legendary' || bountyUnit.role === 'unique' || bountyUnit.unique
@@ -782,6 +816,7 @@
           }
         }
       }
+      if ((this.moraleBoostWaves || 0) > 0) this.moraleBoostWaves--;
       this.wave++;
       this.pendingMilestone = false;
       this.rewards = [];

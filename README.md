@@ -1,6 +1,6 @@
 # StratRealm
 
-A zero-build, browser-based autonomous **Fantasy × Historical × Sci-Fi × Cosmic Horror** battle simulator inspired by *Dominions*, featuring **handcrafted 3-pose pixel-art sprites**, **18 iconic realms (`103` units)**, **Unique champions limited to one copy per team**, **unit transformations (Vampires ↔ Bats / Dread Bat-Horror)**, **18 faction-themed battle environments** (including *Neon Megacity*, *Temporal Nexus* & *Crimson Vampire Keep*), **regenerating energy shields**, **retro pixel-art unit cards**, **momentum-based charge physics**, and **equal gold-budget army balancing**.
+A zero-build, browser-based autonomous **Fantasy × Historical × Sci-Fi × Cosmic Horror** battle simulator inspired by *Dominions*, featuring **handcrafted 3-pose pixel-art sprites**, **18 iconic realms (`103` units)**, **Unique champions limited to one copy per team**, **unit transformations (Vampires ↔ Bats / Dread Bat-Horror)**, **18 faction-themed battle environments** with **elevation terraces, tactical barricades, cover zones, causeway roads, shallow river fords, mud/rubble/ice physics & dynamic weather modifiers** (including *Neon Megacity*, *Temporal Nexus* & *Crimson Vampire Keep*), **regenerating energy shields**, **retro pixel-art unit cards**, **momentum-based charge physics**, and **equal gold-budget army balancing**.
 
 ## Game Modes
 

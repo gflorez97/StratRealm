@@ -71,6 +71,8 @@
       const seed = config.seed || Math.floor(Math.random() * 100000);
       this.rng = createRNG(seed);
       this.terrain = M.terrain.buildTerrain(this.biomeId, seed);
+      const wId = (this.terrain && this.terrain.biome && this.terrain.biome.weather) || 'pollen';
+      this.weatherFx = (M.const.WEATHER_EFFECTS && M.const.WEATHER_EFFECTS[wId]) || { id: 'pollen', icon: '☀', label: 'Clear', speedMult: 1, rangeMult: 1, manaMult: 1, dmg: {}, summary: 'Clear sightlines' };
 
       this.units = [];
       this.squads = [];
@@ -150,8 +152,30 @@
       this.squads.push(sq);
 
       const slots = this.computeFormationOffsets(def, count, sq.formation, sqCfg.side);
+      const terrain = this.terrain;
+      const isFlying = !!(def.traits && def.traits.indexOf('flying') !== -1);
       for (let i = 0; i < slots.length; i++) {
-        const u = this._createUnit(def, sqCfg.side, sq.uid, sqCfg.x + slots[i].x, sqCfg.y + slots[i].y, i, sqCfg.vetRank || 0);
+        let sx = Math.max(40, Math.min(M.const.WORLD_W - 40, sqCfg.x + slots[i].x));
+        let sy = Math.max(40, Math.min(M.const.WORLD_H - 40, sqCfg.y + slots[i].y));
+        if (!isFlying && terrain && terrain.isBlocked(sx, sy)) {
+          let found = false;
+          for (let r = 24; r <= 216 && !found; r += 24) {
+            for (let a = 0; a < 12; a++) {
+              const ang = (a / 12) * Math.PI * 2;
+              const tx = Math.max(40, Math.min(M.const.WORLD_W - 40, sx + Math.cos(ang) * r));
+              const ty = Math.max(40, Math.min(M.const.WORLD_H - 40, sy + Math.sin(ang) * r));
+              if (!terrain.isBlocked(tx, ty)) {
+                sx = tx; sy = ty; found = true; break;
+              }
+            }
+          }
+        }
+        const u = this._createUnit(def, sqCfg.side, sq.uid, sx, sy, i, sqCfg.vetRank || 0);
+        if (terrain) {
+          u.terrainType = terrain.getTerrainAt(sx, sy);
+          u.elevation = terrain.getElevLevelAt ? terrain.getElevLevelAt(sx, sy) : 0;
+          u.coverPct = terrain.getCoverAt ? terrain.getCoverAt(sx, sy) : 0;
+        }
         u.slotOffX = slots[i].x;
         u.slotOffY = slots[i].y;
         u.gauntletBossMechanic = sq.bossMechanic || null;
@@ -255,6 +279,9 @@
         rangeVal: def.range,
         baseRange: def.range,
         manaRegenMult: mod ? mod.manaMult : 1,
+        terrainType: 0,
+        elevation: 0,
+        coverPct: 0,
         vetRank: vr,
         transformed: false,
         altSpriteKey: (def.transform && def.transform.formKey) || null,
@@ -557,9 +584,10 @@
           }
         }
 
-        // Mana regeneration
+        // Mana regeneration (boosted by ambient arcane/starlight/aurora weather!)
         if (u.maxMana > 0) {
-          u.mana = Math.min(u.maxMana, u.mana + (def.manaRegen || 8) * (u.manaRegenMult || 1) * dt);
+          const wMana = (this.weatherFx && this.weatherFx.manaMult) || 1.0;
+          u.mana = Math.min(u.maxMana, u.mana + (def.manaRegen || 8) * (u.manaRegenMult || 1) * wMana * dt);
         }
 
         // Gauntlet boss mechanics: deliberately sparse, bounded effects.
@@ -572,10 +600,20 @@
             } else if (u.gauntletBossMechanic === 'shield') {
               u.energyShield = Math.min(u.maxEnergyShield || u.maxHp * 0.18, (u.energyShield || 0) + u.maxHp * 0.08);
             } else if (u.gauntletBossMechanic === 'summon' && (u.bossSummonCount || 0) < 3) {
-              const summonSpell = M.data.SPELLS.spawn_brood;
-              if (summonSpell && this.units.length < M.const.MAX_UNITS - 20) {
-                this._executeSpell(u, summonSpell, u.x - u.facing * 70, u.y, idMap);
-                u.bossSummonCount = (u.bossSummonCount || 0) + 1;
+              if (this.units.length < M.const.MAX_UNITS - 20) {
+                const fac = M.data.FACTIONS[u.def.faction];
+                const facTroops = fac ? fac.unitIds.map(id => M.data.UNITS[id]).filter(d => d && d.role !== 'mage' && d.role !== 'legendary' && d.role !== 'unique' && !d.unique).sort((a, b) => a.cost - b.cost) : [];
+                const minionDef = facTroops[0] || M.data.UNITS.und_skeleton;
+                if (minionDef) {
+                  const sx = u.x - u.facing * 64;
+                  for (let k = 0; k < 2; k++) {
+                    const m = this._createUnit(minionDef, u.side, u.squadUid, clamp(sx + (this.rng() - 0.5) * 44, 48, C.WORLD_W - 48), clamp(u.y + (k === 0 ? -24 : 24), 48, C.WORLD_H - 48), 0, 0);
+                    m.summoned = true;
+                    this.units.push(m);
+                  }
+                  this.shockwaves.push({ x: sx, y: u.y, r: 8, maxR: 52, color: (u.def.visual && u.def.visual.glow) || '#ffd966', life: 0.45, maxLife: 0.45 });
+                  u.bossSummonCount = (u.bossSummonCount || 0) + 1;
+                }
               }
             }
           }
@@ -609,31 +647,52 @@
           }
         }
 
-        // Terrain effects:
-        // - Water/Lava/Plasma/Blocked are impassable for non-flying units (bridge funneling below)
-        // - Ice gives slick glide speed + slippery drift momentum
-        // - Forest slows cavalry/infantry slightly & grants ranged cover
-        let terrainSpeed = 1.0;
+        // Terrain & Weather effects (O(1) 24px grid lookup):
+        // - Water/Lava/Blocked are impassable for non-flying units (bridges & shallow fords cross cleanly)
+        // - Road (+14%), Ice (+24%, slick grip), Forest (cover + slowdown), Mud (-24% / -38% cav),
+        //   Shallow Ford (-18% / -30% cav), Rubble (-12% + 12% cover)
+        // - Elevation slope: uphill drags (-12%), downhill accelerates (+10%) & boosts charge!
+        const wSpeed = (this.weatherFx && this.weatherFx.speedMult) || 1.0;
+        let terrainSpeed = wSpeed;
         let moveBlend = 0.24;
         let inHazardNow = false;
-        if (!u.flying && terrain) {
+        let elevNow = u.flying ? 2 : 0;
+        if (terrain) {
           const terr = terrain.getTerrainAt(u.x, u.y);
-          if (terr === C.TERRAIN.ICE) {
-            terrainSpeed = 1.24;
-            moveBlend = 0.08;
-          } else if (terr === C.TERRAIN.FOREST) {
-            terrainSpeed = (def.role === 'cavalry' || def.role === 'chariot') ? 0.68 : 0.86;
-          } else if (terr === C.TERRAIN.LAVA) {
-            inHazardNow = true;
-            terrainSpeed = 0.72;
-            if ((this.frameCounter + i) % 18 === 0) {
-              this._applyRawDamage(u, 9, 'fire', null);
-              if (!u.alive) continue;
-              this._spawnParticle(u.x, u.y, 0, -40, '#ff8e24', 4, 0.35);
+          u.terrainType = terr;
+          if (u.flying) {
+            u.elevation = 2;
+            u.coverPct = 0;
+          } else {
+            elevNow = terrain.getElevLevelAt ? terrain.getElevLevelAt(u.x, u.y) : 0;
+            u.elevation = elevNow;
+            u.coverPct = terrain.getCoverAt ? terrain.getCoverAt(u.x, u.y) : (terr === C.TERRAIN.FOREST ? 18 : 0);
+            const isCav = def.role === 'cavalry' || def.role === 'chariot';
+            if (terr === C.TERRAIN.ROAD) {
+              terrainSpeed *= 1.14;
+            } else if (terr === C.TERRAIN.ICE) {
+              terrainSpeed *= isCav ? 1.18 : 1.24;
+              moveBlend = 0.08;
+            } else if (terr === C.TERRAIN.FOREST) {
+              terrainSpeed *= isCav ? 0.68 : 0.86;
+            } else if (terr === C.TERRAIN.MUD) {
+              terrainSpeed *= isCav ? 0.62 : (this._isLarge(u) ? 0.82 : 0.76);
+            } else if (terr === C.TERRAIN.SHALLOW) {
+              terrainSpeed *= isCav ? 0.70 : 0.82;
+            } else if (terr === C.TERRAIN.RUBBLE) {
+              terrainSpeed *= isCav ? 0.75 : 0.88;
+            } else if (terr === C.TERRAIN.LAVA) {
+              inHazardNow = true;
+              terrainSpeed *= 0.72;
+              if ((this.frameCounter + i) % 18 === 0) {
+                this._applyRawDamage(u, 9, 'fire', null);
+                if (!u.alive) continue;
+                this._spawnParticle(u.x, u.y, 0, -40, '#ff8e24', 4, 0.35);
+              }
+            } else if (terr === C.TERRAIN.WATER || terr === C.TERRAIN.BLOCKED) {
+              inHazardNow = true;
+              terrainSpeed *= 0.75;
             }
-          } else if (terr === C.TERRAIN.WATER || terr === C.TERRAIN.BLOCKED) {
-            inHazardNow = true;
-            terrainSpeed = 0.75;
           }
         }
 
@@ -787,13 +846,18 @@
           const dx = target.x - u.x;
           const dy = target.y - u.y;
           const d = Math.hypot(dx, dy) || 0.001;
-          const myRange = u.rangeVal || def.range;
+          const myRangeBase = u.rangeVal || def.range;
+          const isRanged = def.range > 80;
+          const targetElev = target.elevation !== undefined ? target.elevation : (target.flying ? 2 : 0);
+          const elevDiff = elevNow - targetElev;
+          const wRange = isRanged ? ((this.weatherFx && this.weatherFx.rangeMult) || 1.0) : 1.0;
+          const highGroundRangeMult = isRanged && elevDiff > 0 ? Math.min(1.20, 1 + elevDiff * 0.10) : 1.0;
+          const myRange = myRangeBase * wRange * highGroundRangeMult;
           const targetHitRadius = target.hitRadius || target.radius || target.def.radius;
           const attackerHitRadius = u.hitRadius || u.radius || def.radius;
-          const baseRange = myRange + targetHitRadius + (myRange <= 60 ? attackerHitRadius * 0.45 : 0);
+          const baseRange = myRange + targetHitRadius + (myRangeBase <= 60 ? attackerHitRadius * 0.45 : 0);
           // Range hysteresis stops units from stuttering on the edge of weapon reach
           const effectiveRange = u.inRangeLocked ? baseRange + 16 : baseRange;
-          const isRanged = def.range > 80;
           const sq = sqNow;
           const slotX = sq ? sq.anchorX + (u.slotOffX || 0) : u.x;
           const slotY = sq ? sq.anchorY + (u.slotOffY || 0) : u.y;
@@ -1090,16 +1154,38 @@
             u.vx *= 0.15;
             u.vy *= 0.15;
           }
-          // Subtle dust kick-up & momentum charge buildup!
+          // Subtle slope modifier + charge buildup & terrain step particles!
           const curSpd = Math.hypot(u.vx, u.vy);
           const topSpd = u.spdVal || def.speed;
+          let slopeChargeMult = 1.0;
+          if (!u.flying && terrain && terrain.getElevationAt && curSpd > 14) {
+            const lookX = u.x + (u.vx / curSpd) * 28;
+            const lookY = u.y + (u.vy / curSpd) * 28;
+            const dElev = terrain.getElevationAt(lookX, lookY) - terrain.getElevationAt(u.x, u.y);
+            if (dElev > 0.04) {
+              slopeChargeMult = 0.72;
+              u.x -= u.vx * dt * 0.12;
+              u.y -= u.vy * dt * 0.12;
+            } else if (dElev < -0.04) {
+              slopeChargeMult = 1.32;
+            }
+          }
           if (u.chargeCooldown <= 0 && !inRange && curSpd >= Math.max(30, topSpd * 0.52)) {
-            u.chargeMeter = Math.min(1, u.chargeMeter + dt * 1.15);
+            u.chargeMeter = Math.min(1, u.chargeMeter + dt * 1.15 * slopeChargeMult);
           } else {
             u.chargeMeter = Math.max(0, u.chargeMeter - dt * 1.65);
           }
-          if (!u.flying && curSpd > topSpd * 0.72 && (def.role === 'cavalry' || def.role === 'chariot' || this._isLarge(u) || u.weight >= 3.0) && this.rng() < 0.20) {
-            this._spawnParticle(u.x - u.facing * (u.radius || def.radius) * 0.7, u.y + 2, -u.vx * 0.12 + (this.rng() - 0.5) * 14, -10 - this.rng() * 12, '#b09e7d', this._isLarge(u) ? 4.8 : 2.8, 0.36, true);
+          if (!u.flying && curSpd > 22) {
+            if (u.terrainType === C.TERRAIN.SHALLOW && this.rng() < 0.18) {
+              this._spawnParticle(u.x + (this.rng() - 0.5) * 8, u.y + 3, -u.vx * 0.14 + (this.rng() - 0.5) * 22, -16 - this.rng() * 14, '#c8f5ff', 2.6, 0.30, true);
+              if (this.rng() < 0.18) this.shockwaves.push({ x: u.x, y: u.y + 2, r: 2, maxR: 13, color: '#9ee8ff', life: 0.30, maxLife: 0.30 });
+            } else if (u.terrainType === C.TERRAIN.MUD && this.rng() < 0.16) {
+              this._spawnParticle(u.x - u.facing * 5, u.y + 3, -u.vx * 0.1 + (this.rng() - 0.5) * 14, -10 - this.rng() * 10, '#694f35', 2.8, 0.32, true);
+            } else if (u.terrainType === C.TERRAIN.ICE && this.rng() < 0.14) {
+              this._spawnParticle(u.x - u.facing * 5, u.y + 2, -u.vx * 0.15, -8, '#e6f8ff', 2.4, 0.28, true);
+            } else if (curSpd > topSpd * 0.72 && (def.role === 'cavalry' || def.role === 'chariot' || this._isLarge(u) || u.weight >= 3.0) && this.rng() < 0.20) {
+              this._spawnParticle(u.x - u.facing * (u.radius || def.radius) * 0.7, u.y + 2, -u.vx * 0.12 + (this.rng() - 0.5) * 14, -10 - this.rng() * 12, '#b09e7d', this._isLarge(u) ? 4.8 : 2.8, 0.36, true);
+            }
           }
         }
 
@@ -1314,6 +1400,9 @@
 
         // Threat awareness: if an enemy rushes close to us, react immediately!
         if (dRaw < 180 && foeRole !== 'ranged' && foeRole !== 'mage') score *= 0.62;
+        // Soft cover & elevation awareness for ranged focus
+        if (!foe.flying && (foe.coverPct || 0) >= 12) score *= 1.18;
+        if ((u.elevation || 0) > (foe.elevation || 0)) score *= 0.90;
       } else if (huntBackline) {
         // Cavalry, chariots & flyers sweep around frontlines onto exposed mages/archers
         if (foeRole === 'mage') score *= 0.30;
@@ -1332,6 +1421,10 @@
         const cap = foeIsLarge ? 6 : (foeRole === 'cavalry' || foeRole === 'chariot' || foeRole === 'legendary' || foeRole === 'unique' ? 3 : 2);
         if (foe.meleeLoad > cap) {
           score *= 1 + Math.min(2.6, (foe.meleeLoad - cap) * 0.42);
+        }
+        // Cavalry mildly favors firmer ground over mud bogs when targets are close
+        if ((u.def.role === 'cavalry' || u.def.role === 'chariot') && foe.terrainType === M.const.TERRAIN.MUD) {
+          score *= 1.15;
         }
         // Subtle front-line awareness: prefer foes ahead rather than chasing stray scouts backward
         const dx = (foe.x - u.x) * forwardSign;
@@ -1522,7 +1615,8 @@
           const throwRatio = baseImpactMom / Math.max(0.65, foeWt);
           const braceScale = foeBraced ? 0.20 : 1.0;
           const foeIsLarge = this._isLarge(foe);
-          const kbSpeed = clamp(throwRatio * 0.62 * braceScale, 0, foeIsLarge ? 95 : 310);
+          const iceSlip = (!foe.flying && foe.terrainType === M.const.TERRAIN.ICE) ? 1.25 : 1.0;
+          const kbSpeed = clamp(throwRatio * 0.62 * braceScale * iceSlip, 0, foeIsLarge ? 95 : 340);
           if (kbSpeed > 18) {
             const pushA = Math.atan2(foe.y - attacker.y, foe.x - attacker.x);
             foe.kbVx = (foe.kbVx || 0) + Math.cos(pushA) * kbSpeed;
@@ -1874,7 +1968,7 @@
 
     _executeSpell(caster, spell, tx, ty, idMap) {
       if (spell.sound) this.events.push({ type: 'spell', sound: spell.sound, shake: spell.shake || 0 });
-      if (['meteor','orbital_strike','starfall','solar_beam','rail_beam','missile_barrage','orbital_strike'].indexOf(spell.id) !== -1 ||
+      if (['meteor', 'orbital_strike', 'starfall', 'solar_beam', 'rail_beam', 'missile_barrage'].indexOf(spell.id) !== -1 ||
           spell.type === 'meteor' || spell.type === 'beam') {
         this.cinematicBanner = {
           title: spell.name.toUpperCase(),
@@ -2261,9 +2355,30 @@
         1.0;
       const effectiveArmor = effArmor * armorTypeScale;
       const armorMit = 28 / (28 + effectiveArmor);
-      // Tree canopy cover reduces ranged projectile damage by 20%
-      const forestCover = (isProjectile && !foe.flying && this.terrain && this.terrain.getTerrainAt(foe.x, foe.y) === M.const.TERRAIN.FOREST) ? 0.80 : 1.0;
-      let finalDmg = Math.max(1, rawDmg * resist * armorMit * 0.72 * forestCover);
+      // Cover mitigation (forests 18%, rubble 12%, beside barricades/walls 16–20%)
+      const coverPct = (isProjectile && !foe.flying)
+        ? (foe.coverPct !== undefined ? foe.coverPct : (this.terrain && this.terrain.getCoverAt ? this.terrain.getCoverAt(foe.x, foe.y) : 0))
+        : 0;
+      const coverMult = coverPct > 0 ? (1 - coverPct / 100) : 1.0;
+
+      // Elevation combat advantage (downhill bonus / uphill penalty)
+      let elevMult = 1.0;
+      if (attacker && attacker.x !== undefined && foe.x !== undefined) {
+        const aElev = attacker.elevation !== undefined ? attacker.elevation : (attacker.flying ? 2 : 0);
+        const fElev = foe.elevation !== undefined ? foe.elevation : (foe.flying ? 2 : 0);
+        if (aElev > fElev) elevMult = isProjectile ? 1.10 : 1.08;
+        else if (aElev < fElev) elevMult = isProjectile ? 0.92 : 0.94;
+      }
+
+      // Weather elemental multiplier (blizzard chills fire, rain empowers lightning, blood mist empowers arcane, etc.)
+      const wDmgMult = (this.weatherFx && this.weatherFx.dmg && this.weatherFx.dmg[dmgType]) ? this.weatherFx.dmg[dmgType] : 1.0;
+
+      let finalDmg = Math.max(1, rawDmg * resist * armorMit * 0.72 * coverMult * elevMult * wDmgMult);
+      if (coverPct >= 12 && this.rng() < 0.08) {
+        this._spawnFloatText(foe.x, foe.y - 22, 'COVER!', '#7ef0a2', 0.56);
+      } else if (elevMult > 1.05 && this.rng() < 0.05) {
+        this._spawnFloatText(foe.x, foe.y - 24, 'HIGH!', '#ffe58f', 0.52);
+      }
 
       // Regenerating Energy Shields absorb bullets/arrows well, but overload vs Magic/EMP/Sacred!
       if (foe.energyShield > 0) {
@@ -2303,7 +2418,8 @@
         const isFoeConstruct = foe.def.traits && foe.def.traits.indexOf('construct') !== -1;
         const isFoeUndead = foe.def.traits && foe.def.traits.indexOf('undead') !== -1;
         const drainRate = isFoeConstruct ? 0.06 : isFoeUndead ? 0.12 : 0.24;
-        const heal = finalDmg * drainRate;
+        const wDrain = (this.weatherFx && this.weatherFx.drainMult) || 1.0;
+        const heal = finalDmg * drainRate * wDrain;
         if (heal >= 0.8 && attacker.hp < attacker.maxHp) {
           attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
           if (this.rng() < 0.26) {

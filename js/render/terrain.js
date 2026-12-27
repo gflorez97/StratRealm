@@ -21,11 +21,61 @@
     canvas.height = H;
     const ctx = canvas.getContext('2d');
 
-    // Low-res terrain classification grid for fast O(1) unit physics checks (30px cells)
+    // Low-res terrain, elevation & cover grids for fast O(1) physics & tactical queries (24px cells)
     const tCell = 24;
     const tCols = Math.ceil(W / tCell);
     const tRows = Math.ceil(H / tCell);
     const terrainGrid = new Uint8Array(tCols * tRows);
+    const elevationGrid = new Float32Array(tCols * tRows);
+    const elevLevelGrid = new Uint8Array(tCols * tRows);
+    const coverGrid = new Uint8Array(tCols * tRows);
+
+    // Pre-generate 2–3 balanced tactical hills / plateaus (avoid center river trench & extreme spawn edges)
+    const hills = [];
+    if (!biome.orbitalPlating) {
+      const hillCount = (biomeId === 'steppe' || biomeId === 'grail_lands' || biomeId === 'hoplite_acropolis' || biomeId === 'tercio_bastion' || biomeId === 'cherry_citadel') ? 3 : 2;
+      // Place mirrored/flank high ground ridges so both West & East can contest tactical elevation
+      const westY = H * (rand() < 0.5 ? 0.28 : 0.72) + (rand() - 0.5) * 60;
+      const eastY = H - westY + (rand() - 0.5) * 60;
+      hills.push({ x: W * (0.28 + rand() * 0.08), y: westY, rx: 220 + rand() * 70, ry: 145 + rand() * 45, h: 0.90 });
+      hills.push({ x: W * (0.64 + rand() * 0.08), y: eastY, rx: 220 + rand() * 70, ry: 145 + rand() * 45, h: 0.90 });
+      if (hillCount >= 3 && !biome.hasRiver) {
+        hills.push({ x: W * 0.5 + (rand() - 0.5) * 140, y: H * (0.24 + rand() * 0.52), rx: 190 + rand() * 55, ry: 135 + rand() * 40, h: 0.95 });
+      } else if (hillCount >= 3) {
+        hills.push({ x: W * 0.34 + rand() * W * 0.32, y: H * (rand() < 0.5 ? 0.16 : 0.84), rx: 195 + rand() * 50, ry: 110 + rand() * 30, h: 0.85 });
+      }
+    }
+
+    const sampleElevRaw = (wx, wy) => {
+      let e = fbm2D((wx / W) * 6.5, (wy / H) * 4.2, seed + 17, 3) * 0.38;
+      for (let hi = 0; hi < hills.length; hi++) {
+        const hl = hills[hi];
+        const nx = (wx - hl.x) / hl.rx;
+        const ny = (wy - hl.y) / hl.ry;
+        const d2 = nx * nx + ny * ny;
+        if (d2 < 1.35) {
+          const bump = Math.max(0, 1 - d2 / 1.35);
+          e = Math.max(e, e * 0.35 + bump * bump * hl.h);
+        }
+      }
+      // Subtle lower basin near center river so bridges sit naturally between ridges
+      if (biome.hasRiver) {
+        const distC = Math.abs(wx - W * 0.5) / 280;
+        if (distC < 1) e *= 0.32 + distC * 0.68;
+      }
+      return Math.max(0, Math.min(1, e));
+    };
+
+    for (let ry = 0; ry < tRows; ry++) {
+      const wy = ry * tCell + tCell * 0.5;
+      for (let rx = 0; rx < tCols; rx++) {
+        const wx = rx * tCell + tCell * 0.5;
+        const e = sampleElevRaw(wx, wy);
+        const gi = ry * tCols + rx;
+        elevationGrid[gi] = e;
+        elevLevelGrid[gi] = e >= 0.68 ? 2 : e >= 0.42 ? 1 : 0;
+      }
+    }
 
     // Base textured layer via low-res pixel image scaled cleanly with smoothing
     const lw = 240;
@@ -43,10 +93,13 @@
     const cHi = M.utils.hexToRgb(biome.groundHighlight);
 
     for (let y = 0; y < lh; y++) {
+      const wy = (y / lh) * H;
       for (let x = 0; x < lw; x++) {
+        const wx = (x / lw) * W;
         const n = fbm2D(x * 0.045, y * 0.045, seed, 4);
         const detail = fbm2D(x * 0.14, y * 0.14, seed + 555, 2);
-        const h = n * 0.78 + detail * 0.22;
+        const elev = sampleElevRaw(wx, wy);
+        const h = Math.max(0, Math.min(1, n * 0.48 + detail * 0.16 + elev * 0.42));
 
         let r, g, b;
         if (h < 0.38) {
@@ -66,9 +119,11 @@
           b = cAlt.b + (cHi.b - cAlt.b) * t;
         }
 
-        // subtle ridge hillshading
+        // Crisp directional hillshading from top-left sunlight using real elevation slope!
+        const eDiag = sampleElevRaw(wx + 24, wy + 24);
+        const eSlope = (elev - eDiag) * 95;
         const n2 = fbm2D((x + 1.2) * 0.045, (y + 1.2) * 0.045, seed, 3);
-        const slope = (n - n2) * 80;
+        const slope = (n - n2) * 42 + eSlope;
         const idx = (y * lw + x) * 4;
         data[idx]     = Math.max(0, Math.min(255, r + slope));
         data[idx + 1] = Math.max(0, Math.min(255, g + slope));
@@ -80,16 +135,80 @@
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(bgCanvas, 0, 0, W, H);
 
-    // Subtle dirt battle road/causeway through center so lines feel grounded
+    // Crisp terraced elevation contours (sunlit top-left rim + subtle lower shadow bevel — instant readability!)
+    if (hills.length > 0) {
+      ctx.save();
+      for (const hl of hills) {
+        // Mid ridge contour ring
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.20)';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.ellipse(hl.x + 3, hl.y + 4, hl.rx * 0.78, hl.ry * 0.78, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = rgba(biome.groundHighlight, 0.34);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(hl.x, hl.y, hl.rx * 0.78, hl.ry * 0.78, 0, 0, Math.PI * 2); ctx.stroke();
+        // High-ground plateau cap (elev level 2)
+        ctx.fillStyle = rgba(biome.groundHighlight, 0.14);
+        ctx.beginPath(); ctx.ellipse(hl.x, hl.y, hl.rx * 0.46, hl.ry * 0.46, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.24)';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.ellipse(hl.x + 2, hl.y + 3, hl.rx * 0.46, hl.ry * 0.46, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = rgba(biome.groundHighlight, 0.48);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(hl.x, hl.y, hl.rx * 0.46, hl.ry * 0.46, 0, 0, Math.PI * 2); ctx.stroke();
+        // Subtle tiny elevation chevron marker on summit so High Ground reads cleanly at a glance
+        ctx.strokeStyle = rgba(biome.groundHighlight, 0.45);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(hl.x - 10, hl.y + 3);
+        ctx.lineTo(hl.x, hl.y - 6);
+        ctx.lineTo(hl.x + 10, hl.y + 3);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Crisp battle road/causeway through center (+14% march speed!)
+    const roadStartY = H * 0.5 + (rand() - 0.5) * 60;
+    const roadEndY = H * 0.5 + (rand() - 0.5) * 60;
+    const roadCp1Y = H * 0.46;
+    const roadCp2Y = H * 0.54;
+    const roadYAt = (t) => {
+      const it = 1 - t;
+      return it*it*it*roadStartY + 3*it*it*t*roadCp1Y + 3*it*t*t*roadCp2Y + t*t*t*roadEndY;
+    };
     ctx.save();
-    ctx.strokeStyle = rgba(biome.roadColor, 0.28);
-    ctx.lineWidth = 110;
+    ctx.strokeStyle = rgba(biome.roadColor, 0.42);
+    ctx.lineWidth = 96;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-40, H * 0.5 + (rand() - 0.5) * 90);
-    ctx.bezierCurveTo(W * 0.3, H * 0.45, W * 0.7, H * 0.55, W + 40, H * 0.5 + (rand() - 0.5) * 90);
+    ctx.moveTo(-40, roadStartY);
+    ctx.bezierCurveTo(W * 0.3, roadCp1Y, W * 0.7, roadCp2Y, W + 40, roadEndY);
     ctx.stroke();
+    // Subtle cobbled shoulder edge lines
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.24)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([14, 10]);
+    ctx.beginPath();
+    ctx.moveTo(-40, roadStartY - 46);
+    ctx.bezierCurveTo(W * 0.3, roadCp1Y - 46, W * 0.7, roadCp2Y - 46, W + 40, roadEndY - 46);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-40, roadStartY + 46);
+    ctx.bezierCurveTo(W * 0.3, roadCp1Y + 46, W * 0.7, roadCp2Y + 46, W + 40, roadEndY + 46);
+    ctx.stroke();
+    ctx.setLineDash([]);
     ctx.restore();
+    // Stamp road cells (speed bonus!)
+    for (let ry = 0; ry < tRows; ry++) {
+      const wy = ry * tCell + tCell * 0.5;
+      for (let rx = 0; rx < tCols; rx++) {
+        const wx = rx * tCell + tCell * 0.5;
+        const t = Math.max(0, Math.min(1, (wx + 40) / (W + 80)));
+        if (Math.abs(wy - roadYAt(t)) < 46) {
+          terrainGrid[ry * tCols + rx] = C.TERRAIN.ROAD;
+        }
+      }
+    }
 
     // River / Magma stream / Frozen sheet down the center with ford crossings!
     const riverPts = [];
@@ -181,20 +300,58 @@
       }
       ctx.restore();
 
-      // Write river cells to terrainGrid
+      // Write river cells to terrainGrid + add 2 walkable shallow gravel fords on water rivers!
+      const shallowYs = biome.riverType === 'water' ? [H * 0.37, H * 0.63] : [];
+      const shallowHalfH = 38;
+      if (shallowYs.length > 0) {
+        ctx.save();
+        for (const sy of shallowYs) {
+          const rp = riverPts[Math.max(0, Math.min(riverPts.length - 1, Math.round((sy + 20) / 20)))];
+          fords.push({ x: rp.x, y: sy, halfH: shallowHalfH, halfW: width * 0.58, shallow: true });
+          // Pale turquoise shallow bar & stepping stones
+          ctx.fillStyle = 'rgba(138, 212, 224, 0.45)';
+          ctx.beginPath();
+          ctx.ellipse(rp.x, sy, rp.w * 0.62, shallowHalfH, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(186, 178, 152, 0.72)';
+          for (let st = -2; st <= 2; st++) {
+            ctx.beginPath();
+            ctx.ellipse(rp.x + st * (rp.w * 0.19), sy + Math.sin(st * 1.9) * 14, 12, 8, st * 0.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.strokeStyle = 'rgba(230, 250, 255, 0.42)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(rp.x - rp.w * 0.44, sy - 20); ctx.lineTo(rp.x + rp.w * 0.44, sy - 20);
+          ctx.moveTo(rp.x - rp.w * 0.44, sy + 20); ctx.lineTo(rp.x + rp.w * 0.44, sy + 20);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
       for (let ry = 0; ry < tRows; ry++) {
         const wy = ry * tCell + tCell * 0.5;
-        const onFord = fordYs.some(fy => Math.abs(wy - fy) < fordHalfH - 6);
-        if (onFord) continue;
-        const rp = riverPts.find(p => p.y >= wy) || riverPts[riverPts.length - 1];
+        const onBridge = fordYs.some(fy => Math.abs(wy - fy) < fordHalfH - 6);
+        const onShallow = shallowYs.some(sy => Math.abs(wy - sy) < shallowHalfH - 2);
+        const rp = riverPts[Math.max(0, Math.min(riverPts.length - 1, Math.round((wy + 20) / 20)))];
         for (let rx = 0; rx < tCols; rx++) {
           const wx = rx * tCell + tCell * 0.5;
-          if (Math.abs(wx - rp.x) < rp.w * 0.48) {
-            terrainGrid[ry * tCols + rx] =
-              biome.riverType === 'lava' ? C.TERRAIN.LAVA :
-              biome.riverType === 'ice' ? C.TERRAIN.ICE :
-              biome.riverType === 'plasma' ? C.TERRAIN.WATER :
-              C.TERRAIN.WATER;
+          if (Math.abs(wx - rp.x) < rp.w * (onBridge ? 0.74 : 0.48)) {
+            const gi = ry * tCols + rx;
+            if (onBridge) {
+              terrainGrid[gi] = C.TERRAIN.ROAD;
+              elevationGrid[gi] = Math.max(elevationGrid[gi], 0.28);
+            } else if (onShallow) {
+              terrainGrid[gi] = C.TERRAIN.SHALLOW;
+              elevationGrid[gi] = 0.06;
+              elevLevelGrid[gi] = 0;
+            } else {
+              terrainGrid[gi] =
+                biome.riverType === 'lava' ? C.TERRAIN.LAVA :
+                biome.riverType === 'ice' ? C.TERRAIN.ICE :
+                C.TERRAIN.WATER;
+              elevationGrid[gi] = 0.0;
+              elevLevelGrid[gi] = 0;
+            }
           }
         }
       }
@@ -326,16 +483,160 @@
       }
     }
 
+    // Tactical terrain patches: Mud/Marsh (slows units), Scree Rubble (slows + 12% cover), Ice Ponds (slick!)
+    const isMarshy = biomeId === 'steppe' || biomeId === 'deepwood' || biomeId === 'grail_lands' || biomeId === 'sun_temple' || biomeId === 'cherry_citadel';
+    const isIcy = biomeId === 'tundra';
+    const isRocky = !isMarshy && !isIcy && !biome.orbitalPlating;
+    const patchCount = biome.orbitalPlating ? 0 : 4;
+    for (let pi = 0; pi < patchCount; pi++) {
+      const px = W * (0.28 + rand() * 0.44);
+      const py = H * (pi % 2 === 0 ? (0.18 + rand() * 0.20) : (0.62 + rand() * 0.20));
+      if (riverPts.length > 0) {
+        const rp = riverPts[Math.max(0, Math.min(riverPts.length - 1, Math.round((py + 20) / 20)))];
+        if (Math.abs(px - rp.x) < rp.w * 1.1 + 95) continue;
+      }
+      const rxP = 78 + rand() * 52;
+      const ryP = 46 + rand() * 34;
+      const rot = (rand() - 0.5) * 0.6;
+      const pType = isIcy ? C.TERRAIN.ICE : isMarshy ? C.TERRAIN.MUD : C.TERRAIN.RUBBLE;
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(rot);
+      if (isMarshy) {
+        ctx.fillStyle = 'rgba(58, 44, 28, 0.46)';
+        ctx.beginPath(); ctx.ellipse(0, 0, rxP, ryP, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(72, 92, 62, 0.34)';
+        ctx.beginPath(); ctx.ellipse(-rxP * 0.16, ryP * 0.08, rxP * 0.62, ryP * 0.55, 0.1, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(130, 162, 92, 0.48)';
+        ctx.lineWidth = 1.6;
+        for (let r = 0; r < 10; r++) {
+          const bx = (rand() - 0.5) * rxP * 1.2;
+          const by = (rand() - 0.5) * ryP * 1.1;
+          ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + (rand() - 0.5) * 6, by - 9); ctx.stroke();
+        }
+      } else if (isIcy) {
+        ctx.fillStyle = 'rgba(150, 218, 248, 0.48)';
+        ctx.strokeStyle = 'rgba(235, 250, 255, 0.62)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(0, 0, rxP, ryP, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-rxP * 0.45, -8); ctx.lineTo(rxP * 0.25, 10); ctx.stroke();
+      } else if (isRocky) {
+        ctx.fillStyle = 'rgba(30, 28, 32, 0.30)';
+        ctx.beginPath(); ctx.ellipse(0, 0, rxP, ryP, 0, 0, Math.PI * 2); ctx.fill();
+        for (let r = 0; r < 18; r++) {
+          const bx = (rand() - 0.5) * rxP * 1.35;
+          const by = (rand() - 0.5) * ryP * 1.2;
+          const rs = 4 + rand() * 8;
+          ctx.fillStyle = r % 2 === 0 ? rgba(biome.groundHighlight, 0.46) : rgba(biome.groundDark, 0.52);
+          ctx.fillRect(bx - rs * 0.5, by - rs * 0.35, rs, rs * 0.7);
+        }
+      }
+      ctx.restore();
+
+      const cosR = Math.cos(-rot), sinR = Math.sin(-rot);
+      for (let ry = 0; ry < tRows; ry++) {
+        const wy = ry * tCell + tCell * 0.5;
+        for (let rx = 0; rx < tCols; rx++) {
+          const wx = rx * tCell + tCell * 0.5;
+          const dx = wx - px, dy = wy - py;
+          const lx = (dx * cosR - dy * sinR) / rxP;
+          const ly = (dx * sinR + dy * cosR) / ryP;
+          if (lx * lx + ly * ly <= 0.92) {
+            const gi = ry * tCols + rx;
+            if (terrainGrid[gi] === C.TERRAIN.OPEN) {
+              terrainGrid[gi] = pType;
+              if (pType === C.TERRAIN.RUBBLE) coverGrid[gi] = Math.max(coverGrid[gi], 12);
+            }
+          }
+        }
+      }
+    }
+
+    // Low tactical barricades / cover walls framing approach flanks (hard blocker + 20% cover aura!)
+    const barricades = [];
+    const barSpots = [
+      { x: W * 0.36, y: H * 0.32, ang: 0.16 },
+      { x: W * 0.64, y: H * 0.32, ang: -0.16 },
+      { x: W * 0.36, y: H * 0.68, ang: -0.16 },
+      { x: W * 0.64, y: H * 0.68, ang: 0.16 }
+    ];
+    for (const bs of barSpots) {
+      if (riverPts.length > 0) {
+        const rp = riverPts[Math.max(0, Math.min(riverPts.length - 1, Math.round((bs.y + 20) / 20)))];
+        if (Math.abs(bs.x - rp.x) < rp.w * 1.1 + 70) continue;
+      }
+      const bx = bs.x + (rand() - 0.5) * 40;
+      const by = bs.y + (rand() - 0.5) * 32;
+      const gx = Math.min(tCols - 1, Math.max(0, (bx / tCell) | 0));
+      const gy = Math.min(tRows - 1, Math.max(0, (by / tCell) | 0));
+      if (terrainGrid[gy * tCols + gx] !== C.TERRAIN.OPEN && terrainGrid[gy * tCols + gx] !== C.TERRAIN.RUBBLE) continue;
+      barricades.push({ x: bx, y: by, len: 74, ang: bs.ang });
+    }
+    for (const b of barricades) {
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.ang + Math.PI * 0.5);
+      // Soft emerald-tinted ground cover cue behind both sides of the low wall (clear & subtle!)
+      ctx.fillStyle = 'rgba(110, 215, 145, 0.10)';
+      ctx.strokeStyle = 'rgba(130, 232, 165, 0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.roundRect(-b.len * 0.56, -26, b.len * 1.12, 52, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Drop shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.fillRect(-b.len * 0.5 + 4, -5, b.len, 16);
+      // Biome-themed low barricade body
+      const wCol = biome.neonGrid || biome.orbitalPlating ? '#425066' : (biomeId === 'tundra' ? '#95b9cc' : (biomeId === 'deepwood' || biomeId === 'steppe' || biomeId === 'grail_lands' ? '#7a5a38' : '#7a7365'));
+      const wHi = biome.neonGrid || biome.orbitalPlating ? '#5ee8ff' : (biomeId === 'tundra' ? '#eaf6fc' : '#b8aa90');
+      ctx.fillStyle = wCol;
+      ctx.strokeStyle = '#181412';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-b.len * 0.5, -8, b.len, 16, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = wHi;
+      ctx.fillRect(-b.len * 0.46, -6, b.len * 0.92, 3);
+      for (let s = -b.len * 0.35; s <= b.len * 0.35; s += 18) {
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.fillRect(s, -6, 2, 12);
+      }
+      ctx.restore();
+      // Stamp obstacle spine as BLOCKED + adjacent ring as 20% COVER!
+      const gcx = Math.max(0, Math.min(tCols - 1, (b.x / tCell) | 0));
+      const gcy = Math.max(0, Math.min(tRows - 1, (b.y / tCell) | 0));
+      for (let gy = Math.max(0, gcy - 3); gy <= Math.min(tRows - 1, gcy + 3); gy++) {
+        for (let gx = Math.max(0, gcx - 2); gx <= Math.min(tCols - 1, gcx + 2); gx++) {
+          const wx = gx * tCell + tCell * 0.5;
+          const wy = gy * tCell + tCell * 0.5;
+          const d = Math.hypot(wx - b.x, wy - b.y);
+          const gi = gy * tCols + gx;
+          if (Math.abs(wx - b.x) < 11 && Math.abs(wy - b.y) < b.len * 0.46) {
+            terrainGrid[gi] = C.TERRAIN.BLOCKED;
+          } else if (d <= b.len * 0.72 && terrainGrid[gi] !== C.TERRAIN.WATER && terrainGrid[gi] !== C.TERRAIN.LAVA) {
+            coverGrid[gi] = Math.max(coverGrid[gi], 20);
+          }
+        }
+      }
+    }
+
     // Scenic perimeter & battlefield props (kept out of spawn lines & river center)
     const props = [];
     const propCount = biome.propType === 'deep_forest' ? 56 : 36;
     for (let i = 0; i < propCount; i++) {
-      // Cluster heavily near top/bottom flanks to frame the epic clash cleanly!
+      // Cluster heavily near top/bottom flanks; keep interior props in the contested midfield (clear of spawn zones!)
       const isEdge = i < propCount * 0.65;
-      const px = 80 + rand() * (W - 160);
+      const px = isEdge
+        ? (80 + rand() * (W - 160))
+        : (W * 0.34 + rand() * (W * 0.32));
       const py = isEdge
-        ? (rand() < 0.5 ? 40 + rand() * 190 : H - 230 + rand() * 190)
-        : 260 + rand() * (H - 520);
+        ? (rand() < 0.5 ? 36 + rand() * 110 : H - 146 + rand() * 110)
+        : 220 + rand() * (H - 440);
 
       // Don't block middle lane, rivers, or stone bridges with props!
       if (!isEdge && Math.abs(py - H * 0.5) < 160) continue;
@@ -351,12 +652,19 @@
       props.push({ x: px, y: py, size: sz, type: biome.propType, rot: rand() * Math.PI * 2, shade: 0.8 + rand() * 0.35 });
     }
 
-    // Draw props & stamp obstacle/forest cover into terrainGrid!
+    // Draw props & stamp obstacle/forest cover into terrainGrid & coverGrid!
     props.sort((a, b) => a.y - b.y);
     for (const p of props) {
-      drawProp(ctx, p, biome, rand);
       const isTree = p.type === 'deep_forest' || p.type === 'ice_pines' || p.type === 'ruins_trees';
-      const cellR = isTree ? p.size * 0.95 : p.size * 0.56;
+      if (isTree) {
+        // Subtle mossy cover base ring under woodland so Cover zones read cleanly without hiding units
+        ctx.save();
+        ctx.fillStyle = 'rgba(84, 178, 96, 0.12)';
+        ctx.beginPath(); ctx.ellipse(p.x, p.y + 4, p.size * 1.15, p.size * 0.75, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      drawProp(ctx, p, biome, rand);
+      const cellR = isTree ? p.size * 1.05 : p.size * 0.56;
       const cellType = isTree ? C.TERRAIN.FOREST : C.TERRAIN.BLOCKED;
       const gx0 = Math.max(0, Math.floor((p.x - cellR) / tCell));
       const gx1 = Math.min(tCols - 1, Math.floor((p.x + cellR) / tCell));
@@ -366,8 +674,13 @@
         for (let gx = gx0; gx <= gx1; gx++) {
           const wx = gx * tCell + tCell * 0.5;
           const wy = gy * tCell + tCell * 0.5;
-          if (Math.hypot(wx - p.x, wy - p.y) <= cellR && terrainGrid[gy * tCols + gx] === C.TERRAIN.OPEN) {
-            terrainGrid[gy * tCols + gx] = cellType;
+          const gi = gy * tCols + gx;
+          if (Math.hypot(wx - p.x, wy - p.y) <= cellR && (terrainGrid[gi] === C.TERRAIN.OPEN || terrainGrid[gi] === C.TERRAIN.RUBBLE)) {
+            terrainGrid[gi] = cellType;
+            if (isTree) coverGrid[gi] = Math.max(coverGrid[gi], 18);
+          } else if (!isTree && Math.hypot(wx - p.x, wy - p.y) <= cellR + 28 && terrainGrid[gi] !== C.TERRAIN.BLOCKED) {
+            // Standing beside stone pillars / pylons / ruins grants 16% directional cover!
+            coverGrid[gi] = Math.max(coverGrid[gi], 16);
           }
         }
       }
@@ -382,6 +695,24 @@
       const cx = Math.max(0, Math.min(tCols - 1, (x / tCell) | 0));
       const cy = Math.max(0, Math.min(tRows - 1, (y / tCell) | 0));
       return terrainGrid[cy * tCols + cx];
+    };
+
+    const getElevationAt = (x, y) => {
+      const cx = Math.max(0, Math.min(tCols - 1, (x / tCell) | 0));
+      const cy = Math.max(0, Math.min(tRows - 1, (y / tCell) | 0));
+      return elevationGrid[cy * tCols + cx];
+    };
+
+    const getElevLevelAt = (x, y) => {
+      const cx = Math.max(0, Math.min(tCols - 1, (x / tCell) | 0));
+      const cy = Math.max(0, Math.min(tRows - 1, (y / tCell) | 0));
+      return elevLevelGrid[cy * tCols + cx];
+    };
+
+    const getCoverAt = (x, y) => {
+      const cx = Math.max(0, Math.min(tCols - 1, (x / tCell) | 0));
+      const cy = Math.max(0, Math.min(tRows - 1, (y / tCell) | 0));
+      return coverGrid[cy * tCols + cx];
     };
 
     const getRiverXAt = (y) => {
@@ -409,11 +740,19 @@
       biome,
       canvas,
       terrainGrid,
+      elevationGrid,
+      elevLevelGrid,
+      coverGrid,
+      hills,
+      barricades,
       fords,
       tCell,
       tCols,
       tRows,
       getTerrainAt,
+      getElevationAt,
+      getElevLevelAt,
+      getCoverAt,
       getRiverXAt,
       isBlocked,
       getNearestFord

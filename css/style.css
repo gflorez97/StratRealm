@@ -966,6 +966,31 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
   color: #ffd591;
 }
 
+.weather-badge {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  font-weight: 700;
+  padding: 5px 8px;
+  border-radius: 0;
+  background: rgba(24, 34, 52, 0.92);
+  color: #aee6ff;
+  border: 2px solid rgba(110, 198, 255, 0.42);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.14), inset -1px -1px 0 rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+  cursor: help;
+}
+
+.hud-weather-pill {
+  color: #aee6ff;
+  background: rgba(22, 34, 52, 0.72);
+  border: 1px solid rgba(110, 198, 255, 0.35);
+  padding: 0 6px;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: help;
+}
+
 .drawer-footer {
   flex-shrink: 0;
   padding: 8px 9px;
@@ -1405,7 +1430,7 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
   top: 12px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(880px, calc(100vw - 24px));
+  width: min(960px, calc(100vw - 24px));
   padding: 8px 14px;
   display: flex;
   align-items: center;
@@ -1416,7 +1441,7 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
   display: flex;
   align-items: center;
   gap: 9px;
-  min-width: 175px;
+  min-width: 155px;
 }
 .side-block.right { justify-content: flex-end; }
 .side-emblem {
@@ -1466,10 +1491,18 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
 .battle-meta {
   display: flex;
   justify-content: center;
-  gap: 8px;
+  align-items: center;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  gap: 6px;
   font-family: var(--font-pixel-body);
-  font-size: 18px;
+  font-size: 16.5px;
   color: #cbc2af;
+}
+#hud-biome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 195px;
 }
 
 /* ---- Bottom Control Dock ---- */
@@ -1601,6 +1634,10 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
 .tag-resist { background: rgba(70, 180, 95, 0.24); border-color: rgba(130, 235, 145, 0.45); color: #a8f5b2; }
 .tag-weak { background: rgba(215, 72, 58, 0.24); border-color: rgba(255, 130, 110, 0.45); color: #ffb3a8; }
 .tag-spell { background: rgba(145, 98, 240, 0.26); border-color: rgba(190, 155, 255, 0.48); color: #e2d1ff; }
+.tag-terrain { background: rgba(34, 36, 44, 0.88); border-color: rgba(255, 255, 255, 0.28); }
+.tag-cover { background: rgba(22, 68, 42, 0.88); border-color: rgba(126, 240, 162, 0.48); color: #88f5ac; }
+.tag-elev { background: rgba(74, 56, 20, 0.88); border-color: rgba(255, 224, 110, 0.46); color: #ffe58f; }
+.tag-weather { background: rgba(22, 46, 72, 0.88); border-color: rgba(120, 205, 255, 0.46); color: #9be0ff; }
 
 /* ---- Victory Modal (Retro Arcade End Screen) ---- */
 .victory-card {

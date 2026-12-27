@@ -180,7 +180,7 @@
       ctx.scale(cam.zoom, cam.zoom);
       ctx.translate(-cam.x, -cam.y);
 
-      // 1. Terrain base
+      // 1. Terrain base (terraced hills, roads, shallow fords, mud/rubble/ice & tactical barricades)
       if (sim.terrain) ctx.drawImage(sim.terrain.canvas, 0, 0);
 
       // 2. Persistent corpses, scorch craters, frost & stuck arrows
@@ -1106,14 +1106,27 @@
 
     _drawCloudShadows(ctx, biome, t) {
       const C = M.const;
+      const raw = biome.cloudTint || 'rgba(0,0,0,0.12)';
+      const m = raw.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+      const r = m ? +m[1] : 0, g = m ? +m[2] : 0, b = m ? +m[3] : 0;
+      const a = m && m[4] !== undefined ? Math.min(0.18, +m[4] * 0.72) : 0.10;
       ctx.save();
-      ctx.fillStyle = biome.cloudTint || 'rgba(0,0,0,0.12)';
       for (let i = 0; i < 4; i++) {
         const cx = ((t * (18 + i * 5) + i * 680) % (C.WORLD_W + 700)) - 350;
         const cy = 220 + i * 280;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(0.12);
+        ctx.scale(1, 125 / 340);
+        const grad = ctx.createRadialGradient(0, 0, 30, 0, 0, 340);
+        grad.addColorStop(0, `rgba(${r},${g},${b},${a.toFixed(3)})`);
+        grad.addColorStop(0.55, `rgba(${r},${g},${b},${(a * 0.55).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.ellipse(cx, cy, 340, 125, 0.12, 0, Math.PI * 2);
+        ctx.arc(0, 0, 340, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
       }
       ctx.restore();
     }
@@ -1125,17 +1138,22 @@
       for (const m of this.weatherMotes) {
         let sx, sy, col;
         if (wType === 'snow') {
-          sx = ((m.x + t * 0.055 * m.v) % 1) * vw;
-          sy = ((m.y + t * 0.11 * m.v) % 1) * vh;
-          col = 'rgba(240, 250, 255, 0.55)';
+          sx = ((m.x + t * 0.075 * m.v + Math.sin(t * 1.4 + m.p) * 0.015) % 1) * vw;
+          sy = ((m.y + t * 0.13 * m.v) % 1) * vh;
+          col = m.p > 4.2 ? 'rgba(225, 244, 255, 0.72)' : 'rgba(240, 250, 255, 0.52)';
         } else if (wType === 'embers') {
           sx = ((m.x + Math.sin(t + m.p) * 0.02 + t * 0.02) % 1) * vw;
           sy = ((1 - ((m.y + t * 0.08 * m.v) % 1))) * vh;
           col = 'rgba(255, 130, 40, 0.65)';
         } else if (wType === 'sand') {
-          sx = ((m.x + t * 0.19 * m.v) % 1) * vw;
+          sx = ((m.x + t * 0.22 * m.v) % 1) * vw;
           sy = ((m.y + Math.sin(t * 2 + m.p) * 0.01) % 1) * vh;
-          col = 'rgba(232, 200, 135, 0.35)';
+          if (m.p > 4.5) {
+            ctx.fillStyle = 'rgba(232, 200, 135, 0.18)';
+            ctx.fillRect(sx, sy, 26, 2);
+            continue;
+          }
+          col = 'rgba(232, 200, 135, 0.36)';
         } else if (wType === 'fireflies') {
           sx = ((m.x + Math.sin(t * 0.5 + m.p) * 0.04 + 1) % 1) * vw;
           sy = ((m.y + Math.cos(t * 0.4 + m.p) * 0.04 + 1) % 1) * vh;
@@ -1155,6 +1173,41 @@
           sx = ((m.x + Math.sin(t * 1.4 + m.p) * 0.03 + t * 0.04) % 1) * vw;
           sy = ((m.y + t * 0.14 * m.v) % 1) * vh;
           col = m.p > 2.5 ? 'rgba(79, 242, 255, 0.6)' : 'rgba(255, 200, 90, 0.55)';
+        } else if (wType === 'petals') {
+          sx = ((m.x + t * 0.065 * m.v + Math.sin(t * 1.6 + m.p) * 0.025 + 1) % 1) * vw;
+          sy = ((m.y + t * 0.075 * m.v) % 1) * vh;
+          col = m.p > 3.1 ? 'rgba(255, 192, 212, 0.72)' : 'rgba(255, 232, 240, 0.65)';
+          ctx.fillStyle = col;
+          ctx.fillRect(sx, sy, Math.max(2, m.s * 1.4), Math.max(2, m.s * 0.9));
+          continue;
+        } else if (wType === 'gunpowder') {
+          sx = ((m.x + t * 0.07 * m.v) % 1) * vw;
+          sy = ((m.y + Math.sin(t * 0.9 + m.p) * 0.02 + 1) % 1) * vh;
+          col = m.p > 4.2 ? 'rgba(255, 175, 95, 0.36)' : 'rgba(195, 188, 178, 0.24)';
+        } else if (wType === 'steam') {
+          sx = ((m.x + Math.sin(t * 0.7 + m.p) * 0.03 + 1) % 1) * vw;
+          sy = ((1 - ((m.y + t * 0.055 * m.v) % 1))) * vh;
+          col = 'rgba(218, 228, 235, 0.26)';
+        } else if (wType === 'heat_motes') {
+          sx = ((m.x + Math.sin(t * 1.1 + m.p) * 0.02 + 1) % 1) * vw;
+          sy = ((1 - ((m.y + t * 0.065 * m.v) % 1))) * vh;
+          col = 'rgba(255, 210, 95, ' + (0.28 + 0.35 * Math.abs(Math.sin(t * 2 + m.p))) + ')';
+        } else if (wType === 'aurora') {
+          sx = ((m.x + Math.sin(t * 0.6 + m.p) * 0.05 + t * 0.02 + 1) % 1) * vw;
+          sy = ((m.y + Math.cos(t * 0.4 + m.p) * 0.03 + 1) % 1) * vh;
+          col = m.p > 3.2 ? 'rgba(98, 238, 255, 0.50)' : 'rgba(162, 130, 255, 0.45)';
+        } else if (wType === 'blood_mist') {
+          sx = ((m.x + t * 0.04 * m.v) % 1) * vw;
+          sy = ((m.y + Math.sin(t * 0.8 + m.p) * 0.025 + 1) % 1) * vh;
+          col = m.p > 3.6 ? 'rgba(255, 68, 98, 0.42)' : 'rgba(165, 32, 58, 0.34)';
+        } else if (wType === 'void_motes') {
+          sx = ((m.x + Math.sin(t * 0.7 + m.p) * 0.04 + 1) % 1) * vw;
+          sy = ((1 - ((m.y + t * 0.045 * m.v) % 1))) * vh;
+          col = m.p > 3.1 ? 'rgba(196, 108, 255, 0.55)' : 'rgba(96, 240, 214, 0.42)';
+        } else if (wType === 'chronal_sparks') {
+          sx = ((m.x + Math.cos(t * 1.4 + m.p) * 0.03 + t * 0.035 + 1) % 1) * vw;
+          sy = ((m.y + Math.sin(t * 1.2 + m.p) * 0.04 + 1) % 1) * vh;
+          col = m.p > 4.0 ? 'rgba(255, 98, 212, 0.60)' : (m.p > 2.0 ? 'rgba(101, 220, 255, 0.62)' : 'rgba(255, 240, 138, 0.55)');
         } else {
           // pollen
           sx = ((m.x + t * 0.025 * m.v) % 1) * vw;

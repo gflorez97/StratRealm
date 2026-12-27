@@ -1332,6 +1332,8 @@
       hp: 5200, armor: 30, shield: 0.20, speed: 210,
       attack: 260, damageType: 'blunt', cooldown: 0.82, range: 38,
       energyShield: 900,
+      mana: 80, manaRegen: 10,
+      spells: ['solar_beam'],
       radius: 17, scale: 1.55, mass: 18.0, morale: 100,
       resists: { blunt: 0.55, pierce: 0.35, slash: 0.55, fire: 0.25, frost: 0.25, lightning: 0.35, sacred: 0.55, poison: 0.05, arcane: 0.45 },
       traits: ['unique', 'flying', 'fearless', 'large', 'cleave', 'charge', 'antiLarge', 'armorPierce', 'stomp', 'regen'],

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261220l" />
+  <link rel="stylesheet" href="css/style.css?v=20261227d" />
 </head>
 <body>
   <!-- Full-viewport live battlefield canvas -->
@@ -92,6 +92,7 @@
       </label>
       <button type="button" id="btn-open-presets" class="btn btn-dark" title="Browse All 14 Presets">📜 Presets</button>
       <button type="button" id="btn-setup-random" class="btn btn-dark" title="Randomize Matchup & Biome">🎲 Random</button>
+      <span id="setup-weather-badge" class="weather-badge" title="Active weather modifier">☀ Clear</span>
       <span id="setup-balance-badge" class="balance-badge">⚖ Balanced</span>
     </div>
     <div class="setup-group">
@@ -128,6 +129,8 @@
       </div>
       <div class="battle-meta">
         <span id="hud-biome">Ashen Caldera</span>
+        <span>·</span>
+        <span id="hud-weather" class="hud-weather-pill" title="Weather & terrain modifiers">🔥 Volcanic Ash</span>
         <span>·</span>
         <span id="hud-timer">00:00</span>
         <span>·</span>
@@ -194,22 +197,22 @@
 
   <!-- Ordered scripts (works over both http:// and direct file:// double-click!) -->
   <script src="js/core/utils.js?v=20261220a"></script>
-  <script src="js/core/constants.js?v=20261220a"></script>
-  <script src="js/data/factions.js?v=20261220l"></script>
-  <script src="js/data/spells.js?v=20261220l"></script>
-  <script src="js/data/units.js?v=20261220n"></script>
-  <script src="js/data/biomes.js?v=20261220l"></script>
-  <script src="js/data/presets.js?v=20261220l"></script>
-  <script src="js/audio/sound.js?v=20261220l"></script>
-  <script src="assets/sprites/manifest.js"></script>
-  <script src="js/render/sprites.js?v=20261220p"></script>
-  <script src="js/render/terrain.js?v=20261220l"></script>
-  <script src="js/render/renderer.js?v=20261220p"></script>
-  <script src="js/engine/simulation.js?v=20261220l"></script>
-  <script src="js/engine/gauntlet.js?v=20261220l"></script>
-  <script src="js/engine/director.js?v=20261220l"></script>
-  <script src="js/ui/storage.js?v=20261220l"></script>
-  <script src="js/ui/ui.js?v=20261220l"></script>
-  <script src="js/main.js?v=20261220l"></script>
+  <script src="js/core/constants.js?v=20261227b"></script>
+  <script src="js/data/factions.js?v=20261227a"></script>
+  <script src="js/data/spells.js?v=20261227a"></script>
+  <script src="js/data/units.js?v=20261227a"></script>
+  <script src="js/data/biomes.js?v=20261227a"></script>
+  <script src="js/data/presets.js?v=20261227a"></script>
+  <script src="js/audio/sound.js?v=20261227a"></script>
+  <script src="assets/sprites/manifest.js?v=20261227a"></script>
+  <script src="js/render/sprites.js?v=20261227a"></script>
+  <script src="js/render/terrain.js?v=20261227d"></script>
+  <script src="js/render/renderer.js?v=20261227d"></script>
+  <script src="js/engine/simulation.js?v=20261227d"></script>
+  <script src="js/engine/gauntlet.js?v=20261227a"></script>
+  <script src="js/engine/director.js?v=20261227a"></script>
+  <script src="js/ui/storage.js?v=20261227a"></script>
+  <script src="js/ui/ui.js?v=20261227b"></script>
+  <script src="js/main.js?v=20261227a"></script>
 </body>
 </html>

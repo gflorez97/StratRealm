@@ -64,6 +64,7 @@
   const DMG_COLORS = {
     fire: '#ff9652',
     frost: '#7ee8ff',
+    lightning: '#a78bfa',
     sacred: '#ffe27a',
     poison: '#98ef6e',
     arcane: '#cf98ff',
@@ -71,6 +72,13 @@
     slash: '#f3ebd8',
     blunt: '#dcd0be'
   };
+
+  function emblemStyle(colors) {
+    const rgb = M.utils.hexToRgb(colors.primary || '#333333');
+    const lum = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
+    const fg = lum > 0.62 ? ';color:#181c26;text-shadow:none' : '';
+    return 'background:' + colors.primary + ';border-color:' + colors.secondary + fg;
+  }
 
   const ROLE_ICONS = {
     pike: '▲',
@@ -385,6 +393,7 @@
         app.config.biomeId = e.target.value;
         el('sel-preset').value = '';
         app.rebuildSetupPreview();
+        this.syncSetupWeatherBadge();
       });
       el('sel-scale').addEventListener('change', (e) => {
         app.config.scale = e.target.value;
@@ -562,28 +571,48 @@
           gBadge.textContent = '🔥 WAVE ' + g.wave + (g.endless ? ' (ENDLESS)' : ' / ' + g.maxMilestone) + ' · ' + g.relics.length + ' RELIC' + (g.relics.length === 1 ? '' : 'S');
         }
       }
+      if (mode === 'setup') {
+        this.syncSetupWeatherBadge();
+      }
       if (mode === 'victory') {
         this.renderVictory();
       }
+    }
+
+    syncSetupWeatherBadge() {
+      const wb = el('setup-weather-badge');
+      if (!wb) return;
+      const biome = M.data.BIOMES[this.app.config.biomeId] || M.data.BIOMES.steppe;
+      const wx = (M.const.WEATHER_EFFECTS && M.const.WEATHER_EFFECTS[biome.weather]) || M.const.WEATHER_EFFECTS.pollen;
+      wb.textContent = wx.icon + ' ' + wx.label;
+      wb.title = biome.name + ' — ' + wx.summary + ' | Hills give +10% dmg/rng, Roads +14% spd, Forests/Walls -18–20% ranged dmg, Mud/Fords slow movement.';
     }
 
     syncBattleHeaderColors() {
       const f0 = M.data.FACTIONS[this.app.sim.leftFaction];
       const f1 = M.data.FACTIONS[this.app.sim.rightFaction];
       const biome = M.data.BIOMES[this.app.sim.biomeId];
+      const wx = (M.const.WEATHER_EFFECTS && M.const.WEATHER_EFFECTS[biome.weather]) || M.const.WEATHER_EFFECTS.pollen;
       el('hud-name-0').textContent = f0.shortName;
       el('hud-name-1').textContent = f1.shortName;
       el('hud-biome').textContent = biome.name;
+      const hw = el('hud-weather');
+      if (hw) {
+        hw.textContent = wx.icon + ' ' + wx.label;
+        hw.title = wx.summary + ' | Terrain: High ground +10% dmg/rng · Cover -12–20% ranged dmg · Road +14% spd · Mud/Ford slow';
+      }
 
-      const e0 = el('hud-emblem-0');
-      e0.textContent = EMBLEM_GLYPHS[f0.emblem] || '⚔';
-      e0.style.background = f0.colors.primary;
-      e0.style.borderColor = f0.colors.secondary;
-
-      const e1 = el('hud-emblem-1');
-      e1.textContent = EMBLEM_GLYPHS[f1.emblem] || '⚔';
-      e1.style.background = f1.colors.primary;
-      e1.style.borderColor = f1.colors.secondary;
+      const applyEmblem = (elm, fac) => {
+        elm.textContent = EMBLEM_GLYPHS[fac.emblem] || '⚔';
+        const rgb = M.utils.hexToRgb(fac.colors.primary || '#333333');
+        const lum = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
+        elm.style.background = fac.colors.primary;
+        elm.style.borderColor = fac.colors.secondary;
+        elm.style.color = lum > 0.62 ? '#181c26' : '';
+        elm.style.textShadow = lum > 0.62 ? 'none' : '';
+      };
+      applyEmblem(el('hud-emblem-0'), f0);
+      applyEmblem(el('hud-emblem-1'), f1);
 
       el('power-fill-0').style.background = 'linear-gradient(90deg,' + f0.colors.primary + ',' + f0.colors.secondary + ')';
       el('power-fill-1').style.background = 'linear-gradient(90deg,' + f1.colors.secondary + ',' + f1.colors.primary + ')';
@@ -702,7 +731,7 @@
             '<span class="drawer-realm-sub" style="color:' + fac.colors.glow + '">' + fac.title + '</span>' +
           '</div>' +
           '<div class="drawer-nation-row">' +
-            '<span class="side-emblem" style="background:' + fac.colors.primary + ';border-color:' + fac.colors.secondary + '">' + (EMBLEM_GLYPHS[fac.emblem] || '⚔') + '</span>' +
+            '<span class="side-emblem" style="' + emblemStyle(fac.colors) + '">' + (EMBLEM_GLYPHS[fac.emblem] || '⚔') + '</span>' +
             '<select id="sel-fac-' + side + '">' + nationOpts + '</select>' +
           '</div>' +
           '<div class="drawer-summary">' +
@@ -1107,6 +1136,26 @@
         const sp = M.data.SPELLS[sid];
         return sp ? '<span class="tag-pill tag-spell">✦ ' + sp.name + '</span>' : '';
       }).join('');
+      const terrainChips = [];
+      const tMeta = M.const.TERRAIN_META && M.const.TERRAIN_META[u.terrainType || 0];
+      if (!u.flying && tMeta && tMeta.key !== 'open') {
+        const sTag = tMeta.speed !== 1 ? (' ' + (tMeta.speed > 1 ? '+' : '') + Math.round((tMeta.speed - 1) * 100) + '% SPD') : '';
+        terrainChips.push('<span class="tag-pill tag-terrain" style="border-color:' + tMeta.color + ';color:' + tMeta.color + '">' + tMeta.short + sTag + '</span>');
+      }
+      if (!u.flying && (u.coverPct || 0) > 0) {
+        terrainChips.push('<span class="tag-pill tag-cover">COVER -' + u.coverPct + '% RNG</span>');
+      }
+      if (u.flying) {
+        terrainChips.push('<span class="tag-pill tag-elev">AIRBORNE ↑</span>');
+      } else if ((u.elevation || 0) >= 2) {
+        terrainChips.push('<span class="tag-pill tag-elev">HIGH GROUND +10%</span>');
+      } else if ((u.elevation || 0) === 1) {
+        terrainChips.push('<span class="tag-pill tag-elev">RIDGE ↑</span>');
+      }
+      const wFx = this.app.sim.weatherFx;
+      if (wFx && wFx.id !== 'pollen') {
+        terrainChips.push('<span class="tag-pill tag-weather" title="' + wFx.summary + '">' + wFx.icon + ' ' + wFx.label + '</span>');
+      }
       const allTraits = Array.from(new Set([...(def.traits || []), ...(u.extraTraits || [])]));
       const traitChips = allTraits.map(t => '<span class="tag-pill">' + formatTrait(t) + '</span>').join('');
       const abilityChips = (def.abilities || []).map(a =>
@@ -1154,7 +1203,7 @@
           '<div><div class="ins-stat-val">' + (u.weight || def.mass || 1).toFixed(1) + '</div><div class="ins-stat-lbl">Weight</div></div>' +
           '<div><div class="ins-stat-val">' + Math.round((u.weight || def.mass || 1) * (u.spdVal || def.speed)) + '</div><div class="ins-stat-lbl">Force</div></div>' +
         '</div>' +
-        '<div class="ins-tags">' + abilityChips + traitChips + resChips.join('') + spellChips + '</div>' +
+        '<div class="ins-tags">' + terrainChips.join('') + abilityChips + traitChips + resChips.join('') + spellChips + '</div>' +
         '<div style="display:flex;gap:6px;margin-top:8px">' +
           '<button class="btn btn-xs ' + (following ? 'btn-gold' : 'btn-dark') + '" id="ins-follow" style="flex:1">' + (following ? 'Following Cam' : '🎥 Follow Unit') + '</button>' +
         '</div>';
@@ -1343,7 +1392,7 @@
                 return (
                   '<div class="saved-card">' +
                     '<div class="saved-card-head">' +
-                      '<span class="side-emblem" style="background:' + fac.colors.primary + ';border-color:' + fac.colors.secondary + '">' + (EMBLEM_GLYPHS[fac.emblem] || '⚔') + '</span>' +
+                      '<span class="side-emblem" style="' + emblemStyle(fac.colors) + '">' + (EMBLEM_GLYPHS[fac.emblem] || '⚔') + '</span>' +
                       '<div style="min-width:0;flex:1">' +
                         '<div class="saved-name">' + entry.name.replace(/</g, '&lt;') + '</div>' +
                         '<div class="saved-sub">' + fac.name + ' · ' + sum.units + ' units · ' + M.utils.formatNum(sum.pts) + ' pts</div>' +
@@ -1453,7 +1502,7 @@
               const f = D.FACTIONS[fid];
               return (
                 '<button type="button" class="realm-pick-card' + (fid === selected ? ' selected' : '') + '" data-g-fac="' + fid + '">' +
-                  '<span class="side-emblem" style="background:' + f.colors.primary + ';border-color:' + f.colors.secondary + '">' + (EMBLEM_GLYPHS[f.emblem] || '⚔') + '</span>' +
+                  '<span class="side-emblem" style="' + emblemStyle(f.colors) + '">' + (EMBLEM_GLYPHS[f.emblem] || '⚔') + '</span>' +
                   '<div class="rpc-info">' +
                     '<div class="rpc-name">' + f.name + '</div>' +
                     '<div class="rpc-title" style="color:' + f.colors.glow + '">' + f.title + '</div>' +
