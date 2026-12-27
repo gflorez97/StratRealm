@@ -140,6 +140,8 @@
         underFireTimer: 0,
         centerX: sqCfg.x,
         centerY: sqCfg.y,
+        bearerId: -1,
+        bearerCheckTimer: 0,
         bossMechanic: sqCfg.bossMechanic || null,
         tacticTimer: 0,
         tactic: 'advance',
@@ -494,6 +496,47 @@
           u.threatScore = 0;
           idMap.set(u.id, u);
           aliveCountBySide[u.side]++;
+        }
+      }
+      // Keep each squad's standard flag anchored to a living non-routing unit inside its main clump
+      let needBearer = false;
+      for (let i = 0; i < this.squads.length; i++) {
+        const sq = this.squads[i];
+        if (sq.aliveCount <= 0) { sq.bearerId = -1; continue; }
+        if (sq.bearerCheckTimer > 0) sq.bearerCheckTimer -= dt;
+        const cur = sq.bearerId >= 0 ? idMap.get(sq.bearerId) : null;
+        const valid = cur && cur.alive && !cur.routing && cur.squadUid === sq.uid;
+        if (!valid || (sq.bearerCheckTimer <= 0 && Math.hypot(cur.x - sq.centerX, cur.y - sq.centerY) > 170)) {
+          sq._needsBearer = true;
+          needBearer = true;
+        } else {
+          sq._needsBearer = false;
+          if (sq.bearerCheckTimer <= 0) sq.bearerCheckTimer = 0.65;
+        }
+      }
+      if (needBearer) {
+        for (let i = 0; i < this.squads.length; i++) {
+          const sq = this.squads[i];
+          if (!sq._needsBearer) continue;
+          let bestId = -1;
+          let bestScore = -Infinity;
+          for (let j = 0; j < n; j++) {
+            const u = units[j];
+            if (!u.alive || u.routing || u.squadUid !== sq.uid) continue;
+            let mates = 0;
+            if (sq.aliveCount > 2) {
+              this.grid.queryRadius(u.x, u.y, 95, (idx) => {
+                const o = units[idx];
+                if (o.alive && !o.routing && o.squadUid === sq.uid) mates++;
+              });
+            }
+            const dCent = Math.hypot(u.x - sq.centerX, u.y - sq.centerY);
+            const score = mates * 10000 - dCent;
+            if (score > bestScore) { bestScore = score; bestId = u.id; }
+          }
+          sq.bearerId = bestId;
+          sq.bearerCheckTimer = 0.65;
+          sq._needsBearer = false;
         }
       }
       // Track active melee dogpile load so soldiers spread across targets instead of orbiting 1 enemy

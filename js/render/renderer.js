@@ -562,9 +562,6 @@
       // 13c. Crisp floating pixel combat callouts (CHARGE!, SKEWER!, BLOCK, Titan crits!)
       this._drawFloatingTexts(ctx, sim);
 
-      // 14. Rolling cloud shadows for cinematic depth
-      this._drawCloudShadows(ctx, biome, tNow);
-
       ctx.restore(); // end camera transform
 
       // 15. Dynamic escalating weather + battle mood shift as deaths mount!
@@ -670,11 +667,28 @@
       const t = performance.now() * 0.005;
       for (const sq of sim.squads) {
         if (sq.aliveCount <= 0) continue;
+        let bearer = (sim._idMap && sq.bearerId >= 0) ? sim._idMap.get(sq.bearerId) : null;
+        if (!bearer || !bearer.alive || bearer.routing || bearer.squadUid !== sq.uid) {
+          bearer = null;
+          for (let i = 0; i < sim.units.length; i++) {
+            const u = sim.units[i];
+            if (u.alive && !u.routing && u.squadUid === sq.uid) { bearer = u; break; }
+          }
+        }
+        if (!bearer) continue;
         const fac = M.data.FACTIONS[sq.factionId];
         const wave = Math.sin(t + sq.anchorY * 0.02) * 2.2;
         const dir = sq.side === 0 ? 1 : -1;
+        const spd = Math.hypot(bearer.vx, bearer.vy);
+        const bob = (bearer.flying
+          ? Math.sin(bearer.animTime * 5.2) * 5.5 - 16
+          : spd > 6
+            ? Math.abs(Math.sin(bearer.animTime * 8.5)) * -3.5
+            : Math.sin(bearer.animTime * 2.1) * -0.9) - (bearer.airZ || 0);
+        const sp = M.sprites.getSprite((bearer.transformed && bearer.altSpriteKey) ? bearer.altSpriteKey : bearer.unitId, 0, bearer.facing);
+        const topY = sp ? Math.max(28, sp.anchorY + 10) : 32;
         ctx.save();
-        ctx.translate(sq.centerX, sq.centerY - 30);
+        ctx.translate(bearer.x, bearer.y - topY + bob);
         // Flagpole
         ctx.strokeStyle = 'rgba(18,14,10,0.85)';
         ctx.lineWidth = 2.4;
@@ -1102,33 +1116,6 @@
           ctx.fill();
         }
       }
-    }
-
-    _drawCloudShadows(ctx, biome, t) {
-      const C = M.const;
-      const raw = biome.cloudTint || 'rgba(0,0,0,0.12)';
-      const m = raw.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
-      const r = m ? +m[1] : 0, g = m ? +m[2] : 0, b = m ? +m[3] : 0;
-      const a = m && m[4] !== undefined ? Math.min(0.18, +m[4] * 0.72) : 0.10;
-      ctx.save();
-      for (let i = 0; i < 4; i++) {
-        const cx = ((t * (18 + i * 5) + i * 680) % (C.WORLD_W + 700)) - 350;
-        const cy = 220 + i * 280;
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(0.12);
-        ctx.scale(1, 125 / 340);
-        const grad = ctx.createRadialGradient(0, 0, 30, 0, 0, 340);
-        grad.addColorStop(0, `rgba(${r},${g},${b},${a.toFixed(3)})`);
-        grad.addColorStop(0.55, `rgba(${r},${g},${b},${(a * 0.55).toFixed(3)})`);
-        grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(0, 0, 340, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-      ctx.restore();
     }
 
     _drawWeather(ctx, biome, vw, vh, t) {
