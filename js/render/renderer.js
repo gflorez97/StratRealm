@@ -1215,9 +1215,10 @@
         const mh = Math.round(mw * (M.const.WORLD_H / M.const.WORLD_W));
         return { x: vw - mw - 10, y: 88, w: mw, h: mh };
       }
-      const mw = 216;
+      const mw = 206;
       const mh = Math.round(mw * (M.const.WORLD_H / M.const.WORLD_W));
-      return { x: vw - mw - 18, y: vh - mh - 18, w: mw, h: mh };
+      const bottomPad = vw < 1140 ? 80 : 18;
+      return { x: vw - mw - 18, y: vh - mh - bottomPad, w: mw, h: mh };
     }
 
     _drawMinimap(ctx, sim, cam, vw, vh) {

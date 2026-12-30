@@ -25,6 +25,12 @@
     }
   };
   const extImages = new Map();
+  const externalLoadedListeners = new Set();
+
+  function onExternalLoaded(fn) {
+    if (typeof fn === 'function') externalLoadedListeners.add(fn);
+    return () => externalLoadedListeners.delete(fn);
+  }
 
   function loadExternalImage(unitId, url) {
     let state = extImages.get(url);
@@ -33,10 +39,13 @@
     state = { img, ready: false, failed: false };
     img.onload = () => {
       state.ready = true;
-      for (const p of [0, 1, 2]) {
+      for (const p of [0, 1, 2, 3, 4, 5]) {
         cache.delete(unitId + '_' + p + '_1');
         cache.delete(unitId + '_' + p + '_-1');
       }
+      externalLoadedListeners.forEach((fn) => {
+        try { fn(unitId); } catch (_) {}
+      });
     };
     img.onerror = () => {
       state.failed = true;
@@ -2526,10 +2535,197 @@
     getShadowSprite();
   }
 
+  /* ---- Per-Battle Dynamic WebGL Sprite Atlas (2px extruded padding, facing +1 only!) ---- */
+  function _getPoseIndicesForUnit(unitId) {
+    const ext = getExternalConfig(unitId);
+    const set = new Set([0, 1, 2]);
+    if (ext && ext.poses) {
+      for (const k of Object.keys(ext.poses)) {
+        const n = parseInt(k, 10);
+        if (Number.isFinite(n) && n >= 0) set.add(n);
+      }
+    }
+    const def = M.data.UNITS[unitId] || ALT_FORMS[unitId];
+    if (def && def.poseCount > 3) {
+      for (let p = 0; p < def.poseCount; p++) set.add(p);
+    }
+    return [...set].sort((a, b) => a - b);
+  }
+
+  function _drawExtrudedTile(ctx, src, dx, dy, pad) {
+    const sw = src.width, sh = src.height;
+    // Main image
+    ctx.drawImage(src, dx, dy);
+    // Extrude 4 cardinal edges by `pad` px to eliminate LinearFilter neighbor/alpha bleeding
+    ctx.drawImage(src, 0, 0, sw, 1, dx, dy - pad, sw, pad); // top
+    ctx.drawImage(src, 0, sh - 1, sw, 1, dx, dy + sh, sw, pad); // bottom
+    ctx.drawImage(src, 0, 0, 1, sh, dx - pad, dy, pad, sh); // left
+    ctx.drawImage(src, sw - 1, 0, 1, sh, dx + sw, dy, pad, sh); // right
+    // Extrude 4 corners
+    ctx.drawImage(src, 0, 0, 1, 1, dx - pad, dy - pad, pad, pad);
+    ctx.drawImage(src, sw - 1, 0, 1, 1, dx + sw, dy - pad, pad, pad);
+    ctx.drawImage(src, 0, sh - 1, 1, 1, dx - pad, dy + sh, pad, pad);
+    ctx.drawImage(src, sw - 1, sh - 1, 1, 1, dx + sw, dy + sh, pad, pad);
+  }
+
+  function _collectUnitIdsWithAlts(unitIds) {
+    const set = new Set();
+    const add = (id) => {
+      if (!id || set.has(id)) return;
+      const def = M.data.UNITS[id] || ALT_FORMS[id];
+      if (!def) return;
+      set.add(id);
+      if (def.transform && def.transform.formKey) add(def.transform.formKey);
+    };
+    if (unitIds) {
+      for (const id of unitIds) add(id);
+    }
+    return set;
+  }
+
+  function buildBattleAtlas(unitIds, existingAtlas) {
+    const pad = 2;
+    const allIds = existingAtlas
+      ? new Set([...existingAtlas.unitIds, ..._collectUnitIdsWithAlts(unitIds)])
+      : _collectUnitIdsWithAlts(unitIds);
+
+    // Collect sprite tile descriptors (facing +1 only; WebGL flips U for -1!)
+    const tiles = [];
+    for (const unitId of allIds) {
+      const poses = _getPoseIndicesForUnit(unitId);
+      for (const p of poses) {
+        const sp = getSprite(unitId, p, 1);
+        tiles.push({
+          key: unitId + '_' + p,
+          unitId,
+          pose: p,
+          sp,
+          sw: sp.canvas.width,
+          sh: sp.canvas.height
+        });
+      }
+    }
+    // Tallest first for tight shelf packing
+    tiles.sort((a, b) => (b.sh - a.sh) || (b.sw - a.sw));
+
+    const sizes = [[1024, 1024], [2048, 2048], [4096, 2048], [4096, 4096]];
+    let chosenW = 1024, chosenH = 1024, placements = null;
+
+    for (const [aw, ah] of sizes) {
+      let cx = pad, cy = pad, rowH = 0;
+      const list = [];
+      let ok = true;
+      for (const t of tiles) {
+        const cellW = t.sw + pad * 2;
+        const cellH = t.sh + pad * 2;
+        if (cx + cellW > aw) {
+          cx = pad;
+          cy += rowH;
+          rowH = 0;
+        }
+        if (cy + cellH > ah || cellW > aw) {
+          ok = false;
+          break;
+        }
+        list.push({ tile: t, dx: cx, dy: cy });
+        cx += cellW;
+        if (cellH > rowH) rowH = cellH;
+      }
+      if (ok) { chosenW = aw; chosenH = ah; placements = list; break; }
+    }
+    if (!placements) {
+      chosenW = 4096; chosenH = 4096; placements = [];
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = chosenW;
+    canvas.height = chosenH;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, chosenW, chosenH);
+
+    const entries = new Map();
+    for (const pl of placements) {
+      const t = pl.tile;
+      _drawExtrudedTile(ctx, t.sp.canvas, pl.dx, pl.dy, pad);
+      // Note WebGL flipY=false uses top-left v=0, bottom v=1 (matches canvas directly!)
+      entries.set(t.key, {
+        unitId: t.unitId,
+        pose: t.pose,
+        dx: pl.dx,
+        dy: pl.dy,
+        sw: t.sw,
+        sh: t.sh,
+        u0: pl.dx / chosenW,
+        v0: pl.dy / chosenH,
+        u1: (pl.dx + t.sw) / chosenW,
+        v1: (pl.dy + t.sh) / chosenH,
+        w: t.sp.sizeW || t.sp.size,
+        h: t.sp.sizeH || t.sp.size,
+        anchorY: t.sp.anchorY
+      });
+    }
+
+    const atlas = {
+      canvas,
+      width: chosenW,
+      height: chosenH,
+      pad,
+      entries,
+      unitIds: allIds,
+      version: (existingAtlas ? existingAtlas.version + 1 : 1),
+      dirty: true,
+      needsRebuild: false,
+      getEntry(unitId, pose) {
+        return this.entries.get(unitId + '_' + pose) || this.entries.get(unitId + '_0') || null;
+      },
+      patchUnit(unitId) {
+        if (!this.unitIds.has(unitId)) return false;
+        const poses = _getPoseIndicesForUnit(unitId);
+        let patched = false;
+        for (const p of poses) {
+          const entry = this.entries.get(unitId + '_' + p);
+          if (!entry) continue;
+          const sp = getSprite(unitId, p, 1);
+          if (sp.canvas.width !== entry.sw || sp.canvas.height !== entry.sh) {
+            this.needsRebuild = true;
+            return false;
+          }
+          ctx.clearRect(entry.dx - pad, entry.dy - pad, entry.sw + pad * 2, entry.sh + pad * 2);
+          _drawExtrudedTile(ctx, sp.canvas, entry.dx, entry.dy, pad);
+          entry.w = sp.sizeW || sp.size;
+          entry.h = sp.sizeH || sp.size;
+          entry.anchorY = sp.anchorY;
+          patched = true;
+        }
+        if (patched) this.dirty = true;
+        return patched;
+      }
+    };
+    return atlas;
+  }
+
+  function preloadExternalManifest() {
+    const manifestIds = M.spriteManifest ? Object.keys(M.spriteManifest) : [];
+    const manualIds = Object.keys(EXTERNAL_SPRITES);
+    const allIds = new Set([...manifestIds, ...manualIds]);
+    for (const unitId of allIds) {
+      const cfg = getExternalConfig(unitId);
+      if (!cfg || !cfg.poses) continue;
+      for (const k of Object.keys(cfg.poses)) {
+        const url = cfg.poses[k];
+        if (url) loadExternalImage(unitId, url);
+      }
+    }
+  }
+
   M.sprites = {
     getSprite,
     getShadowSprite,
     getGlowSprite,
-    warmAllSprites
+    warmAllSprites,
+    preloadExternalManifest,
+    buildBattleAtlas,
+    onExternalLoaded
   };
 })(window.StratRealm = window.StratRealm || {});

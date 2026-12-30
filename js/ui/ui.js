@@ -184,6 +184,10 @@
   /* Paint a crisp retro 16-bit dithered card backdrop + integer-scaled pixel sprite */
   function paintCardArt(canvas, unitId, fac, def, pose, facing, isWide) {
     if (!canvas || !def || !fac) return;
+    canvas.dataset.spriteUnit = unitId;
+    canvas.dataset.spritePose = String(pose || 0);
+    canvas.dataset.spriteFacing = String(facing < 0 ? -1 : 1);
+    canvas.dataset.spriteWide = isWide ? '1' : '0';
     const ctx = canvas.getContext('2d');
     const w = canvas.width;
     const h = canvas.height;
@@ -332,6 +336,29 @@
       this._deckAnimTimer = null;
       this._initStaticSelects();
       this._bindEvents();
+      if (M.sprites && M.sprites.onExternalLoaded) {
+        M.sprites.onExternalLoaded((unitId) => this._refreshUnitPortraits(unitId));
+      }
+    }
+
+    _refreshUnitPortraits(unitId) {
+      const def = M.data.UNITS[unitId];
+      if (!def) return;
+      const fac = M.data.FACTIONS[def.faction];
+      if (!fac) return;
+      const list = document.querySelectorAll('canvas[data-sprite-unit="' + unitId + '"]');
+      for (let i = 0; i < list.length; i++) {
+        const cv = list[i];
+        paintCardArt(
+          cv,
+          unitId,
+          fac,
+          def,
+          parseInt(cv.dataset.spritePose || '0', 10),
+          parseInt(cv.dataset.spriteFacing || '1', 10),
+          cv.dataset.spriteWide === '1'
+        );
+      }
     }
 
     _initStaticSelects() {
@@ -381,6 +408,16 @@
       el('btn-setup-home').addEventListener('click', () => app.openTitle());
       el('btn-open-presets').addEventListener('click', () => this.openPresetsModal());
       el('btn-setup-random').addEventListener('click', () => app.randomizeSetup());
+      const btn3d = el('btn-toggle-3d');
+      if (btn3d) {
+        btn3d.textContent = app.is3D ? '🧊 3D' : '🗺 2D';
+        btn3d.addEventListener('click', () => {
+          const url = new URL(window.location.href);
+          if (app.is3D) url.searchParams.set('renderer', '2d');
+          else url.searchParams.delete('renderer');
+          window.location.href = url.toString();
+        });
+      }
       el('btn-launch-battle').addEventListener('click', () => { app.sound.unlock(); app.startConfiguredBattle(); });
       el('btn-toggle-drawers').addEventListener('click', () => {
         this.drawersHidden = !this.drawersHidden;

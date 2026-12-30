@@ -390,7 +390,64 @@
     'starlight_arena', 'grail_lands', 'vampire_keep', 'void_rift', 'temporal_nexus'
   ];
 
+  // Data-driven 3D lighting, cliff, water & prop defaults (guarantees future biomes work cleanly!)
+  const THEME_3D_DEFAULTS = {
+    cliffColor: '#5c5346',
+    cliffAccent: '#827664',
+    waterType: 'water',
+    waterColor: '#2d6882',
+    waterEmissive: '#0a1e2a',
+    waterOpacity: 0.80,
+    sunColor: '#fff2d6',
+    sunIntensity: 1.55,
+    hemiSky: '#c4dcff',
+    hemiGround: '#3d3629',
+    ambientTint: '#fff6e4',
+    rimColor: '#98c4ff',
+    dioramaEdgeColor: '#24201b',
+    barricadeArchetype: 'barricade_wood',
+    barricadeColor: '#7a5a38',
+    barricadeAccent: '#b8aa90',
+    bridgeColor: '#8d8470',
+    bridgeAccent: '#c4b89c',
+    foliageColor: '#3d6b2e',
+    foliageAlt: '#5a8c3c',
+    propPalette: ['#8a7f6c', '#b8ab92', '#e0c26a']
+  };
+
+  const BIOME_THEME_3D = {
+    steppe:            { cliffColor: '#695b41', cliffAccent: '#8f7d58', sunColor: '#fff3cf', hemiSky: '#cbe0ff', hemiGround: '#4a522b', ambientTint: '#fff4da', dioramaEdgeColor: '#2b281c', foliageColor: '#41662b', foliageAlt: '#66873b', barricadeArchetype: 'barricade_wood' },
+    caldera:           { cliffColor: '#362726', cliffAccent: '#704a3d', waterType: 'lava', waterColor: '#ff5214', waterEmissive: '#ff7b14', waterOpacity: 0.96, sunColor: '#ffd4a6', sunIntensity: 1.38, hemiSky: '#8c5e56', hemiGround: '#2e1b16', ambientTint: '#ffdfd0', dioramaEdgeColor: '#1b1414', barricadeArchetype: 'barricade_stone', barricadeColor: '#5c4b49', barricadeAccent: '#ff944d', bridgeColor: '#695750', bridgeAccent: '#c97a49', propPalette: ['#423334', '#755248', '#ff7b24'] },
+    tundra:            { cliffColor: '#5c7285', cliffAccent: '#a5c4d9', waterType: 'ice', waterColor: '#77b8db', waterEmissive: '#1e4259', waterOpacity: 0.94, sunColor: '#e8f5ff', sunIntensity: 1.60, hemiSky: '#d9f0ff', hemiGround: '#597185', ambientTint: '#e6f4ff', dioramaEdgeColor: '#2a3c4d', barricadeArchetype: 'barricade_ice', barricadeColor: '#95b9cc', barricadeAccent: '#eaf6fc', foliageColor: '#2c4f48', foliageAlt: '#dceef7', propPalette: ['#7ac8eb', '#d9effa', '#4881a3'] },
+    desert:            { cliffColor: '#8f6b3a', cliffAccent: '#c49a5d', sunColor: '#ffe9b8', sunIntensity: 1.72, hemiSky: '#ffebcf', hemiGround: '#6e522d', ambientTint: '#ffeed1', dioramaEdgeColor: '#3d2e1b', barricadeArchetype: 'barricade_stone', barricadeColor: '#ab8b56', barricadeAccent: '#e6cd99', propPalette: ['#c4a66e', '#e0c691', '#3bf0b4'] },
+    deepwood:          { cliffColor: '#35422f', cliffAccent: '#4f6343', sunColor: '#e2ffd8', sunIntensity: 1.32, hemiSky: '#98c79d', hemiGround: '#1d2b1a', ambientTint: '#e0f5de', dioramaEdgeColor: '#162115', foliageColor: '#204a25', foliageAlt: '#3b6e35', barricadeArchetype: 'barricade_wood', barricadeColor: '#5e442c', barricadeAccent: '#8e714c' },
+    astral:            { cliffColor: '#25284a', cliffAccent: '#525794', waterType: 'plasma', waterColor: '#6936ad', waterEmissive: '#8f5cff', waterOpacity: 0.90, sunColor: '#cfd8ff', sunIntensity: 1.35, hemiSky: '#9287ff', hemiGround: '#171730', ambientTint: '#e0dcff', dioramaEdgeColor: '#121326', barricadeArchetype: 'barricade_stone', barricadeColor: '#3f4273', barricadeAccent: '#90d8ff', propPalette: ['#3b3f73', '#6b70b8', '#8ef0ff'] },
+    megacity:          { cliffColor: '#222836', cliffAccent: '#435069', waterType: 'water', waterColor: '#1c4d63', waterEmissive: '#22c6d9', waterOpacity: 0.88, sunColor: '#c2e4ff', sunIntensity: 1.25, hemiSky: '#63d7ff', hemiGround: '#2e162e', ambientTint: '#d8eaff', dioramaEdgeColor: '#0e1118', barricadeArchetype: 'barricade_steel', barricadeColor: '#3e4a5e', barricadeAccent: '#3ef0ff', propPalette: ['#252c3b', '#3ef0ff', '#ff4fd8'] },
+    orbital:           { cliffColor: '#2c3340', cliffAccent: '#58667d', waterType: 'plasma', waterColor: '#167094', waterEmissive: '#3ef0ff', waterOpacity: 0.92, sunColor: '#e2f4ff', sunIntensity: 1.48, hemiSky: '#87c5eb', hemiGround: '#1c212b', ambientTint: '#dff2ff', dioramaEdgeColor: '#14181f', barricadeArchetype: 'barricade_steel', barricadeColor: '#475161', barricadeAccent: '#e8b949', bridgeColor: '#4a5361', bridgeAccent: '#e8b949', propPalette: ['#475161', '#e8b949', '#4ff2ff'] },
+    hoplite_acropolis: { cliffColor: '#7a735c', cliffAccent: '#c4ba9b', sunColor: '#fff2cf', sunIntensity: 1.62, hemiSky: '#d4e4ff', hemiGround: '#59533e', ambientTint: '#fff5e0', dioramaEdgeColor: '#383428', barricadeArchetype: 'barricade_stone', barricadeColor: '#a89f86', barricadeAccent: '#ebe2c7', propPalette: ['#cfc6ad', '#968c72', '#dcb85d'] },
+    cherry_citadel:    { cliffColor: '#5c4e43', cliffAccent: '#947e6b', sunColor: '#ffe8ec', sunIntensity: 1.50, hemiSky: '#ffd9e3', hemiGround: '#4a3d35', ambientTint: '#fff0f2', dioramaEdgeColor: '#29201e', foliageColor: '#d97e95', foliageAlt: '#ffc7d4', barricadeArchetype: 'barricade_wood', barricadeColor: '#7a3431', barricadeAccent: '#e8b9c2', propPalette: ['#8d1f28', '#d4b1a1', '#ffb0bd'] },
+    tercio_bastion:    { cliffColor: '#524b40', cliffAccent: '#827764', sunColor: '#ffe8c4', sunIntensity: 1.48, hemiSky: '#d6d0be', hemiGround: '#3d362c', ambientTint: '#f5ebd8', dioramaEdgeColor: '#26221b', barricadeArchetype: 'barricade_stone', barricadeColor: '#6d6354', barricadeAccent: '#c4aa74', propPalette: ['#665a48', '#9b4b45', '#d2aa58'] },
+    brassworks:        { cliffColor: '#3d3a32', cliffAccent: '#786e56', waterType: 'lava', waterColor: '#b57424', waterEmissive: '#ffaa2e', waterOpacity: 0.94, sunColor: '#ffd99c', sunIntensity: 1.38, hemiSky: '#9c8c72', hemiGround: '#292218', ambientTint: '#ffe8c4', dioramaEdgeColor: '#1c1a14', barricadeArchetype: 'barricade_steel', barricadeColor: '#594f3c', barricadeAccent: '#e0a53f', bridgeColor: '#5c5242', bridgeAccent: '#d79a38', propPalette: ['#5c5140', '#c18b35', '#74e4ff'] },
+    sun_temple:        { cliffColor: '#435238', cliffAccent: '#7e8f5b', sunColor: '#fff0bd', sunIntensity: 1.56, hemiSky: '#c7e8c1', hemiGround: '#364228', ambientTint: '#f5f2d6', dioramaEdgeColor: '#222b1b', foliageColor: '#345c2a', foliageAlt: '#689143', barricadeArchetype: 'barricade_stone', barricadeColor: '#667554', barricadeAccent: '#d3c56b', propPalette: ['#536347', '#d3c56b', '#75d78c'] },
+    starlight_arena:   { cliffColor: '#5e707d', cliffAccent: '#b8ced9', sunColor: '#e0f6ff', sunIntensity: 1.55, hemiSky: '#a8e8ff', hemiGround: '#4a5a66', ambientTint: '#ebf7ff', dioramaEdgeColor: '#2c3942', barricadeArchetype: 'barricade_stone', barricadeColor: '#7a8e9c', barricadeAccent: '#73e4ff', propPalette: ['#5f7180', '#d8e8ee', '#62ddff'] },
+    grail_lands:       { cliffColor: '#545e3d', cliffAccent: '#909e66', sunColor: '#fff2cc', sunIntensity: 1.60, hemiSky: '#cfe0ff', hemiGround: '#3f4a2a', ambientTint: '#fff5de', dioramaEdgeColor: '#282e1c', foliageColor: '#3b662b', foliageAlt: '#628f3d', barricadeArchetype: 'barricade_wood', barricadeColor: '#7a5a38', barricadeAccent: '#e5c465', propPalette: ['#35518a', '#d2b45d', '#fff2a8'] },
+    vampire_keep:      { cliffColor: '#402d38', cliffAccent: '#7a525f', sunColor: '#ebd4dc', sunIntensity: 1.30, hemiSky: '#9c6e82', hemiGround: '#2b1d24', ambientTint: '#f2dfe6', dioramaEdgeColor: '#1c1318', barricadeArchetype: 'barricade_stone', barricadeColor: '#614652', barricadeAccent: '#ff5e80', propPalette: ['#3b2c3b', '#963046', '#ff5577'] },
+    void_rift:         { cliffColor: '#241b33', cliffAccent: '#583f78', waterType: 'plasma', waterColor: '#4b2478', waterEmissive: '#b75aff', waterOpacity: 0.92, sunColor: '#dbc4ff', sunIntensity: 1.24, hemiSky: '#9870cc', hemiGround: '#161024', ambientTint: '#eadcff', dioramaEdgeColor: '#100c1a', barricadeArchetype: 'barricade_stone', barricadeColor: '#3a2b52', barricadeAccent: '#c46cff', propPalette: ['#21172e', '#68458b', '#c46cff'] },
+    temporal_nexus:    { cliffColor: '#2b3b42', cliffAccent: '#628587', waterType: 'plasma', waterColor: '#2c7e96', waterEmissive: '#65dcff', waterOpacity: 0.92, sunColor: '#dcf7ff', sunIntensity: 1.45, hemiSky: '#85dce8', hemiGround: '#242b33', ambientTint: '#e3f7ff', dioramaEdgeColor: '#151e24', barricadeArchetype: 'barricade_steel', barricadeColor: '#384c54', barricadeAccent: '#ff65d4', bridgeColor: '#455961', bridgeAccent: '#65dcff', propPalette: ['#263841', '#6d888b', '#65dcff'] }
+  };
+
+  for (const id of Object.keys(BIOMES)) {
+    BIOMES[id].theme3d = Object.assign({}, THEME_3D_DEFAULTS, BIOME_THEME_3D[id] || {});
+  }
+
+  function getBiomeTheme3D(biome) {
+    if (!biome) return THEME_3D_DEFAULTS;
+    return biome.theme3d || Object.assign({}, THEME_3D_DEFAULTS, BIOME_THEME_3D[biome.id] || {});
+  }
+
   M.data = M.data || {};
   M.data.BIOMES = BIOMES;
   M.data.BIOME_ORDER = BIOME_ORDER;
+  M.data.THEME_3D_DEFAULTS = THEME_3D_DEFAULTS;
+  M.data.getBiomeTheme3D = getBiomeTheme3D;
 })(window.StratRealm = window.StratRealm || {});

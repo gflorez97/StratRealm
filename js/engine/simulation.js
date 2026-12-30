@@ -194,8 +194,8 @@
 
     computeFormationOffsets(def, count, formation, side) {
       const slots = [];
-      // Slight vertical stagger/spread so 2,000+ units look wide & sweeping
-      const spacing = count > 60 ? Math.max(15, def.radius * 2.1) : Math.max(18, def.radius * 2.45);
+      // Wider, cleaner formation spacing so individual units & 3D terrain breathe between ranks
+      const spacing = count > 60 ? Math.max(19, def.radius * 2.65) : Math.max(23, def.radius * 3.05);
       const facing = side === 0 ? 1 : -1;
 
       if (count <= 1) {
@@ -218,7 +218,7 @@
         return slots;
       }
 
-      const looseMult = formation === 'loose' ? 1.48 : 1.0;
+      const looseMult = formation === 'loose' ? 1.38 : 1.0;
       const sp = spacing * looseMult;
       let rows;
       if (formation === 'box') {
@@ -329,6 +329,8 @@
         slotOffX: 0,
         slotOffY: 0,
         lastTerrainBlocked: false,
+        recentBlockedTimer: 0,
+        stallCount: 0,
         facingLockTimer: 0,
         kbVx: 0,
         kbVy: 0,
@@ -362,8 +364,27 @@
     }
 
     _pushFeed(text, color, kind) {
+      // Deduplicate identical spammy spell/promotion lines within 3s so the feed stays readable!
+      if (this.killFeed.some(f => f.text === text && f.life > 2.5)) return;
       this.killFeed.unshift({ text, color: color || '#ffe38e', kind: kind || 'info', life: 5.5, maxLife: 5.5 });
       if (this.killFeed.length > 5) this.killFeed.length = 5;
+    }
+
+    _findOpenPos(x, y, maxR = 160) {
+      const C = M.const;
+      const terrain = this.terrain;
+      const cx = clamp(x, 36, C.WORLD_W - 36);
+      const cy = clamp(y, 36, C.WORLD_H - 36);
+      if (!terrain || !terrain.isBlocked(cx, cy)) return { x: cx, y: cy };
+      for (let r = 16; r <= maxR; r += 16) {
+        for (let a = 0; a < 12; a++) {
+          const ang = (a / 12) * Math.PI * 2;
+          const tx = clamp(cx + Math.cos(ang) * r, 36, C.WORLD_W - 36);
+          const ty = clamp(cy + Math.sin(ang) * r, 36, C.WORLD_H - 36);
+          if (!terrain.isBlocked(tx, ty)) return { x: tx, y: ty };
+        }
+      }
+      return { x: cx, y: cy };
     }
 
     /** Move a squad during pre-battle setup */
@@ -378,14 +399,18 @@
       sq.anchorY = clamp(ny, C.DEPLOY_MARGIN_Y, C.WORLD_H - C.DEPLOY_MARGIN_Y);
       const def = M.data.UNITS[sq.unitId];
       const slots = this.computeFormationOffsets(def, sq.targetCount, sq.formation, sq.side);
+      const isFly = !!(def && def.traits && def.traits.indexOf('flying') !== -1);
       let k = 0;
       for (let i = 0; i < this.units.length; i++) {
         const u = this.units[i];
         if (u.squadUid === uid && u.alive && k < slots.length) {
           u.slotOffX = slots[k].x;
           u.slotOffY = slots[k].y;
-          u.x = sq.anchorX + slots[k].x;
-          u.y = sq.anchorY + slots[k].y;
+          const rawX = sq.anchorX + slots[k].x;
+          const rawY = sq.anchorY + slots[k].y;
+          const pos = isFly ? { x: rawX, y: rawY } : this._findOpenPos(rawX, rawY, 160);
+          u.x = pos.x;
+          u.y = pos.y;
           k++;
         }
       }
@@ -607,12 +632,15 @@
         if (Math.abs(u.kbVx) > 2 || Math.abs(u.kbVy) > 2) {
           const kx = clamp(u.x + u.kbVx * dt, 24, C.WORLD_W - 24);
           const ky = clamp(u.y + u.kbVy * dt, 28, C.WORLD_H - 28);
-          if (u.flying || !terrain || terrain.isBlocked(u.x, u.y) || !terrain.isBlocked(kx, ky)) {
+          if (u.flying || !terrain || !terrain.isBlocked(kx, ky)) {
             u.x = kx;
             u.y = ky;
           } else {
-            u.kbVx *= -0.15;
-            u.kbVy *= -0.15;
+            // Bounce off water banks, lava ledges, barricades & pillars instead of hurling units into water!
+            if (!terrain.isBlocked(kx, u.y)) u.x = kx;
+            else u.kbVx *= -0.25;
+            if (!terrain.isBlocked(u.x, ky)) u.y = ky;
+            else u.kbVy *= -0.25;
           }
           const drag = Math.pow(u.airZ > 0 ? 0.38 : 0.035, dt);
           u.kbVx *= drag;
@@ -650,7 +678,11 @@
                 if (minionDef) {
                   const sx = u.x - u.facing * 64;
                   for (let k = 0; k < 2; k++) {
-                    const m = this._createUnit(minionDef, u.side, u.squadUid, clamp(sx + (this.rng() - 0.5) * 44, 48, C.WORLD_W - 48), clamp(u.y + (k === 0 ? -24 : 24), 48, C.WORLD_H - 48), 0, 0);
+                    const isMFly = !!(minionDef.traits && minionDef.traits.indexOf('flying') !== -1);
+                    const rawX = clamp(sx + (this.rng() - 0.5) * 44, 48, C.WORLD_W - 48);
+                    const rawY = clamp(u.y + (k === 0 ? -24 : 24), 48, C.WORLD_H - 48);
+                    const spPos = isMFly ? { x: rawX, y: rawY } : this._findOpenPos(rawX, rawY, 120);
+                    const m = this._createUnit(minionDef, u.side, u.squadUid, spPos.x, spPos.y, 0, 0);
                     m.summoned = true;
                     this.units.push(m);
                   }
@@ -725,7 +757,9 @@
             } else if (terr === C.TERRAIN.RUBBLE) {
               terrainSpeed *= isCav ? 0.75 : 0.88;
             } else if (terr === C.TERRAIN.LAVA) {
-              inHazardNow = true;
+              // Strictly eject non-flying units back to the nearest dry bank — never let them wade across lava!
+              const safe = this._findOpenPos(u.x, u.y, 144);
+              u.x = safe.x; u.y = safe.y;
               terrainSpeed *= 0.72;
               if ((this.frameCounter + i) % 18 === 0) {
                 this._applyRawDamage(u, 9, 'fire', null);
@@ -733,8 +767,10 @@
                 this._spawnParticle(u.x, u.y, 0, -40, '#ff8e24', 4, 0.35);
               }
             } else if (terr === C.TERRAIN.WATER || terr === C.TERRAIN.BLOCKED) {
-              inHazardNow = true;
-              terrainSpeed *= 0.75;
+              // Strictly rescue non-flying units back onto dry ground — zero swimming through deep rivers!
+              const safe = this._findOpenPos(u.x, u.y, 144);
+              u.x = safe.x; u.y = safe.y;
+              terrainSpeed *= 0.80;
             }
           }
         }
@@ -795,8 +831,23 @@
           const fleeSpeed = (u.spdVal || def.speed) * 1.18 * slowStrength * terrainSpeed;
           u.vx = (dx / fleeD) * fleeSpeed;
           u.vy = (dy / fleeD) * fleeSpeed;
-          u.x += u.vx * dt;
-          u.y += u.vy * dt;
+          if (!u.flying && terrain) {
+            const rx = u.x + u.vx * dt;
+            const ry = u.y + u.vy * dt;
+            if (!terrain.isBlocked(rx, ry)) {
+              u.x = rx; u.y = ry;
+            } else {
+              const steerA = this._steerAroundTerrain(u, Math.atan2(dy, dx), 44);
+              const sx = u.x + Math.cos(steerA) * fleeSpeed * dt;
+              const sy = u.y + Math.sin(steerA) * fleeSpeed * dt;
+              if (!terrain.isBlocked(sx, sy)) { u.x = sx; u.y = sy; }
+              else if (!terrain.isBlocked(rx, u.y)) u.x = rx;
+              else if (!terrain.isBlocked(u.x, ry)) u.y = ry;
+            }
+          } else {
+            u.x += u.vx * dt;
+            u.y += u.vy * dt;
+          }
           u.facing = dx >= 0 ? 1 : -1;
           if (u.x < 10 || u.x > C.WORLD_W - 10 || u.y < 10 || u.y > C.WORLD_H - 10) {
             u.alive = false;
@@ -912,19 +963,32 @@
           const survivalRetreat = fragileSupport && hpRatio < (def.role === 'mage' ? 0.38 : 0.30);
           u.aiState = sq && sq.order === 'skirmish' ? 'skirmish' : 'advance';
 
-          // Stuck detector: ONLY detour when actually blocked by TERRAIN (never dance in circles behind friends in a phalanx!)
+          // Stuck detector: clear terrain corners decisively AND peel jammed advancing units around crowds!
+          if (u.recentBlockedTimer > 0) u.recentBlockedTimer -= dt;
           u.stuckCheckTimer -= dt;
           if (u.stuckCheckTimer <= 0) {
             const moved = Math.hypot(u.x - u.lastCheckX, u.y - u.lastCheckY);
-            if (u.lastDesiredSpeed > 22 && moved < 9 && u.lastTerrainBlocked && !u.inRangeLocked && !holdingSteady && u.rootTimer <= 0 && !u.casting) {
-              u.avoidDir = -u.avoidDir;
-              u.detourTimer = 0.58;
-              u.detourAngle = Math.atan2(dy, dx) + u.avoidDir * 1.15;
-              if (u.retargetTimer > 0.1) u.retargetTimer = 0;
+            const wantsAdvance = u.aiState === 'advance' || u.aiState === 'flank' || u.aiState === 'skirmish';
+            if (u.lastDesiredSpeed > 20 && moved < 10 && !u.inRangeLocked && !holdingSteady && u.rootTimer <= 0 && !u.casting) {
+              u.stallCount = (u.stallCount || 0) + 1;
+              if (u.lastTerrainBlocked || u.recentBlockedTimer > 0) {
+                u.avoidDir = -u.avoidDir;
+                u.detourTimer = 0.95;
+                u.detourAngle = Math.atan2(dy, dx) + u.avoidDir * 1.25;
+                if (u.retargetTimer > 0.1) u.retargetTimer = 0;
+              } else if (wantsAdvance && u.stallCount >= 2) {
+                u.avoidDir = -u.avoidDir;
+                u.detourTimer = 0.72;
+                u.detourAngle = Math.atan2(dy, dx) + u.avoidDir * 1.05;
+                u.retargetTimer = 0;
+                u.stallCount = 0;
+              }
+            } else if (moved >= 14) {
+              u.stallCount = 0;
             }
             u.lastCheckX = u.x;
             u.lastCheckY = u.y;
-            u.stuckCheckTimer = 0.62 + this.rng() * 0.24;
+            u.stuckCheckTimer = 0.58 + this.rng() * 0.22;
           }
           u.lastTerrainBlocked = false;
 
@@ -1080,21 +1144,22 @@
                   (u.x - rXHere) * (goalX - rXGoal) < 0;
                 const ford = terrain.getNearestFord(u.x, u.y);
                 if (ford) {
-                  const safeHalfH = ford.halfH - 28;
-                  const onBridgeSpanX = Math.abs(u.x - ford.x) < ford.halfW + 30;
+                  // Generous crossing margins so shallow fords (halfH=38) never bottleneck to a 20px needle!
+                  const safeHalfH = Math.max(18, ford.halfH - (ford.shallow ? 10 : 18));
+                  const onBridgeSpanX = Math.abs(u.x - ford.x) < ford.halfW + 34;
                   if (crossing) {
                     if (onBridgeSpanX && Math.abs(u.y - ford.y) <= safeHalfH) {
-                      goalX = ford.x + (goalX > ford.x ? ford.halfW + 56 : -(ford.halfW + 56));
+                      goalX = ford.x + (goalX > ford.x ? ford.halfW + 64 : -(ford.halfW + 64));
                       goalY = clamp(goalY, ford.y - safeHalfH, ford.y + safeHalfH);
                     } else if (Math.abs(u.y - ford.y) > safeHalfH) {
                       const bankSign = u.x < ford.x ? -1 : 1;
-                      goalX = ford.x + bankSign * (ford.halfW + 24);
+                      goalX = ford.x + bankSign * (ford.halfW + 26);
                       goalY = ford.y;
                     } else {
-                      goalX = ford.x + (goalX > ford.x ? ford.halfW + 46 : -(ford.halfW + 46));
+                      goalX = ford.x + (goalX > ford.x ? ford.halfW + 56 : -(ford.halfW + 56));
                       goalY = ford.y;
                     }
-                  } else if (onBridgeSpanX && Math.abs(u.y - ford.y) > safeHalfH && Math.abs(u.y - ford.y) < ford.halfH + 10) {
+                  } else if (onBridgeSpanX && Math.abs(u.y - ford.y) > safeHalfH && Math.abs(u.y - ford.y) < ford.halfH + 14) {
                     goalY = ford.y;
                   }
                 }
@@ -1109,7 +1174,10 @@
                 let steerA = rawA;
                 if (!u.flying && terrain && !inHazardNow) {
                   steerA = this._steerAroundTerrain(u, rawA, Math.min(48, gd));
-                  if (Math.abs(angleDiff(steerA, rawA)) > 0.08) u.lastTerrainBlocked = true;
+                  if (Math.abs(angleDiff(steerA, rawA)) > 0.08) {
+                    u.lastTerrainBlocked = true;
+                    u.recentBlockedTimer = 0.65;
+                  }
                 }
                 const moveScale = returnToSlot ? Math.min(1, gd / 34) : 1.0;
                 desiredX = Math.cos(steerA) * maxSpd * moveScale;
@@ -1174,28 +1242,37 @@
           }
           const nx = clamp(u.x + u.vx * dt, 24, C.WORLD_W - 24);
           const ny = clamp(u.y + u.vy * dt, 28, C.WORLD_H - 28);
-          if (u.flying || !terrain || inHazardNow || !terrain.isBlocked(nx, ny)) {
+          if (u.flying || !terrain || !terrain.isBlocked(nx, ny)) {
             u.x = nx;
             u.y = ny;
           } else if (!terrain.isBlocked(nx, u.y)) {
             u.lastTerrainBlocked = true;
+            u.recentBlockedTimer = 0.65;
             u.x = nx;
             u.vy *= 0.2;
           } else if (!terrain.isBlocked(u.x, ny)) {
             u.lastTerrainBlocked = true;
+            u.recentBlockedTimer = 0.65;
             u.y = ny;
             u.vx *= 0.2;
           } else {
             u.lastTerrainBlocked = true;
-            // Gently nudge along bank tangent toward nearest bridge if stuck against river/obstacle
+            u.recentBlockedTimer = 0.65;
+            // Gently nudge along bank tangent toward nearest bridge, or slide around non-river obstacle corner!
             const ford = terrain.getNearestFord ? terrain.getNearestFord(u.x, u.y) : null;
             if (ford) {
-              const dirY = Math.sign(ford.y - u.y) || 1;
-              const slipY = clamp(u.y + dirY * maxSpd * 0.7 * dt, 28, C.WORLD_H - 28);
+              const dirY = Math.sign(ford.y - u.y) || u.avoidDir || 1;
+              const slipY = clamp(u.y + dirY * maxSpd * 0.72 * dt, 28, C.WORLD_H - 28);
               if (!terrain.isBlocked(u.x, slipY)) u.y = slipY;
+            } else {
+              const perpA = Math.atan2(u.vy || 0, u.vx || (u.side === 0 ? 1 : -1)) + (u.avoidDir || 1) * Math.PI * 0.5;
+              const sx = clamp(u.x + Math.cos(perpA) * maxSpd * 0.72 * dt, 24, C.WORLD_W - 24);
+              const sy = clamp(u.y + Math.sin(perpA) * maxSpd * 0.72 * dt, 28, C.WORLD_H - 28);
+              if (!terrain.isBlocked(sx, sy)) { u.x = sx; u.y = sy; }
+              else u.avoidDir = -(u.avoidDir || 1);
             }
-            u.vx *= 0.15;
-            u.vy *= 0.15;
+            u.vx *= 0.22;
+            u.vy *= 0.22;
           }
           // Subtle slope modifier + charge buildup & terrain step particles!
           const curSpd = Math.hypot(u.vx, u.vy);
@@ -1207,8 +1284,9 @@
             const dElev = terrain.getElevationAt(lookX, lookY) - terrain.getElevationAt(u.x, u.y);
             if (dElev > 0.04) {
               slopeChargeMult = 0.72;
-              u.x -= u.vx * dt * 0.12;
-              u.y -= u.vy * dt * 0.12;
+              const bx = u.x - u.vx * dt * 0.12;
+              const by = u.y - u.vy * dt * 0.12;
+              if (!terrain.isBlocked(bx, by)) { u.x = bx; u.y = by; }
             } else if (dElev < -0.04) {
               slopeChargeMult = 1.32;
             }

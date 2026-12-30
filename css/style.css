@@ -45,10 +45,22 @@ html, body {
   height: 100dvh;
   cursor: grab;
   touch-action: none;
+  z-index: 0;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
 #battle-canvas:active { cursor: grabbing; }
+
+#battle-hud-canvas {
+  display: block;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  pointer-events: none;
+  z-index: 1;
+}
 
 .hidden { display: none !important; }
 .muted { color: var(--muted); }
