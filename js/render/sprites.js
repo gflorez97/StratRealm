@@ -2705,11 +2705,26 @@
     return atlas;
   }
 
+  function preloadExternalManifest() {
+    const manifestIds = M.spriteManifest ? Object.keys(M.spriteManifest) : [];
+    const manualIds = Object.keys(EXTERNAL_SPRITES);
+    const allIds = new Set([...manifestIds, ...manualIds]);
+    for (const unitId of allIds) {
+      const cfg = getExternalConfig(unitId);
+      if (!cfg || !cfg.poses) continue;
+      for (const k of Object.keys(cfg.poses)) {
+        const url = cfg.poses[k];
+        if (url) loadExternalImage(unitId, url);
+      }
+    }
+  }
+
   M.sprites = {
     getSprite,
     getShadowSprite,
     getGlowSprite,
     warmAllSprites,
+    preloadExternalManifest,
     buildBattleAtlas,
     onExternalLoaded
   };

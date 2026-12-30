@@ -47,11 +47,12 @@
         seed: 2026
       };
 
-      // Eagerly warm all 2D canvases only in 2D safe mode; 3D packs per-battle atlases on demand!
+      // Eagerly warm all 2D canvases only in 2D safe mode; 3D preloads PNGs asynchronously for unit cards & packs per-battle atlases!
       if (!this.is3D) {
         M.sprites.warmAllSprites();
       } else {
         M.sprites.getShadowSprite();
+        if (M.sprites.preloadExternalManifest) M.sprites.preloadExternalManifest();
       }
 
       this.ui = new M.UIController(this);

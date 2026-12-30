@@ -362,17 +362,17 @@
       }
       for (let ry = 0; ry < tRows; ry++) {
         const wy = ry * tCell + tCell * 0.5;
-        const onBridge = fordYs.some(fy => Math.abs(wy - fy) < fordHalfH - 6);
-        const onShallow = shallowYs.some(sy => Math.abs(wy - sy) < shallowHalfH - 2);
+        const hitBridge = bridges.find(br => Math.abs(wy - br.y) <= br.halfH + 4);
+        const onShallow = !hitBridge && shallowYs.some(sy => Math.abs(wy - sy) < shallowHalfH - 2);
         const rp = riverPts[Math.max(0, Math.min(riverPts.length - 1, Math.round((wy + 20) / 20)))];
         for (let rx = 0; rx < tCols; rx++) {
           const wx = rx * tCell + tCell * 0.5;
-          if (Math.abs(wx - rp.x) < rp.w * (onBridge ? 0.74 : 0.48)) {
-            const gi = ry * tCols + rx;
-            if (onBridge) {
-              terrainGrid[gi] = C.TERRAIN.ROAD;
-              elevationGrid[gi] = Math.max(elevationGrid[gi], 0.28);
-            } else if (onShallow) {
+          const gi = ry * tCols + rx;
+          if (hitBridge && Math.abs(wx - hitBridge.x) <= hitBridge.halfW + 12) {
+            terrainGrid[gi] = C.TERRAIN.ROAD;
+            elevationGrid[gi] = Math.max(elevationGrid[gi], 0.28);
+          } else if (Math.abs(wx - rp.x) < rp.w * 0.52) {
+            if (onShallow) {
               terrainGrid[gi] = C.TERRAIN.SHALLOW;
               elevationGrid[gi] = 0.06;
               elevLevelGrid[gi] = 0;
@@ -400,13 +400,13 @@
       ctx.beginPath(); ctx.ellipse(ox, oy, 94, 56, 0.15, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = biome.waterColor;
       ctx.beginPath(); ctx.ellipse(ox, oy, 76, 42, 0.15, 0, Math.PI * 2); ctx.fill();
-      // Stamp oasis pool into terrainGrid so non-flying units go around it!
+      // Stamp oasis pool slightly generously so no dry OPEN shoreline cell sits submerged under water!
       for (let ry = 0; ry < tRows; ry++) {
         const wy = ry * tCell + tCell * 0.5;
         for (let rx = 0; rx < tCols; rx++) {
           const wx = rx * tCell + tCell * 0.5;
-          const nx = (wx - ox) / 74;
-          const ny = (wy - oy) / 40;
+          const nx = (wx - ox) / 86;
+          const ny = (wy - oy) / 50;
           if (nx * nx + ny * ny <= 1.0) terrainGrid[ry * tCols + rx] = C.TERRAIN.WATER;
         }
       }
@@ -556,13 +556,15 @@
         ctx.beginPath(); ctx.ellipse(0, 0, rxP, ryP, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(-rxP * 0.45, -8); ctx.lineTo(rxP * 0.25, 10); ctx.stroke();
       } else if (isRocky) {
-        ctx.fillStyle = 'rgba(30, 28, 32, 0.30)';
+        ctx.fillStyle = 'rgba(30, 28, 32, 0.16)';
         ctx.beginPath(); ctx.ellipse(0, 0, rxP, ryP, 0, 0, Math.PI * 2); ctx.fill();
-        for (let r = 0; r < 18; r++) {
-          const bx = (rand() - 0.5) * rxP * 1.35;
-          const by = (rand() - 0.5) * ryP * 1.2;
+        for (let r = 0; r < 30; r++) {
+          const a = rand() * Math.PI * 2;
+          const rr = Math.sqrt(rand()) * 0.84;
+          const bx = Math.cos(a) * rxP * rr;
+          const by = Math.sin(a) * ryP * rr;
           const rs = 4 + rand() * 8;
-          ctx.fillStyle = r % 2 === 0 ? rgba(biome.groundHighlight, 0.46) : rgba(biome.groundDark, 0.52);
+          ctx.fillStyle = r % 2 === 0 ? rgba(biome.groundHighlight, 0.44) : rgba(biome.groundDark, 0.50);
           ctx.fillRect(bx - rs * 0.5, by - rs * 0.35, rs, rs * 0.7);
         }
       }
@@ -666,18 +668,22 @@
         ctx.fillRect(s, -6, 2, 12);
       }
       ctx.restore();
-      // Stamp obstacle spine as BLOCKED + adjacent ring as 20% COVER!
+      // Stamp rotated obstacle spine as BLOCKED + adjacent ring as 20% COVER (matches visual wall rotation!)
+      const bCos = Math.cos(-(b.ang + Math.PI * 0.5));
+      const bSin = Math.sin(-(b.ang + Math.PI * 0.5));
       const gcx = Math.max(0, Math.min(tCols - 1, (b.x / tCell) | 0));
       const gcy = Math.max(0, Math.min(tRows - 1, (b.y / tCell) | 0));
       for (let gy = Math.max(0, gcy - 3); gy <= Math.min(tRows - 1, gcy + 3); gy++) {
-        for (let gx = Math.max(0, gcx - 2); gx <= Math.min(tCols - 1, gcx + 2); gx++) {
+        for (let gx = Math.max(0, gcx - 3); gx <= Math.min(tCols - 1, gcx + 3); gx++) {
           const wx = gx * tCell + tCell * 0.5;
           const wy = gy * tCell + tCell * 0.5;
-          const d = Math.hypot(wx - b.x, wy - b.y);
+          const dx = wx - b.x, dy = wy - b.y;
+          const lx = dx * bCos - dy * bSin;
+          const ly = dx * bSin + dy * bCos;
           const gi = gy * tCols + gx;
-          if (Math.abs(wx - b.x) < 11 && Math.abs(wy - b.y) < b.len * 0.46) {
+          if (Math.abs(lx) < b.len * 0.48 && Math.abs(ly) < 11) {
             terrainGrid[gi] = C.TERRAIN.BLOCKED;
-          } else if (d <= b.len * 0.72 && terrainGrid[gi] !== C.TERRAIN.WATER && terrainGrid[gi] !== C.TERRAIN.LAVA) {
+          } else if (Math.abs(lx) < b.len * 0.65 && Math.abs(ly) < 34 && terrainGrid[gi] !== C.TERRAIN.WATER && terrainGrid[gi] !== C.TERRAIN.LAVA) {
             coverGrid[gi] = Math.max(coverGrid[gi], 20);
           }
         }
@@ -742,25 +748,43 @@
       } else if (p.type === 'ice_pines' && variantRoll < 0.45) {
         p.archetype = 'crystal_spire';
         p.isTree = false;
+      } else if (p.type === 'cherry_torii' && variantRoll < 0.56) {
+        // Mix iconic pink sakura cherry blossom trees alongside crimson Torii gates!
+        p.archetype = 'tree_cherry';
+        p.isTree = true;
       } else {
         p.archetype = PROP_ARCHETYPES[p.type] || 'pillar';
         p.isTree = isTree;
       }
-      if (isTree) {
-        // Subtle mossy cover base ring under woodland (also on 3D albedo so cover zones read clearly!)
+      if (p.isTree) {
+        // Subtle mossy/blossom cover base ring under woodland (also on 3D albedo so cover zones read clearly!)
         const drawWoodPad = (c, sc) => {
           c.save();
           c.scale(sc, sc);
-          c.fillStyle = 'rgba(84, 178, 96, 0.14)';
-          c.beginPath(); c.ellipse(p.x, p.y + 4, p.size * 1.15, p.size * 0.75, 0, 0, Math.PI * 2); c.fill();
+          c.fillStyle = p.archetype === 'tree_cherry' ? 'rgba(255, 168, 196, 0.16)' : 'rgba(84, 178, 96, 0.15)';
+          c.beginPath(); c.ellipse(p.x, p.y + 4, p.size * 1.18, p.size * 0.78, 0, 0, Math.PI * 2); c.fill();
           c.restore();
         };
         drawWoodPad(aCtx, 0.5);
         drawWoodPad(ctx, 1.0);
+      } else {
+        // Subtle crisp dashed emerald cover rim around pillars/monuments (16% cover zone!)
+        const drawPillarCover = (c, sc) => {
+          c.save();
+          c.scale(sc, sc);
+          c.strokeStyle = 'rgba(130, 232, 165, 0.24)';
+          c.lineWidth = 1.4;
+          c.setLineDash([5, 5]);
+          c.beginPath(); c.ellipse(p.x, p.y + 2, p.size * 0.56 + 22, (p.size * 0.56 + 22) * 0.85, 0, 0, Math.PI * 2); c.stroke();
+          c.setLineDash([]);
+          c.restore();
+        };
+        drawPillarCover(aCtx, 0.5);
+        drawPillarCover(ctx, 1.0);
       }
       drawProp(ctx, p, biome, rand);
-      const cellR = isTree ? p.size * 1.05 : p.size * 0.56;
-      const cellType = isTree ? C.TERRAIN.FOREST : C.TERRAIN.BLOCKED;
+      const cellR = p.isTree ? p.size * 1.05 : p.size * 0.56;
+      const cellType = p.isTree ? C.TERRAIN.FOREST : C.TERRAIN.BLOCKED;
       const gx0 = Math.max(0, Math.floor((p.x - cellR) / tCell));
       const gx1 = Math.min(tCols - 1, Math.floor((p.x + cellR) / tCell));
       const gy0 = Math.max(0, Math.floor((p.y - cellR) / tCell));
@@ -772,8 +796,8 @@
           const gi = gy * tCols + gx;
           if (Math.hypot(wx - p.x, wy - p.y) <= cellR && (terrainGrid[gi] === C.TERRAIN.OPEN || terrainGrid[gi] === C.TERRAIN.RUBBLE)) {
             terrainGrid[gi] = cellType;
-            if (isTree) coverGrid[gi] = Math.max(coverGrid[gi], 18);
-          } else if (!isTree && Math.hypot(wx - p.x, wy - p.y) <= cellR + 28 && terrainGrid[gi] !== C.TERRAIN.BLOCKED) {
+            if (p.isTree) coverGrid[gi] = Math.max(coverGrid[gi], 18);
+          } else if (!p.isTree && Math.hypot(wx - p.x, wy - p.y) <= cellR + 28 && terrainGrid[gi] !== C.TERRAIN.BLOCKED) {
             // Standing beside stone pillars / pylons / ruins grants 16% directional cover!
             coverGrid[gi] = Math.max(coverGrid[gi], 16);
           }
@@ -797,27 +821,28 @@
       for (let rx = 0; rx < tCols; rx++) {
         const wx = rx * tCell + tCell * 0.5;
         const gi = ry * tCols + rx;
-        // Subtle terraced boost for tactical readability (gentle smooth ramp up to ridges!)
-        let hy = elevationGrid[gi] * elevScale;
+        // Dry open terrain always sits cleanly above WATER_Y!
+        let hy = Math.max(waterY + 12, elevationGrid[gi] * elevScale + 6);
         if (rp) {
           const hw = rp.w * 0.48;
           const d = Math.abs(wx - rp.x);
-          const onShallow = fords.some(f => f.shallow && Math.abs(wy - f.y) < f.halfH + 14);
+          const onShallow = fords.some(f => f.shallow && Math.abs(wy - f.y) < f.halfH + 10);
           if (biome.riverType === 'ice') {
-            const blend = smoothstep(hw * 0.85, hw + 44, d);
+            const blend = smoothstep(hw * 0.85, hw + 28, d);
             hy = (waterY + 7) * (1 - blend) + hy * blend;
           } else if (onShallow) {
-            const blend = smoothstep(hw * 0.72, hw + 40, d);
-            hy = (waterY - 2) * (1 - blend) + hy * blend;
+            // Exposed gravel shoal rising right to water level so crossing path reads unmistakably!
+            const blend = smoothstep(hw * 0.72, hw + 10, d);
+            hy = (waterY + 1.8) * (1 - blend) + hy * blend;
           } else {
-            const blend = smoothstep(hw * 0.55, hw + 42, d);
+            const blend = smoothstep(hw * 0.42, hw + 4, d);
             hy = riverBedY * (1 - blend) + hy * blend;
           }
         }
         if (oasis) {
           const nd = Math.hypot((wx - oasis.x) / oasis.rx, (wy - oasis.y) / oasis.ry);
-          if (nd < 1.55) {
-            const blend = smoothstep(0.65, 1.55, nd);
+          if (nd < 1.24) {
+            const blend = smoothstep(0.68, 1.24, nd);
             hy = (riverBedY + 4) * (1 - blend) + hy * blend;
           }
         }
@@ -853,14 +878,32 @@
 
     const getWorldHeightAt = (x, y) => bilinear(worldHeightGrid, x, y);
 
-    // Finalize bridge endpoint bank heights so 3D bridges rest squarely bank-to-bank!
+    // Finalize bridge endpoint bank heights so 3D bridges rest squarely bank-to-bank with smooth approach ramps!
     for (const br of bridges) {
-      const hL = getWorldHeightAt(br.startX - 8, br.y);
-      const hR = getWorldHeightAt(br.endX + 8, br.y);
-      br.startY = Math.max(waterY + 10, hL);
-      br.endY = Math.max(waterY + 10, hR);
-      br.deckY = Math.max(br.startY, br.endY, waterY + 18) + 4;
+      const hL = getWorldHeightAt(br.startX - 18, br.y);
+      const hR = getWorldHeightAt(br.endX + 18, br.y);
+      br.startY = Math.max(waterY + 12, hL);
+      br.endY = Math.max(waterY + 12, hR);
+      br.deckY = Math.max(br.startY, br.endY, waterY + 16) + 2;
     }
+
+    // Walkable height for units, shadows, decals, projectiles & AoE rings (lifts cleanly onto bridge decks!)
+    const getWalkHeightAt = (x, y) => {
+      let h = bilinear(worldHeightGrid, x, y);
+      for (let i = 0; i < bridges.length; i++) {
+        const br = bridges[i];
+        if (Math.abs(y - br.y) <= br.halfH + 4) {
+          const dx = Math.abs(x - br.x);
+          if (dx <= br.halfW + 4) {
+            return Math.max(h, br.deckY);
+          } else if (dx <= br.halfW + 40) {
+            const t = 1 - smoothstep(br.halfW + 4, br.halfW + 40, dx);
+            h = Math.max(h, h * (1 - t) + br.deckY * t);
+          }
+        }
+      }
+      return h;
+    };
 
     const getElevLevelAt = (x, y) => {
       const cx = Math.max(0, Math.min(tCols - 1, (x / tCell) | 0));
@@ -919,6 +962,7 @@
       getElevationAt,
       getSmoothElevationAt,
       getWorldHeightAt,
+      getWalkHeightAt,
       getElevLevelAt,
       getCoverAt,
       getRiverXAt,

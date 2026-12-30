@@ -102,6 +102,7 @@
       <button type="button" id="btn-setup-random" class="btn btn-dark" title="Randomize Matchup & Biome">🎲 Random</button>
       <span id="setup-weather-badge" class="weather-badge" title="Active weather modifier">☀ Clear</span>
       <span id="setup-balance-badge" class="balance-badge">⚖ Balanced</span>
+      <button type="button" id="btn-toggle-3d" class="btn btn-dark" title="Toggle 3D / 2D Safe Mode">3D</button>
     </div>
     <div class="setup-group">
       <button id="btn-toggle-drawers" class="btn btn-dark">⇄ Hide Panels</button>
@@ -213,22 +214,22 @@
   <script src="js/data/presets.js?v=20261227a"></script>
   <script src="js/audio/sound.js?v=20261227a"></script>
   <script src="assets/sprites/manifest.js?v=20261227a"></script>
-  <script src="js/render/sprites.js?v=20261230a"></script>
-  <script src="js/render/terrain.js?v=20261230a"></script>
+  <script src="js/render/sprites.js?v=20261230f"></script>
+  <script src="js/render/terrain.js?v=20261230i"></script>
   <script src="js/render/renderer.js?v=20261230b"></script>
-  <script src="js/engine/simulation.js?v=20261230e"></script>
+  <script src="js/engine/simulation.js?v=20261230k"></script>
   <script src="js/engine/gauntlet.js?v=20261227a"></script>
   <script src="js/engine/director.js?v=20261230a"></script>
   <script src="js/ui/storage.js?v=20261227a"></script>
-  <script src="js/ui/ui.js?v=20261227b"></script>
+  <script src="js/ui/ui.js?v=20261230f"></script>
   <script>
     if (window.location.protocol !== 'file:') {
       const m = document.createElement('script');
       m.type = 'module';
-      m.src = 'js/render/renderer3d.js?v=20261230e';
+      m.src = 'js/render/renderer3d.js?v=20261230k';
       document.body.appendChild(m);
     }
   </script>
-  <script src="js/main.js?v=20261230a"></script>
+  <script src="js/main.js?v=20261230f"></script>
 </body>
 </html>

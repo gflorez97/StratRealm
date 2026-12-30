@@ -168,8 +168,9 @@ const WATER_FRAG = /* glsl */ `
       col = mix(uWaterColor, vec3(0.92, 0.97, 1.0), crack * 0.65 + shimmer * 0.14);
       alpha = 0.95;
     } else {
-      // Clear rippling river water
-      col = mix(uWaterColor * 0.86, uWaterColor * 1.28 + vec3(0.10, 0.14, 0.16), shimmer * 0.55);
+      // Clear rippling river water with subtle shoreline foam gleam!
+      float foam = smoothstep(0.65, 0.96, wave * 0.5 + 0.5) * 0.32;
+      col = mix(uWaterColor * 0.86, uWaterColor * 1.32 + vec3(0.14, 0.20, 0.24), shimmer * 0.55) + vec3(foam * 0.35);
       alpha = uOpacity;
     }
 
@@ -617,12 +618,12 @@ class BattleRenderer3D {
     this.lineSegs.renderOrder = 7;
     this.fxGroup.add(this.lineSegs);
 
-    // 8. Shockwaves & spell zone flat additive rings (pooled meshes updated cleanly each frame)
+    // 8. Terrain-conforming shockwaves & spell zone additive rings (hug hills cleanly!)
     this.zonePool = [];
-    this._zoneGeo = new THREE.CircleGeometry(1, 28);
-    this._zoneGeo.rotateX(-Math.PI * 0.5);
-    this._swGeo = new THREE.RingGeometry(0.80, 1.0, 28);
-    this._swGeo.rotateX(-Math.PI * 0.5);
+    this._zoneGeoTemplate = new THREE.RingGeometry(0.01, 1, 28, 3);
+    this._zoneGeoTemplate.rotateX(-Math.PI * 0.5);
+    this._swGeoTemplate = new THREE.RingGeometry(0.76, 1.0, 28, 2);
+    this._swGeoTemplate.rotateX(-Math.PI * 0.5);
   }
 
   resize() {
@@ -1051,61 +1052,151 @@ class BattleRenderer3D {
       this.terrainGroup.add(wMesh);
     }
 
-    // 5. Keyed 3D bridges (ready for future destructible states!) & stepping-stone fords
+    // 5. Keyed 3D bridges (paved CanvasTexture decks, sloped bank approach ramps & solid stone piers!)
+    const mkBridgeTex = (deckType, baseHex, accHex) => {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = baseHex;
+      g.fillRect(0, 0, 256, 128);
+      if (deckType === 'steel') {
+        g.strokeStyle = 'rgba(0,0,0,0.38)'; g.lineWidth = 2;
+        for (let y = 0; y < 128; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke(); }
+        for (let x = 0; x < 256; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 128); g.stroke(); }
+        g.fillStyle = accHex;
+        g.fillRect(0, 5, 256, 8);
+        g.fillRect(0, 115, 256, 8);
+      } else {
+        for (let row = 0; row < 8; row++) {
+          const y = row * 16;
+          const off = (row % 2) * 16;
+          for (let x = -16; x < 272; x += 32) {
+            const shade = ((row * 13 + x * 7) % 10) - 5;
+            g.fillStyle = shade > 0 ? 'rgba(255,248,232,0.08)' : 'rgba(0,0,0,0.10)';
+            g.fillRect(x + off + 1, y + 1, 30, 14);
+            g.strokeStyle = deckType === 'basalt' ? 'rgba(255,115,45,0.20)' : 'rgba(0,0,0,0.26)';
+            g.lineWidth = 1.5;
+            g.strokeRect(x + off, y, 32, 16);
+          }
+        }
+        g.fillStyle = 'rgba(240, 232, 212, 0.14)';
+        g.fillRect(0, 32, 256, 18);
+        g.fillRect(0, 78, 256, 18);
+        g.fillStyle = 'rgba(0,0,0,0.18)';
+        g.fillRect(0, 0, 256, 8);
+        g.fillRect(0, 120, 256, 8);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.needsUpdate = true;
+      return tex;
+    };
+
     for (const br of terrain.bridges || []) {
       const grp = new THREE.Group();
-      const spanW = br.halfW * 2 + 18;
+      const spanW = br.halfW * 2 + 12;
       const spanD = br.halfH * 2;
-      const deckCol = hexToThree(t3.bridgeColor);
-      const accCol = hexToThree(t3.bridgeAccent);
-      const deckMat = new THREE.MeshLambertMaterial({ color: deckCol });
-      const accMat = new THREE.MeshLambertMaterial({ color: accCol });
+      const rampLen = 40;
+      const deckTex = mkBridgeTex(br.deckType, t3.bridgeColor, t3.bridgeAccent);
+      const deckMat = new THREE.MeshLambertMaterial({ map: deckTex });
+      const sideMat = new THREE.MeshLambertMaterial({ color: hexToThree(t3.bridgeColor).multiplyScalar(0.84) });
+      const accMat = new THREE.MeshLambertMaterial({ color: hexToThree(t3.bridgeAccent) });
 
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(spanW, 10, spanD), deckMat);
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(spanW, 10, spanD), [sideMat, sideMat, deckMat, sideMat, sideMat, sideMat]);
       deck.position.set(br.x, br.deckY - 5, br.y);
       grp.add(deck);
 
-      // Subtle cobble plank cross-strips & bright bridge deck trim
-      const ribGeo = new THREE.BoxGeometry(6, 1.5, spanD - 18);
-      for (let rx = -spanW * 0.38; rx <= spanW * 0.38; rx += 26) {
-        const rib = new THREE.Mesh(ribGeo, accMat);
-        rib.position.set(br.x + rx, br.deckY + 0.6, br.y);
-        grp.add(rib);
+      // Exact flush wedge approach ramps (zero sharp fins, zero floating corners!)
+      for (const sgn of [-1, 1]) {
+        const xIn = br.x + sgn * (spanW * 0.5 - 2);
+        const xOut = br.x + sgn * (spanW * 0.5 + rampLen);
+        const yInTop = br.deckY - 0.3;
+        const yOutTop = Math.min(br.deckY - 3, (sgn < 0 ? br.startY : br.endY) - 4);
+        const yInBot = br.deckY - 12;
+        const yOutBot = yOutTop - 12;
+        const z0 = br.y - spanD * 0.5;
+        const z1 = br.y + spanD * 0.5;
+        // 6 faces of a clean trapezoidal prism anchored flush at yInTop == br.deckY!
+        const xL = Math.min(xIn, xOut), xR = Math.max(xIn, xOut);
+        const yLT = sgn < 0 ? yOutTop : yInTop;
+        const yRT = sgn < 0 ? yInTop : yOutTop;
+        const yLB = sgn < 0 ? yOutBot : yInBot;
+        const yRB = sgn < 0 ? yInBot : yOutBot;
+        const rampGeo = new THREE.BufferGeometry();
+        rampGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+          // top sloped road face
+          xL, yLT, z0,  xL, yLT, z1,  xR, yRT, z0,
+          xR, yRT, z0,  xL, yLT, z1,  xR, yRT, z1,
+          // front (+z) face
+          xL, yLT, z1,  xL, yLB, z1,  xR, yRT, z1,
+          xR, yRT, z1,  xL, yLB, z1,  xR, yRB, z1,
+          // back (-z) face
+          xR, yRT, z0,  xR, yRB, z0,  xL, yLT, z0,
+          xL, yLT, z0,  xR, yRB, z0,  xL, yLB, z0
+        ], 3));
+        rampGeo.setAttribute('uv', new THREE.Float32BufferAttribute([
+          0, 0,  0, 1,  0.4, 0,
+          0.4, 0,  0, 1,  0.4, 1,
+          0, 0,  0, 1,  1, 0,
+          1, 0,  0, 1,  1, 1,
+          0, 0,  0, 1,  1, 0,
+          1, 0,  0, 1,  1, 1
+        ], 2));
+        rampGeo.computeVertexNormals();
+        rampGeo.addGroup(0, 6, 0);
+        rampGeo.addGroup(6, 12, 1);
+        const rampMesh = new THREE.Mesh(rampGeo, [deckMat, sideMat]);
+        grp.add(rampMesh);
       }
 
-      // Side parapets / guardrails + corner bollards
       for (const sgn of [-1, 1]) {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(spanW - 4, 9, 9), accMat);
-        rail.position.set(br.x, br.deckY + 4.5, br.y + sgn * (spanD * 0.5 - 4.5));
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(spanW + 8, 6.5, 6), accMat);
+        rail.position.set(br.x, br.deckY + 3.0, br.y + sgn * (spanD * 0.5 - 3));
         grp.add(rail);
-        for (const endX of [-spanW * 0.48, spanW * 0.48]) {
-          const post = new THREE.Mesh(new THREE.BoxGeometry(12, 14, 12), accMat);
-          post.position.set(br.x + endX, br.deckY + 7, br.y + sgn * (spanD * 0.5 - 5));
-          grp.add(post);
-        }
       }
-      // Piers dipping into riverbed
-      for (const frac of [-0.32, 0.32]) {
-        const pier = new THREE.Mesh(new THREE.BoxGeometry(16, Math.max(24, br.deckY + 42), spanD - 12), deckMat);
-        pier.position.set(br.x + frac * spanW, br.deckY - Math.max(24, br.deckY + 42) * 0.5 - 4, br.y);
+      const pierH = Math.max(40, br.deckY + 48);
+      for (const frac of [-0.42, 0.42]) {
+        const pier = new THREE.Mesh(new THREE.BoxGeometry(18, pierH, spanD - 6), sideMat);
+        pier.position.set(br.x + frac * spanW, br.deckY - pierH * 0.5 - 4, br.y);
         grp.add(pier);
       }
       this.terrainGroup.add(grp);
       this.bridgeMeshes.set(br.id, grp);
     }
 
-    // Stepping-stone shallow fords
-    const stoneMat = new THREE.MeshLambertMaterial({ color: '#aba28c' });
-    const stoneGeo = new THREE.CylinderGeometry(13, 15, 7, 7);
+    const shoalMat = new THREE.MeshLambertMaterial({ color: '#b5aa91' });
+    const stoneMat = new THREE.MeshLambertMaterial({ color: '#d4ccb8' });
+    const stoneGeo = new THREE.CylinderGeometry(12, 14, 7, 7);
+    const shoalGeo = new THREE.CylinderGeometry(1, 1.12, 4, 14);
     for (const f of terrain.fords || []) {
       if (!f.shallow) continue;
-      for (let st = -2; st <= 2; st++) {
+      const bar = new THREE.Mesh(shoalGeo, shoalMat);
+      bar.position.set(f.x, this.waterY - 0.6, f.y);
+      bar.scale.set(f.halfW * 1.12, 1, f.halfH * 0.92);
+      this.terrainGroup.add(bar);
+      for (let st = -3; st <= 3; st++) {
         const m = new THREE.Mesh(stoneGeo, stoneMat);
-        const sxP = f.x + st * (f.halfW * 0.32);
-        const szP = f.y + Math.sin(st * 1.9) * 14;
-        m.position.set(sxP, this.waterY - 1.5, szP);
+        const sxP = f.x + st * (f.halfW * 0.25);
+        const szP = f.y + Math.sin(st * 1.7) * 14;
+        m.position.set(sxP, this.waterY + 1.0, szP);
         m.rotation.y = st * 0.4;
         this.terrainGroup.add(m);
+      }
+    }
+
+    if (terrain.riverPts && terrain.riverPts.length > 0 && biome.riverType !== 'ice') {
+      const capCol = hexToThree(t3.waterColor || biome.waterColor).multiplyScalar(0.72);
+      const capMat = new THREE.MeshBasicMaterial({ color: capCol, transparent: biome.riverType === 'water', opacity: biome.riverType === 'water' ? 0.78 : 0.94, side: THREE.DoubleSide });
+      const endPts = [terrain.riverPts[0], terrain.riverPts[terrain.riverPts.length - 1]];
+      const capZ = [2, H - 2];
+      for (let ei = 0; ei < 2; ei++) {
+        const ep = endPts[ei];
+        const capH = Math.max(8, this.waterY - (-36));
+        const cap = new THREE.Mesh(new THREE.PlaneGeometry(ep.w * 0.96, capH), capMat);
+        cap.position.set(ep.x, this.waterY - capH * 0.5, capZ[ei]);
+        this.terrainGroup.add(cap);
       }
     }
 
@@ -1158,6 +1249,8 @@ class BattleRenderer3D {
 
   _buildProps3D(terrain, t3) {
     const props = terrain.props || [];
+    this._treeProps = [];
+    this._foliageMats = [];
     if (props.length === 0) return;
 
     const pal0 = hexToThree(t3.propPalette[0]);
@@ -1166,19 +1259,21 @@ class BattleRenderer3D {
     const fol0 = hexToThree(t3.foliageColor);
     const fol1 = hexToThree(t3.foliageAlt);
 
-    // Collect transform batches per semantic part geometry (keeps total draw calls ~4–7!)
+    // Collect transform batches per semantic part geometry (keeps total draw calls tiny!)
     const buckets = new Map();
-    const pushPart = (key, geoFn, color, emissive, x, y, z, sx, sy, sz, rotY = 0) => {
+    const pushPart = (key, geoFn, color, emissive, x, y, z, sx, sy, sz, rotY = 0, rotZ = 0, isFoliage = false) => {
       let b = buckets.get(key);
-      if (!b) { b = { geoFn, color, emissive, items: [] }; buckets.set(key, b); }
-      b.items.push({ x, y, z, sx, sy, sz, rotY });
+      if (!b) { b = { geoFn, color, emissive, isFoliage, items: [] }; buckets.set(key, b); }
+      b.items.push({ x, y, z, sx, sy, sz, rotY, rotZ });
     };
 
     const boxGeo = () => new THREE.BoxGeometry(1, 1, 1);
     const cylGeo = () => new THREE.CylinderGeometry(0.45, 0.52, 1, 7);
     const coneGeo = () => new THREE.ConeGeometry(0.55, 1, 7);
+    const pyrGeo = () => new THREE.ConeGeometry(0.68, 1, 4);
     const icoGeo = () => new THREE.DodecahedronGeometry(0.55, 0);
     const sphGeo = () => new THREE.OctahedronGeometry(0.5, 0);
+    const torusGeo = () => new THREE.TorusGeometry(0.5, 0.11, 6, 16);
 
     for (const p of props) {
       const baseH = terrain.getWorldHeightAt(p.x, p.y);
@@ -1186,31 +1281,79 @@ class BattleRenderer3D {
       const arch = p.archetype || 'pillar';
 
       if (arch === 'tree_broadleaf') {
+        this._treeProps.push({ x: p.x, y: p.y, r: s * 1.15 });
         pushPart('trunk', cylGeo, '#4f3824', null, p.x, baseH + s * 0.55, p.y, s * 0.34, s * 1.15, s * 0.34, p.rot);
-        pushPart('folA', icoGeo, fol0, null, p.x, baseH + s * 1.32, p.y, s * 1.75, s * 1.32, s * 1.75, p.rot);
-        pushPart('folB', icoGeo, fol1, null, p.x - s * 0.25, baseH + s * 1.68, p.y - s * 0.15, s * 1.25, s * 0.95, s * 1.25, p.rot + 0.8);
+        pushPart('folA', icoGeo, fol0, null, p.x, baseH + s * 1.32, p.y, s * 1.75, s * 1.32, s * 1.75, p.rot, 0, true);
+        pushPart('folB', icoGeo, fol1, null, p.x - s * 0.25, baseH + s * 1.68, p.y - s * 0.15, s * 1.25, s * 0.95, s * 1.25, p.rot + 0.8, 0, true);
+      } else if (arch === 'tree_cherry') {
+        // Iconic layered pink Sakura cherry blossom tree!
+        this._treeProps.push({ x: p.x, y: p.y, r: s * 1.2 });
+        pushPart('chTrunk', cylGeo, '#4a312c', null, p.x, baseH + s * 0.58, p.y, s * 0.28, s * 1.22, s * 0.28, p.rot);
+        pushPart('chFolA', icoGeo, '#e37b98', null, p.x, baseH + s * 1.38, p.y, s * 1.88, s * 1.05, s * 1.78, p.rot, 0, true);
+        pushPart('chFolB', icoGeo, '#ffc7d6', null, p.x + s * 0.22, baseH + s * 1.68, p.y - s * 0.14, s * 1.32, s * 0.82, s * 1.24, p.rot + 0.9, 0, true);
       } else if (arch === 'tree_pine') {
+        this._treeProps.push({ x: p.x, y: p.y, r: s * 1.05 });
         pushPart('trunk', cylGeo, '#423020', null, p.x, baseH + s * 0.45, p.y, s * 0.28, s * 0.95, s * 0.28, p.rot);
-        pushPart('pineA', coneGeo, fol0, null, p.x, baseH + s * 1.18, p.y, s * 1.48, s * 1.25, s * 1.48, p.rot);
-        pushPart('pineB', coneGeo, fol1, null, p.x, baseH + s * 1.78, p.y, s * 1.05, s * 0.95, s * 1.05, p.rot + 0.5);
+        pushPart('pineA', coneGeo, fol0, null, p.x, baseH + s * 1.18, p.y, s * 1.48, s * 1.25, s * 1.48, p.rot, 0, true);
+        pushPart('pineB', coneGeo, fol1, null, p.x, baseH + s * 1.78, p.y, s * 1.05, s * 0.95, s * 1.05, p.rot + 0.5, 0, true);
       } else if (arch === 'crystal_spire') {
         pushPart('spire', coneGeo, pal0, null, p.x, baseH + s * 0.95, p.y, s * 0.95, s * 1.95, s * 0.85, p.rot);
         pushPart('spireHi', coneGeo, pal2, pal2, p.x + s * 0.22, baseH + s * 0.58, p.y + s * 0.12, s * 0.48, s * 1.15, s * 0.48, p.rot + 0.7);
       } else if (arch === 'obelisk') {
         pushPart('obBody', boxGeo, pal0, null, p.x, baseH + s * 0.92, p.y, s * 0.62, s * 1.84, s * 0.62, p.rot * 0.2);
-        pushPart('obTip', coneGeo, pal1, pal2, p.x, baseH + s * 2.04, p.y, s * 0.65, s * 0.52, s * 0.65, Math.PI * 0.25 + p.rot * 0.2);
+        pushPart('obTip', pyrGeo, pal1, pal2, p.x, baseH + s * 2.04, p.y, s * 0.62, s * 0.52, s * 0.62, Math.PI * 0.25 + p.rot * 0.2);
       } else if (arch === 'torii') {
         // Iconic crimson Japanese Torii gate arch!
-        pushPart('torL', cylGeo, pal0, null, p.x - s * 0.55, baseH + s * 0.78, p.y, s * 0.22, s * 1.56, s * 0.22, 0);
-        pushPart('torR', cylGeo, pal0, null, p.x + s * 0.55, baseH + s * 0.78, p.y, s * 0.22, s * 1.56, s * 0.22, 0);
-        pushPart('torBeam', boxGeo, pal0, null, p.x, baseH + s * 1.55, p.y, s * 1.65, s * 0.24, s * 0.28, 0);
-        pushPart('torCap', boxGeo, '#1b1619', null, p.x, baseH + s * 1.72, p.y, s * 1.85, s * 0.16, s * 0.34, 0);
+        pushPart('torL', cylGeo, pal0, null, p.x - s * 0.58, baseH + s * 0.78, p.y, s * 0.22, s * 1.56, s * 0.22, 0);
+        pushPart('torR', cylGeo, pal0, null, p.x + s * 0.58, baseH + s * 0.78, p.y, s * 0.22, s * 1.56, s * 0.22, 0);
+        pushPart('torSub', boxGeo, pal0, null, p.x, baseH + s * 1.24, p.y, s * 1.38, s * 0.16, s * 0.18, 0);
+        pushPart('torBeam', boxGeo, pal0, null, p.x, baseH + s * 1.55, p.y, s * 1.72, s * 0.22, s * 0.26, 0);
+        pushPart('torCap', boxGeo, '#1b1619', null, p.x, baseH + s * 1.72, p.y, s * 1.96, s * 0.16, s * 0.34, 0);
+      } else if (arch === 'pavilion') {
+        // Arthurian Grail tournament tent pavilion + gold finial!
+        pushPart('pavBase', cylGeo, '#f0e8d4', null, p.x, baseH + s * 0.56, p.y, s * 1.26, s * 1.12, s * 1.26, p.rot * 0.2);
+        pushPart('pavRoof', coneGeo, pal0, null, p.x, baseH + s * 1.48, p.y, s * 1.56, s * 0.92, s * 1.56, p.rot * 0.2);
+        pushPart('pavFin', sphGeo, pal1, pal2, p.x, baseH + s * 2.02, p.y, s * 0.28, s * 0.34, s * 0.28, 0);
+      } else if (arch === 'ruin_tower') {
+        // Ruined cyberpunk skyscraper stump + glowing cyan/magenta neon strip!
+        pushPart('towBody', boxGeo, pal0, null, p.x, baseH + s * 1.12, p.y, s * 1.08, s * 2.24, s * 0.98, p.rot * 0.12);
+        pushPart('towNeon', boxGeo, (p.rot > 3.1 ? pal2 : pal1), (p.rot > 3.1 ? pal2 : pal1), p.x, baseH + s * 1.62, p.y + s * 0.51, s * 0.88, s * 0.16, s * 0.08, p.rot * 0.12);
+        pushPart('towCrown', boxGeo, '#1a1f2c', null, p.x - s * 0.18, baseH + s * 2.34, p.y, s * 0.62, s * 0.34, s * 0.68, p.rot * 0.12);
+      } else if (arch === 'crypt') {
+        // Gothic vampire mausoleum + tall dark spire + crimson lancet window!
+        pushPart('cryBody', boxGeo, pal0, null, p.x, baseH + s * 0.64, p.y, s * 1.18, s * 1.28, s * 1.04, p.rot * 0.15);
+        pushPart('crySpire', pyrGeo, pal0, null, p.x, baseH + s * 1.88, p.y, s * 0.92, s * 1.38, s * 0.92, Math.PI * 0.25 + p.rot * 0.15);
+        pushPart('cryWin', boxGeo, pal2, pal2, p.x, baseH + s * 0.72, p.y + s * 0.54, s * 0.22, s * 0.56, s * 0.08, p.rot * 0.15);
+      } else if (arch === 'temple') {
+        // Stepped Saurian jade & gold ziggurat pyramid!
+        pushPart('tmp1', boxGeo, pal0, null, p.x, baseH + s * 0.28, p.y, s * 1.72, s * 0.56, s * 1.72, p.rot * 0.1);
+        pushPart('tmp2', boxGeo, pal0, null, p.x, baseH + s * 0.74, p.y, s * 1.24, s * 0.44, s * 1.24, p.rot * 0.1);
+        pushPart('tmp3', boxGeo, pal1, null, p.x, baseH + s * 1.14, p.y, s * 0.76, s * 0.38, s * 0.76, p.rot * 0.1);
+        pushPart('tmpGem', sphGeo, pal2, pal2, p.x, baseH + s * 1.54, p.y, s * 0.32, s * 0.32, s * 0.32, 0);
+      } else if (arch === 'forge') {
+        // Industrial brass foundry block + smokestack + furnace slit!
+        pushPart('frgBase', boxGeo, pal0, null, p.x, baseH + s * 0.58, p.y, s * 1.32, s * 1.16, s * 1.06, p.rot * 0.12);
+        pushPart('frgPipe', cylGeo, pal1, null, p.x + s * 0.36, baseH + s * 1.48, p.y - s * 0.15, s * 0.38, s * 1.42, s * 0.38, 0);
+        pushPart('frgGlow', boxGeo, '#ff8e2b', '#ff8e2b', p.x - s * 0.18, baseH + s * 0.46, p.y + s * 0.55, s * 0.56, s * 0.28, s * 0.08, p.rot * 0.12);
+      } else if (arch === 'bastion') {
+        // Sloped stone Tercio rampart block + crimson banner pole!
+        pushPart('bstWall', boxGeo, pal0, null, p.x, baseH + s * 0.54, p.y, s * 1.48, s * 1.08, s * 0.96, p.rot * 0.18);
+        pushPart('bstMer', boxGeo, pal2, null, p.x, baseH + s * 1.18, p.y, s * 1.56, s * 0.24, s * 1.04, p.rot * 0.18);
+        pushPart('bstFlag', boxGeo, pal1, null, p.x + s * 0.44, baseH + s * 1.72, p.y, s * 0.46, s * 0.34, s * 0.08, 0);
+      } else if (arch === 'monolith') {
+        // Tilted eldritch void obsidian monolith + pulsing violet rift!
+        pushPart('monSlab', boxGeo, pal0, null, p.x, baseH + s * 1.24, p.y, s * 0.68, s * 2.28, s * 0.46, p.rot, 0.16);
+        pushPart('monRift', boxGeo, pal2, pal2, p.x, baseH + s * 1.18, p.y + s * 0.25, s * 0.16, s * 1.38, s * 0.08, p.rot, 0.16);
+      } else if (arch === 'machine') {
+        // Chronal Temporal ring coil + floating cyan/magenta core!
+        pushPart('macPed', boxGeo, pal0, null, p.x, baseH + s * 0.34, p.y, s * 1.18, s * 0.68, s * 1.18, p.rot * 0.2);
+        pushPart('macRing', torusGeo, pal1, null, p.x, baseH + s * 1.36, p.y, s * 1.28, s * 1.28, s * 1.28, p.rot * 0.5);
+        pushPart('macCore', sphGeo, pal2, pal2, p.x, baseH + s * 1.36, p.y, s * 0.52, s * 0.52, s * 0.52, p.rot);
       } else if (arch === 'ruin_arch' || arch === 'pillar') {
         pushPart('pilBody', cylGeo, pal0, null, p.x, baseH + s * 0.78, p.y, s * 0.78, s * 1.56, s * 0.78, p.rot);
         pushPart('pilCap', boxGeo, pal1, null, p.x, baseH + s * 1.58, p.y, s * 0.92, s * 0.22, s * 0.92, p.rot * 0.2);
         pushPart('pilGem', sphGeo, pal2, pal2, p.x, baseH + s * 1.82, p.y, s * 0.30, s * 0.30, s * 0.30, 0);
       } else {
-        // Generic data-driven monument/pylon/crypt/forge/tower/monolith/machine
         pushPart('monBase', boxGeo, pal0, null, p.x, baseH + s * 0.78, p.y, s * 0.92, s * 1.56, s * 0.88, p.rot * 0.15);
         pushPart('monBand', boxGeo, pal1, null, p.x, baseH + s * 0.95, p.y, s * 1.02, s * 0.24, s * 0.98, p.rot * 0.15);
         pushPart('monGlow', sphGeo, pal2, pal2, p.x, baseH + s * 1.72, p.y, s * 0.36, s * 0.36, s * 0.36, p.rot);
@@ -1222,12 +1365,16 @@ class BattleRenderer3D {
       const geo = b.geoFn();
       const mat = b.emissive
         ? new THREE.MeshBasicMaterial({ color: b.color, toneMapped: false })
-        : new THREE.MeshLambertMaterial({ color: b.color });
+        : new THREE.MeshLambertMaterial({ color: b.color, transparent: b.isFoliage, opacity: 1.0 });
+      if (b.isFoliage) this._foliageMats.push(mat);
       const im = new THREE.InstancedMesh(geo, mat, b.items.length);
+      const qZ = new THREE.Quaternion();
+      const zAxis = new THREE.Vector3(0, 0, 1);
       for (let i = 0; i < b.items.length; i++) {
         const it = b.items[i];
         this._tmpPos.set(it.x, it.y, it.z);
         this._tmpQuat.setFromAxisAngle(this._tmpUp, it.rotY);
+        if (it.rotZ) { qZ.setFromAxisAngle(zAxis, it.rotZ); this._tmpQuat.multiply(qZ); }
         this._tmpScale.set(it.sx, it.sy, it.sz);
         this._tmpMat.compose(this._tmpPos, this._tmpQuat, this._tmpScale);
         im.setMatrixAt(i, this._tmpMat);
@@ -1241,14 +1388,16 @@ class BattleRenderer3D {
   _syncCamera(cam) {
     const pitchRad = ((cam.pitchDeg || 46) * Math.PI) / 180;
     const fovRad = ((cam.fov || 36) * Math.PI) / 180;
-    // Match 2D `cam.zoom` scale seamlessly: worldHeight visible ≈ viewH / cam.zoom
-    const visibleWorldH = this.viewH / Math.max(0.12, cam.zoom);
+    // Match 2D `cam.zoom` scale seamlessly; pull slightly back on square/portrait screens so outer flanks never clip!
+    const aspect = this.viewW / Math.max(1, this.viewH);
+    const edgePad = aspect < 1.35 ? 1.07 : 1.0;
+    const visibleWorldH = (this.viewH / Math.max(0.12, cam.zoom)) * edgePad;
     const dist = (visibleWorldH * 0.5) / Math.tan(fovRad * 0.5) * Math.sin(pitchRad);
     const clampedDist = clamp(dist, 240, 4400);
 
     const tx = cam.x + cam.shakeX * 0.65;
     const tz = cam.y + cam.shakeY * 0.65;
-    const ty = this._activeTerrainRef ? Math.max(-10, this._activeTerrainRef.getWorldHeightAt(tx, tz) * 0.35) : 0;
+    const ty = this._activeTerrainRef ? Math.max(-10, this._walkH(this._activeTerrainRef, tx, tz) * 0.35) : 0;
 
     this.camera.fov = cam.fov || 36;
     this.camera.updateProjectionMatrix();
@@ -1369,24 +1518,24 @@ class BattleRenderer3D {
       const p = clamp(m.t || 0, 0, 1);
       const cx = m.startX + (m.x - m.startX) * p;
       const cz = m.startY + (m.y - m.startY) * p;
-      const gy = t ? t.getWorldHeightAt(cx, cz) : 0;
+      const gy = this._walkH(t, cx, cz);
       const alt = (1 - p) * 320 + 24;
       candidates.push({ x: cx, y: gy + alt, z: cz, r: 300, col: (m.spell && m.spell.color) || '#ff8a2b', power: 3.0 });
     }
     for (let i = 0; i < sim.beams.length; i++) {
       const b = sim.beams[i];
       const mx = (b.sx + b.ex) * 0.5, mz = (b.sy + b.ey) * 0.5;
-      const gy = t ? t.getWorldHeightAt(mx, mz) : 0;
+      const gy = this._walkH(t, mx, mz);
       candidates.push({ x: mx, y: gy + 36, z: mz, r: 310, col: b.color || '#ffe47a', power: 2.6 });
     }
     for (let i = 0; i < sim.zones.length; i++) {
       const z = sim.zones[i];
-      const gy = t ? t.getWorldHeightAt(z.x, z.y) : 0;
+      const gy = this._walkH(t, z.x, z.y);
       candidates.push({ x: z.x, y: gy + 28, z: z.y, r: Math.max(180, (z.radius || 70) * 2.2), col: (z.spell && z.spell.color) || '#b07cff', power: 1.8 });
     }
     for (let i = 0; i < sim.shockwaves.length; i++) {
       const s = sim.shockwaves[i];
-      const gy = t ? t.getWorldHeightAt(s.x, s.y) : 0;
+      const gy = this._walkH(t, s.x, s.y);
       candidates.push({ x: s.x, y: gy + 24, z: s.y, r: Math.max(160, s.maxR * 2.4), col: s.color || '#ffd966', power: 2.2 * (s.life / Math.max(0.01, s.maxLife)) });
     }
     candidates.sort((a, b) => b.power - a.power);
@@ -1409,6 +1558,11 @@ class BattleRenderer3D {
         this.spellPointLights[i].visible = false;
       }
     }
+  }
+
+  _walkH(terrain, x, y) {
+    if (!terrain) return 0;
+    return terrain.getWalkHeightAt ? terrain.getWalkHeightAt(x, y) : terrain.getWorldHeightAt(x, y);
   }
 
   _getUnitScale3D(u) {
@@ -1457,7 +1611,7 @@ class BattleRenderer3D {
       const entry = atlas ? atlas.getEntry(spKey, pose) : null;
       if (!entry) continue;
 
-      const gRaw = terrain ? terrain.getWorldHeightAt(u.x, u.y) : 0;
+      const gRaw = this._walkH(terrain, u.x, u.y);
       const groundY = u.flying ? Math.max(gRaw, this.waterY + 2) : Math.max(gRaw, this.waterY - 2);
       const speed = Math.hypot(u.vx, u.vy);
       const bob = (u.flying
@@ -1508,10 +1662,10 @@ class BattleRenderer3D {
       // Finite-difference local terrain normal so contact shadows & rings hug slopes!
       let nx = 0, ny = 1, nz = 0;
       if (terrain) {
-        const hL = terrain.getWorldHeightAt(u.x - 16, u.y);
-        const hR = terrain.getWorldHeightAt(u.x + 16, u.y);
-        const hU = terrain.getWorldHeightAt(u.x, u.y - 16);
-        const hD = terrain.getWorldHeightAt(u.x, u.y + 16);
+        const hL = this._walkH(terrain, u.x - 16, u.y);
+        const hR = this._walkH(terrain, u.x + 16, u.y);
+        const hU = this._walkH(terrain, u.x, u.y - 16);
+        const hD = this._walkH(terrain, u.x, u.y + 16);
         nx = hL - hR; ny = 32; nz = hU - hD;
       }
       this._tmpN.set(nx, ny, nz).normalize();
@@ -1580,6 +1734,26 @@ class BattleRenderer3D {
     this.ringMesh.count = rCount;
     this.ringMesh.instanceMatrix.needsUpdate = true;
     if (this.ringMesh.instanceColor) this.ringMesh.instanceColor.needsUpdate = true;
+
+    // Gentle tree canopy fade whenever the selected unit stands right behind a tall tree!
+    if (this._foliageMats && this._foliageMats.length > 0) {
+      let behindTree = false;
+      if (selectedId >= 0 && this._treeProps && this._treeProps.length > 0) {
+        const sel = sim._idMap ? sim._idMap.get(selectedId) : null;
+        if (sel && sel.alive) {
+          for (let ti = 0; ti < this._treeProps.length; ti++) {
+            const tp = this._treeProps[ti];
+            if (Math.abs(sel.x - tp.x) < tp.r * 1.4 && sel.y <= tp.y + 8 && sel.y >= tp.y - tp.r * 2.4) {
+              behindTree = true; break;
+            }
+          }
+        }
+      }
+      const targetOp = behindTree ? 0.56 : 1.0;
+      for (let fi = 0; fi < this._foliageMats.length; fi++) {
+        this._foliageMats[fi].opacity = targetOp;
+      }
+    }
   }
 
   _updateCombatVFX(sim, terrain) {
@@ -1605,7 +1779,7 @@ class BattleRenderer3D {
     const maxP = this.projMesh.instanceMatrix.count;
     for (let i = 0; i < sim.projectiles.length && pCount < maxP; i++) {
       const p = sim.projectiles[i];
-      const gy = terrain ? Math.max(this.waterY, terrain.getWorldHeightAt(p.x, p.y)) : 0;
+      const gy = Math.max(this.waterY, this._walkH(terrain, p.x, p.y));
       const arcZ = Math.sin((p.t || 0) * Math.PI) * (p.arcH || 0);
       const py = gy + arcZ + 16;
       const dx = (p.tx - p.sx) || 1;
@@ -1644,7 +1818,7 @@ class BattleRenderer3D {
       const p = clamp(m.t || 0, 0, 1);
       const cx = m.startX + (m.x - m.startX) * p;
       const cz = m.startY + (m.y - m.startY) * p;
-      const gy = terrain ? terrain.getWorldHeightAt(cx, cz) : 0;
+      const gy = this._walkH(terrain, cx, cz);
       const alt = (1 - p) * 320 + 18;
       this._tmpPos.set(cx, gy + alt, cz);
       this._tmpQuat.setFromAxisAngle(this._tmpUp, this._elapsed * 4 + i);
@@ -1664,7 +1838,7 @@ class BattleRenderer3D {
     const maxPt = this.partPosArr.length / 3;
     for (let i = 0; i < sim.particles.length && ptCount < maxPt; i++) {
       const pt = sim.particles[i];
-      const gy = terrain ? Math.max(this.waterY, terrain.getWorldHeightAt(pt.x, pt.y)) : 0;
+      const gy = Math.max(this.waterY, this._walkH(terrain, pt.x, pt.y));
       const k = ptCount * 3;
       this.partPosArr[k] = pt.x;
       this.partPosArr[k + 1] = gy + Math.max(4, (pt.z || 10) + 6);
@@ -1701,8 +1875,8 @@ class BattleRenderer3D {
       const b = sim.beams[i];
       const a = clamp(b.life / Math.max(0.01, b.maxLife), 0, 1);
       const w = Math.max(8, (b.width || 24) * a);
-      const h0 = (terrain ? terrain.getWorldHeightAt(b.sx, b.sy) : 0) + 22;
-      const h1 = (terrain ? terrain.getWorldHeightAt(b.ex, b.ey) : 0) + 22;
+      const h0 = this._walkH(terrain, b.sx, b.sy) + 22;
+      const h1 = this._walkH(terrain, b.ex, b.ey) + 22;
       pushRibbon(b.sx, h0, b.sy, b.ex, h1, b.ey, w * 0.85, b.color || '#ffe47a');
       pushRibbon(b.sx, h0, b.sy, b.ex, h1, b.ey, w * 0.34, '#ffffff');
       // Bright cross-flare glow at muzzle & impact!
@@ -1716,8 +1890,8 @@ class BattleRenderer3D {
       const p0 = Math.max(0, p - 0.32);
       const cx = m.startX + (m.x - m.startX) * p, cz = m.startY + (m.y - m.startY) * p;
       const tx0 = m.startX + (m.x - m.startX) * p0, tz0 = m.startY + (m.y - m.startY) * p0;
-      const cy = (terrain ? terrain.getWorldHeightAt(cx, cz) : 0) + (1 - p) * 320 + 18;
-      const ty0 = (terrain ? terrain.getWorldHeightAt(tx0, tz0) : 0) + (1 - p0) * 320 + 18;
+      const cy = this._walkH(terrain, cx, cz) + (1 - p) * 320 + 18;
+      const ty0 = this._walkH(terrain, tx0, tz0) + (1 - p0) * 320 + 18;
       pushRibbon(tx0, ty0, tz0, cx, cy, cz, 14, (m.spell && m.spell.color) || '#ff7a24');
       pushRibbon(tx0, ty0, tz0, cx, cy, cz, 6, '#fff4bf');
     }
@@ -1731,8 +1905,8 @@ class BattleRenderer3D {
       const tTail = Math.max(0, p.t - 0.14);
       const tx0 = p.sx + (p.tx - p.sx) * tTail;
       const tz0 = p.sy + (p.ty - p.sy) * tTail;
-      const gy0 = terrain ? Math.max(this.waterY, terrain.getWorldHeightAt(tx0, tz0)) : 0;
-      const gy1 = terrain ? Math.max(this.waterY, terrain.getWorldHeightAt(p.x, p.y)) : 0;
+      const gy0 = Math.max(this.waterY, this._walkH(terrain, tx0, tz0));
+      const gy1 = Math.max(this.waterY, this._walkH(terrain, p.x, p.y));
       const y0 = gy0 + Math.sin(tTail * Math.PI) * (p.arcH || 0) + 16;
       const y1 = gy1 + Math.sin(p.t * Math.PI) * (p.arcH || 0) + 16;
       const thick = (p.type === 'boulder_lava' || p.type === 'firebomb') ? 6.5 : 3.2;
@@ -1744,8 +1918,8 @@ class BattleRenderer3D {
       const pts = ch.pts || [];
       for (let j = 0; j < pts.length - 1; j++) {
         const p0 = pts[j], p1 = pts[j + 1];
-        const ha = (terrain ? terrain.getWorldHeightAt(p0.x, p0.y) : 0) + 22;
-        const hb = (terrain ? terrain.getWorldHeightAt(p1.x, p1.y) : 0) + 22;
+        const ha = this._walkH(terrain, p0.x, p0.y) + 22;
+        const hb = this._walkH(terrain, p1.x, p1.y) + 22;
         let px = p0.x, py = ha, pz = p0.y;
         for (let s = 1; s <= 3; s++) {
           const t = s / 3;
@@ -1778,7 +1952,7 @@ class BattleRenderer3D {
     };
     for (let i = 0; i < sim.slashes.length; i++) {
       const sl = sim.slashes[i];
-      const hy = (terrain ? terrain.getWorldHeightAt(sl.x, sl.y) : 0) + 16;
+      const hy = this._walkH(terrain, sl.x, sl.y) + 16;
       const ang = sl.angle || 0;
       const r = sl.radius || 22;
       for (let k = 0; k < 4; k++) {
@@ -1795,11 +1969,12 @@ class BattleRenderer3D {
     this.lineSegs.geometry.attributes.position.needsUpdate = true;
     this.lineSegs.geometry.attributes.color.needsUpdate = true;
 
-    // 5. Pooled shockwaves & spell zone flat additive rings
+    // 5. Terrain-conforming pooled shockwaves & spell zone additive rings (hug hills cleanly!)
     let zIdx = 0;
     const ensureZoneMesh = (idx, isRing) => {
       let m = this.zonePool[idx];
       if (!m) {
+        const src = isRing ? this._swGeoTemplate : this._zoneGeoTemplate;
         const mat = new THREE.MeshBasicMaterial({
           color: '#ffffff',
           transparent: true,
@@ -1808,31 +1983,45 @@ class BattleRenderer3D {
           depthWrite: false,
           side: THREE.DoubleSide
         });
-        m = new THREE.Mesh(isRing ? this._swGeo : this._zoneGeo, mat);
+        m = new THREE.Mesh(src.clone(), mat);
+        m.frustumCulled = false;
         m.renderOrder = 3;
         this.fxGroup.add(m);
         this.zonePool[idx] = m;
       }
-      m.geometry = isRing ? this._swGeo : this._zoneGeo;
       m.visible = true;
       return m;
+    };
+    const conformRing = (m, isRing, cx, cz, rad, yOff) => {
+      const src = isRing ? this._swGeoTemplate : this._zoneGeoTemplate;
+      const srcPos = src.attributes.position;
+      const dstPos = m.geometry.attributes.position;
+      if (dstPos.count !== srcPos.count) {
+        m.geometry.dispose();
+        m.geometry = src.clone();
+      }
+      const dp = m.geometry.attributes.position;
+      for (let k = 0; k < srcPos.count; k++) {
+        const wx = cx + srcPos.getX(k) * rad;
+        const wz = cz + srcPos.getZ(k) * rad;
+        const wy = this._walkH(terrain, wx, wz) + yOff;
+        dp.setXYZ(k, wx, wy, wz);
+      }
+      dp.needsUpdate = true;
+      m.position.set(0, 0, 0);
+      m.scale.set(1, 1, 1);
     };
     for (let i = 0; i < sim.zones.length && zIdx < 40; i++) {
       const z = sim.zones[i];
       const m = ensureZoneMesh(zIdx++, false);
-      const gy = (terrain ? terrain.getWorldHeightAt(z.x, z.y) : 0) + 2.8;
-      const rad = z.radius || 64;
-      m.position.set(z.x, gy, z.y);
-      m.scale.set(rad, 1, rad);
+      conformRing(m, false, z.x, z.y, z.radius || 64, 3.0);
       m.material.color.set((z.spell && z.spell.color) || '#b07cff');
       m.material.opacity = clamp((z.life / Math.max(0.01, z.maxLife)) * 0.34, 0.04, 0.36);
     }
     for (let i = 0; i < sim.shockwaves.length && zIdx < 64; i++) {
       const s = sim.shockwaves[i];
       const m = ensureZoneMesh(zIdx++, true);
-      const gy = (terrain ? terrain.getWorldHeightAt(s.x, s.y) : 0) + 3.4;
-      m.position.set(s.x, gy, s.y);
-      m.scale.set(s.r || 12, 1, s.r || 12);
+      conformRing(m, true, s.x, s.y, Math.max(4, s.r || 12), 3.6);
       m.material.color.set(s.color || '#ffd966');
       m.material.opacity = clamp((s.life / Math.max(0.01, s.maxLife)) * 0.85, 0, 0.85);
     }
@@ -1862,9 +2051,34 @@ class BattleRenderer3D {
     const terrain = sim.terrain;
     const biome = terrain && terrain.biome;
 
-    // 1. Setup deployment zones & squad tags projected cleanly over 3D hills
+    // 1. Setup deployment zones, high-ground ridge markers & squad tags projected cleanly over 3D hills
     if (state.showSetupOverlay) {
       this._drawSetupOverlay2D(ctx, sim, terrain, state.selectedSquadUid);
+    }
+    if ((state.showSetupOverlay || cam.zoom < 0.72) && terrain && terrain.hills) {
+      // Crisp subtle tactical high-ground summit chevrons so elevation reads at a glance!
+      for (let hi = 0; hi < terrain.hills.length; hi++) {
+        const hl = terrain.hills[hi];
+        const hy = terrain.getWorldHeightAt(hl.x, hl.y) + 16;
+        const pt = this._projectToScreen(hl.x, hy, hl.y);
+        if (!pt) continue;
+        ctx.save();
+        ctx.globalAlpha = state.showSetupOverlay ? 0.72 : 0.36;
+        ctx.strokeStyle = '#ffe999';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(pt.x - 6, pt.y + 3);
+        ctx.lineTo(pt.x, pt.y - 3);
+        ctx.lineTo(pt.x + 6, pt.y + 3);
+        ctx.stroke();
+        if (state.showSetupOverlay) {
+          ctx.font = 'bold 7.5px Silkscreen, "Courier New", monospace';
+          ctx.fillStyle = '#ffe999';
+          ctx.textAlign = 'center';
+          ctx.fillText('HIGH', pt.x, pt.y + 11);
+        }
+        ctx.restore();
+      }
     }
 
     // 2. Unit HP bars, golden crowns, Unique crests & veteran star badges!
@@ -1878,7 +2092,7 @@ class BattleRenderer3D {
 
       const spKey = (u.transformed && u.altSpriteKey) ? u.altSpriteKey : u.unitId;
       const entry = this.atlas ? this.atlas.getEntry(spKey, 0) : null;
-      const gRaw = terrain ? terrain.getWorldHeightAt(u.x, u.y) : 0;
+      const gRaw = this._walkH(terrain, u.x, u.y);
       const baseY = u.flying ? Math.max(gRaw, this.waterY + 2) + 26 : Math.max(gRaw, this.waterY - 2);
       const uScale = this._getUnitScale3D(u);
       const topH = (entry ? entry.h * uScale * 1.02 : 24) + (u.airZ || 0);
@@ -1907,6 +2121,19 @@ class BattleRenderer3D {
         ctx.fillRect(bx, by, bw, 5);
         ctx.fillStyle = u.side === 0 ? '#ffd05c' : '#ff5e47';
         ctx.fillRect(bx + 1, by + 1, (bw - 2) * pct, 3);
+        if (u.id === selectedId) {
+          // Crisp golden selection beacon triangle above the inspected unit (readable even behind trees/crowds!)
+          ctx.fillStyle = '#ffe982';
+          ctx.strokeStyle = '#181104';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(pt.x, by - 2);
+          ctx.lineTo(pt.x - 5, by - 10);
+          ctx.lineTo(pt.x + 5, by - 10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
         if (u.def.role === 'legendary' || u.def.role === 'unique') {
           ctx.fillStyle = u.def.role === 'unique' ? '#65dfff' : '#f5b82e';
           ctx.fillRect(bx - 8, by, 6, 5);
@@ -1943,7 +2170,7 @@ class BattleRenderer3D {
         if (!bearer) continue;
         const spKey = (bearer.transformed && bearer.altSpriteKey) ? bearer.altSpriteKey : bearer.unitId;
         const entry = this.atlas ? this.atlas.getEntry(spKey, 0) : null;
-        const gRaw = terrain ? terrain.getWorldHeightAt(bearer.x, bearer.y) : 0;
+        const gRaw = this._walkH(terrain, bearer.x, bearer.y);
         const baseY = bearer.flying ? Math.max(gRaw, this.waterY + 2) + 26 : Math.max(gRaw, this.waterY - 2);
         const uScale = this._getUnitScale3D(bearer);
         const topH = (entry ? entry.h * uScale * 1.02 + 10 : 28) + (bearer.airZ || 0);
@@ -1990,7 +2217,7 @@ class BattleRenderer3D {
     // 4. Crisp floating combat callouts (CHARGE!, COVER!, HIGH!, BLOCK!, crits!)
     for (let i = 0; i < sim.floatingTexts.length; i++) {
       const ft = sim.floatingTexts[i];
-      const gy = terrain ? terrain.getWorldHeightAt(ft.x, ft.y) : 0;
+      const gy = this._walkH(terrain, ft.x, ft.y);
       const pt = this._projectToScreen(ft.x, gy + 36, ft.y);
       if (!pt) continue;
       const alpha = clamp(ft.life / Math.max(0.01, ft.maxLife * 0.5), 0, 1);
@@ -2031,7 +2258,7 @@ class BattleRenderer3D {
     const drawRectOnTerrain = (x0, z0, x1, z1, strokeCol, fillCol) => {
       const corners = [
         [x0, z0], [x1, z0], [x1, z1], [x0, z1]
-      ].map(([x, z]) => this._projectToScreen(x, (terrain ? terrain.getWorldHeightAt(x, z) : 0) + 4, z));
+      ].map(([x, z]) => this._projectToScreen(x, this._walkH(terrain, x, z) + 4, z));
       if (corners.some(c => !c)) return;
       ctx.save();
       ctx.beginPath();
@@ -2052,23 +2279,23 @@ class BattleRenderer3D {
     for (const sq of sim.squads) {
       const def = M.data.UNITS[sq.unitId];
       if (!def) continue;
-      const gy = (terrain ? terrain.getWorldHeightAt(sq.anchorX, sq.anchorY) : 0) + 34;
+      const gy = this._walkH(terrain, sq.anchorX, sq.anchorY) + 42;
       const pt = this._projectToScreen(sq.anchorX, gy, sq.anchorY);
       if (!pt) continue;
       const isSel = sq.uid === selectedSquadUid;
       const label = def.name.split(' ').pop() + ' ×' + sq.targetCount;
       ctx.save();
-      ctx.font = 'bold 9.5px Silkscreen, "Courier New", monospace';
-      const tw = ctx.measureText(label).width + 12;
-      ctx.fillStyle = isSel ? 'rgba(42,30,10,0.94)' : 'rgba(12,13,20,0.84)';
-      ctx.fillRect(pt.x - tw * 0.5, pt.y - 9, tw, 17);
+      ctx.font = 'bold 8.5px Silkscreen, "Courier New", monospace';
+      const tw = ctx.measureText(label).width + 9;
+      ctx.fillStyle = isSel ? 'rgba(42,30,10,0.92)' : 'rgba(12,13,20,0.74)';
+      ctx.fillRect(pt.x - tw * 0.5, pt.y - 7.5, tw, 14);
       ctx.strokeStyle = isSel ? '#ffe282' : (sq.side === 0 ? '#d8b45c' : '#d65e4c');
-      ctx.lineWidth = isSel ? 2 : 1.3;
-      ctx.strokeRect(pt.x - tw * 0.5, pt.y - 9, tw, 17);
+      ctx.lineWidth = isSel ? 1.8 : 1.1;
+      ctx.strokeRect(pt.x - tw * 0.5, pt.y - 7.5, tw, 14);
       ctx.fillStyle = isSel ? '#ffe282' : '#f1ede3';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(label, pt.x, pt.y);
+      ctx.fillText(label, pt.x, pt.y - 0.5);
       ctx.restore();
     }
   }
@@ -2208,9 +2435,10 @@ class BattleRenderer3D {
     this.shadowBlobTex.dispose();
     if (this.atlasTex) this.atlasTex.dispose();
     if (this.bgTex) this.bgTex.dispose();
-    this._zoneGeo.dispose();
-    this._swGeo.dispose();
+    this._zoneGeoTemplate.dispose();
+    this._swGeoTemplate.dispose();
     for (const m of this.zonePool) {
+      m.geometry.dispose();
       m.material.dispose();
       this.fxGroup.remove(m);
     }
