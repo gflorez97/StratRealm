@@ -75,19 +75,22 @@ const TERRAIN_FRAG = /* glsl */ `
     vec3 rockCol = mix(uCliffColor, uCliffAccent, strata * 0.28);
     vec3 col = mix(baseCol, rockCol, slope * 0.82);
 
-    // Subtle elevation readability (gentle warm crest lift, slight bank darkening below water)
+    // Subtle elevation readability (warm crest highlight, wet shoreline rim & deeper riverbeds)
     float elevNorm = clamp(vPosW.y / max(uElevScale, 1.0), 0.0, 1.0);
-    col *= (0.94 + elevNorm * 0.13);
-    float subDepth = smoothstep(uWaterY + 3.0, uWaterY - 22.0, vPosW.y);
-    col = mix(col, col * vec3(0.45, 0.50, 0.56), subDepth * 0.72);
+    col *= (0.91 + elevNorm * 0.20);
+    float wetBand = smoothstep(uWaterY + 12.0, uWaterY + 1.0, vPosW.y) * smoothstep(uWaterY - 6.0, uWaterY + 0.5, vPosW.y);
+    col = mix(col, col * 0.72 + vec3(0.08, 0.11, 0.13), wetBand * 0.55);
+    float subDepth = smoothstep(uWaterY + 2.0, uWaterY - 22.0, vPosW.y);
+    col = mix(col, col * vec3(0.42, 0.48, 0.55), subDepth * 0.74);
 
-    // Crisp hemisphere + directional sunlight
+    // Sculpted directional sun + hemisphere fill + subtle cool rim bounce!
     float hemi = n.y * 0.5 + 0.5;
-    vec3 amb = mix(uHemiGround, uHemiSky, hemi) * 0.76;
+    vec3 amb = mix(uHemiGround, uHemiSky, hemi) * 0.66;
     float ndl = max(dot(n, normalize(uSunDir)), 0.0);
-    vec3 lit = col * (amb + uSunColor * ndl * uSunIntensity * 0.68);
+    float rim = pow(clamp(1.0 - max(n.y, 0.0), 0.0, 1.0), 1.6) * max(dot(n, normalize(vec3(0.65, 0.35, 0.55))), 0.0);
+    vec3 lit = col * (amb + uSunColor * ndl * uSunIntensity * 0.80) + col * uHemiSky * rim * 0.28;
 
-    // Dynamic pooled spell illumination across slopes!
+    // Vivid dynamic pooled spell illumination across hillsides!
     for (int i = 0; i < 6; i++) {
       float rad = uSpellPos[i].w;
       if (rad > 1.0) {
@@ -96,8 +99,8 @@ const TERRAIN_FRAG = /* glsl */ `
         if (d < rad) {
           float att = 1.0 - (d / rad);
           att *= att;
-          float nds = max(dot(n, normalize(toL + vec3(0.0, 18.0, 0.0))), 0.25);
-          lit += col * uSpellCol[i] * att * nds * 1.45;
+          float nds = max(dot(n, normalize(toL + vec3(0.0, 18.0, 0.0))), 0.28);
+          lit += col * uSpellCol[i] * att * nds * 2.15;
         }
       }
     }
@@ -282,7 +285,7 @@ const BILLBOARD_FRAG = /* glsl */ `
         float d = length(uSpellPos[i].xyz - vPosW);
         if (d < rad) {
           float att = 1.0 - (d / rad);
-          col += uSpellCol[i] * (att * att) * 0.38;
+          col += uSpellCol[i] * (att * att) * 0.58;
         }
       }
     }
@@ -343,11 +346,14 @@ class BattleRenderer3D {
     this.markerGroup = new THREE.Group();
     this.scene.add(this.terrainGroup, this.propGroup, this.fxGroup, this.markerGroup);
 
-    // Scene lights (dynamic directional + hemisphere + pooled spell lights)
-    this.sunLight = new THREE.DirectionalLight('#fff2d6', 1.55);
-    this.sunLight.position.set(-900, 1250, -600);
-    this.hemiLight = new THREE.HemisphereLight('#c4dcff', '#4a4236', 0.95);
-    this.scene.add(this.sunLight, this.hemiLight);
+    // Scene lights (sculpted directional sun + hemisphere fill + cool rim light + pooled spell lights)
+    this.sunLight = new THREE.DirectionalLight('#fff2d6', 1.65);
+    this.sunLight.position.set(-1100, 1020, -680);
+    this.rimLight = new THREE.DirectionalLight('#98c4ff', 0.58);
+    this.rimLight.position.set(1050, 620, 740);
+    this.hemiLight = new THREE.HemisphereLight('#c4dcff', '#4a4236', 0.92);
+    this.scene.add(this.sunLight, this.rimLight, this.hemiLight);
+    this.bgTex = null;
 
     this.spellPointLights = [];
     this.uSpellPos = [];
@@ -560,11 +566,11 @@ class BattleRenderer3D {
     ptGeo.setAttribute('color', new THREE.BufferAttribute(this.partColArr, 3));
     ptGeo.setDrawRange(0, 0);
     this.partMat = new THREE.PointsMaterial({
-      size: 6,
+      size: 8.5,
       sizeAttenuation: true,
       vertexColors: true,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.94,
       depthWrite: false,
       toneMapped: false
     });
@@ -573,8 +579,8 @@ class BattleRenderer3D {
     this.partPoints.renderOrder = 6;
     this.fxGroup.add(this.partPoints);
 
-    // 7. Thick additive 3D beams & lightning ribbons (WebGL 2 locks LineBasicMaterial to 1px!)
-    const maxBeams = 192;
+    // 7. Thick additive 3D beams, lightning ribbons, meteor & projectile energy trails
+    const maxBeams = 512;
     const bGeo = new THREE.BoxGeometry(1, 1, 1);
     this.beamMat = new THREE.MeshBasicMaterial({
       color: '#ffffff',
@@ -868,10 +874,34 @@ class BattleRenderer3D {
     }
 
     this.sunLight.color.copy(sunCol);
-    this.sunLight.intensity = sunInt;
+    this.sunLight.intensity = sunInt * 1.06;
+    if (this.rimLight) {
+      this.rimLight.color.copy(hexToThree(t3.rimColor || '#98c4ff'));
+      this.rimLight.intensity = this.lightingOverride === 'eclipse' ? 0.35 : 0.62;
+    }
     this.hemiLight.color.copy(hemiSky);
     this.hemiLight.groundColor.copy(hemiGnd);
-    this.scene.background.copy(hexToThree(t3.dioramaEdgeColor).multiplyScalar(0.55));
+
+    // Subtle atmospheric horizon sky gradient framing the 3D tabletop diorama!
+    const bgCanvas = document.createElement('canvas');
+    bgCanvas.width = 4; bgCanvas.height = 128;
+    const gctx = bgCanvas.getContext('2d');
+    const baseHex = hexToThree(t3.dioramaEdgeColor);
+    const topCol = baseHex.clone().multiplyScalar(0.32).getStyle();
+    const midCol = baseHex.clone().lerp(hemiSky, 0.22).getStyle();
+    const botCol = baseHex.clone().multiplyScalar(0.45).getStyle();
+    const grad = gctx.createLinearGradient(0, 0, 0, 128);
+    grad.addColorStop(0.0, topCol);
+    grad.addColorStop(0.38, midCol);
+    grad.addColorStop(0.75, botCol);
+    grad.addColorStop(1.0, topCol);
+    gctx.fillStyle = grad;
+    gctx.fillRect(0, 0, 4, 128);
+    if (this.bgTex) this.bgTex.dispose();
+    this.bgTex = new THREE.CanvasTexture(bgCanvas);
+    this.bgTex.colorSpace = THREE.SRGBColorSpace;
+    this.bgTex.needsUpdate = true;
+    this.scene.background = this.bgTex;
 
     if (this.terrainMat) {
       this.terrainMat.uniforms.uSunColor.value.copy(sunCol);
@@ -948,7 +978,7 @@ class BattleRenderer3D {
         uDecals: { value: this.decalTex },
         uCliffColor: { value: hexToThree(t3.cliffColor) },
         uCliffAccent: { value: hexToThree(t3.cliffAccent) },
-        uSunDir: { value: new THREE.Vector3(-0.55, 0.78, -0.35).normalize() },
+        uSunDir: { value: new THREE.Vector3(-0.64, 0.58, -0.44).normalize() },
         uSunColor: { value: hexToThree(t3.sunColor) },
         uSunIntensity: { value: t3.sunIntensity },
         uHemiSky: { value: hexToThree(t3.hemiSky) },
@@ -1238,8 +1268,8 @@ class BattleRenderer3D {
     this.unitMat.uniforms.uCamRight.value.copy(this._camRight);
     this.unitMat.uniforms.uCamUp.value.copy(this._camUp);
     this.unitMat.uniforms.uCamFwd.value.copy(this._camFwd);
-    // Slight vertical compensation so pixel sprites keep natural proportions at 46° pitch
-    this.unitMat.uniforms.uPitchComp.value = 1.08;
+    // Match 1:1 natural pixel proportions cleanly at 46° pitch
+    this.unitMat.uniforms.uPitchComp.value = 1.02;
   }
 
   /* ---- Exact Terrain Raycasting (used by cam.screenToWorld!) ---- */
@@ -1381,6 +1411,19 @@ class BattleRenderer3D {
     }
   }
 
+  _getUnitScale3D(u) {
+    const R3 = M.const.RENDER_3D || {};
+    const isLarge = Boolean((u.def.traits && u.def.traits.indexOf('large') !== -1) || (u.extraTraits && u.extraTraits.indexOf('large') !== -1));
+    if (u.def.role === 'unique') return 0.76;
+    if (isLarge) {
+      if ((u.def.radius || 20) >= 28) return R3.APEX_SCALE || 1.14;
+      if (u.flying) return 0.86;
+      return R3.LARGE_SCALE || 0.98;
+    }
+    if (u.def.role === 'legendary') return R3.HERO_SCALE || 0.66;
+    return R3.UNIT_SCALE || 0.56;
+  }
+
   _updateUnitsAndRings(sim, terrain, state) {
     const units = sim.units;
     const atlas = this.atlas;
@@ -1435,13 +1478,17 @@ class BattleRenderer3D {
       this.unitUvRectArr[i4 + 2] = uB;
       this.unitUvRectArr[i4 + 3] = entry.v1;
 
+      const uScale = this._getUnitScale3D(u);
+      const drawW = entry.w * uScale;
+      const drawH = entry.h * uScale;
+
       this.unitPlaceArr[i4] = u.x;
       this.unitPlaceArr[i4 + 1] = feetY;
       this.unitPlaceArr[i4 + 2] = u.y;
       this.unitPlaceArr[i4 + 3] = (u.airZ > 2 && u.airTilt) ? clamp(Math.sin(u.airTilt) * 0.6, -0.7, 0.7) : 0;
 
-      this.unitSizeArr[i4] = entry.w;
-      this.unitSizeArr[i4 + 1] = entry.h;
+      this.unitSizeArr[i4] = drawW;
+      this.unitSizeArr[i4 + 1] = drawH;
       this.unitSizeArr[i4 + 2] = ancBottom;
       this.unitSizeArr[i4 + 3] = u.id;
 
@@ -1470,9 +1517,11 @@ class BattleRenderer3D {
       this._tmpN.set(nx, ny, nz).normalize();
       this._tmpQuat.setFromUnitVectors(this._tmpUp, this._tmpN);
       const uR = u.radius || u.def.radius;
-      const shS = u.flying ? 0.72 : 1.0;
+      const shS = u.flying ? 0.68 : 1.0;
+      const shW = Math.max(uR * 1.95, drawW * 0.52) * shS;
+      const shD = Math.max(uR * 1.50, drawW * 0.36) * shS;
       this._tmpPos.set(u.x, groundY + 1.1, u.y);
-      this._tmpScale.set(uR * 2.15 * shS, 1, uR * 1.65 * shS);
+      this._tmpScale.set(shW, 1, shD);
       this._tmpMat.compose(this._tmpPos, this._tmpQuat, this._tmpScale);
       this.shadowMesh.setMatrixAt(shCount++, this._tmpMat);
 
@@ -1498,10 +1547,10 @@ class BattleRenderer3D {
         const pxFeetX = (this._tmpV.x * 0.5 + 0.5) * this.viewW;
         const pxFeetY = (-this._tmpV.y * 0.5 + 0.5) * this.viewH;
         const depth = this._tmpV.z;
-        this._tmpV2.set(u.x, feetY + entry.h * 1.08, u.y).project(this.camera);
+        this._tmpV2.set(u.x, feetY + drawH * 1.02, u.y).project(this.camera);
         const pxHeadY = (-this._tmpV2.y * 0.5 + 0.5) * this.viewH;
-        const hPx = Math.max(18, Math.abs(pxFeetY - pxHeadY));
-        const wPx = Math.max(18, hPx * (entry.w / Math.max(1, entry.h)));
+        const hPx = Math.max(16, Math.abs(pxFeetY - pxHeadY));
+        const wPx = Math.max(16, hPx * (drawW / Math.max(1, drawH)));
         this._screenBoxes.push({
           unit: u,
           x0: pxFeetX - wPx * 0.5,
@@ -1651,11 +1700,43 @@ class BattleRenderer3D {
     for (let i = 0; i < sim.beams.length; i++) {
       const b = sim.beams[i];
       const a = clamp(b.life / Math.max(0.01, b.maxLife), 0, 1);
-      const w = Math.max(6, (b.width || 22) * a);
+      const w = Math.max(8, (b.width || 24) * a);
       const h0 = (terrain ? terrain.getWorldHeightAt(b.sx, b.sy) : 0) + 22;
       const h1 = (terrain ? terrain.getWorldHeightAt(b.ex, b.ey) : 0) + 22;
-      pushRibbon(b.sx, h0, b.sy, b.ex, h1, b.ey, w * 0.72, b.color || '#ffe47a');
-      pushRibbon(b.sx, h0, b.sy, b.ex, h1, b.ey, w * 0.30, '#ffffff');
+      pushRibbon(b.sx, h0, b.sy, b.ex, h1, b.ey, w * 0.85, b.color || '#ffe47a');
+      pushRibbon(b.sx, h0, b.sy, b.ex, h1, b.ey, w * 0.34, '#ffffff');
+      // Bright cross-flare glow at muzzle & impact!
+      pushRibbon(b.sx - 10, h0, b.sy, b.sx + 10, h0, b.sy, w * 0.95, b.color || '#ffe47a');
+      pushRibbon(b.ex - 14, h1, b.ey, b.ex + 14, h1, b.ey, w * 1.25, '#ffffff');
+    }
+    // Fiery diagonal trails behind falling meteors!
+    for (let i = 0; i < sim.meteors.length; i++) {
+      const m = sim.meteors[i];
+      const p = clamp(m.t || 0, 0, 1);
+      const p0 = Math.max(0, p - 0.32);
+      const cx = m.startX + (m.x - m.startX) * p, cz = m.startY + (m.y - m.startY) * p;
+      const tx0 = m.startX + (m.x - m.startX) * p0, tz0 = m.startY + (m.y - m.startY) * p0;
+      const cy = (terrain ? terrain.getWorldHeightAt(cx, cz) : 0) + (1 - p) * 320 + 18;
+      const ty0 = (terrain ? terrain.getWorldHeightAt(tx0, tz0) : 0) + (1 - p0) * 320 + 18;
+      pushRibbon(tx0, ty0, tz0, cx, cy, cz, 14, (m.spell && m.spell.color) || '#ff7a24');
+      pushRibbon(tx0, ty0, tz0, cx, cy, cz, 6, '#fff4bf');
+    }
+    // Crisp glowing motion streaks behind high-energy projectiles & artillery!
+    for (let i = 0; i < sim.projectiles.length; i++) {
+      const p = sim.projectiles[i];
+      if ((p.t || 0) < 0.04) continue;
+      if (p.type !== 'plasma_bolt' && p.type !== 'laser_orb' && p.type !== 'bolt_round' &&
+          p.type !== 'firebomb' && p.type !== 'boulder_lava' && p.type !== 'ballista_bolt' &&
+          p.type !== 'missile' && p.type !== 'arc_bolt' && !(p.type && p.type.indexOf('orb_') === 0)) continue;
+      const tTail = Math.max(0, p.t - 0.14);
+      const tx0 = p.sx + (p.tx - p.sx) * tTail;
+      const tz0 = p.sy + (p.ty - p.sy) * tTail;
+      const gy0 = terrain ? Math.max(this.waterY, terrain.getWorldHeightAt(tx0, tz0)) : 0;
+      const gy1 = terrain ? Math.max(this.waterY, terrain.getWorldHeightAt(p.x, p.y)) : 0;
+      const y0 = gy0 + Math.sin(tTail * Math.PI) * (p.arcH || 0) + 16;
+      const y1 = gy1 + Math.sin(p.t * Math.PI) * (p.arcH || 0) + 16;
+      const thick = (p.type === 'boulder_lava' || p.type === 'firebomb') ? 6.5 : 3.2;
+      pushRibbon(tx0, y0, tz0, p.x, y1, p.y, thick, projColor(p));
     }
     for (let i = 0; i < sim.chains.length; i++) {
       const ch = sim.chains[i];
@@ -1799,8 +1880,9 @@ class BattleRenderer3D {
       const entry = this.atlas ? this.atlas.getEntry(spKey, 0) : null;
       const gRaw = terrain ? terrain.getWorldHeightAt(u.x, u.y) : 0;
       const baseY = u.flying ? Math.max(gRaw, this.waterY + 2) + 26 : Math.max(gRaw, this.waterY - 2);
-      const topH = (entry ? entry.h * 1.08 : 34) + (u.airZ || 0);
-      const pt = this._projectToScreen(u.x, baseY + topH + 4, u.y);
+      const uScale = this._getUnitScale3D(u);
+      const topH = (entry ? entry.h * uScale * 1.02 : 24) + (u.airZ || 0);
+      const pt = this._projectToScreen(u.x, baseY + topH + 3, u.y);
       if (!pt || pt.x < -40 || pt.x > vw + 40 || pt.y < -40 || pt.y > vh + 40) continue;
 
       if (u.routing) {
@@ -1863,7 +1945,8 @@ class BattleRenderer3D {
         const entry = this.atlas ? this.atlas.getEntry(spKey, 0) : null;
         const gRaw = terrain ? terrain.getWorldHeightAt(bearer.x, bearer.y) : 0;
         const baseY = bearer.flying ? Math.max(gRaw, this.waterY + 2) + 26 : Math.max(gRaw, this.waterY - 2);
-        const topH = (entry ? entry.h * 1.08 + 14 : 42) + (bearer.airZ || 0);
+        const uScale = this._getUnitScale3D(bearer);
+        const topH = (entry ? entry.h * uScale * 1.02 + 10 : 28) + (bearer.airZ || 0);
         const pt = this._projectToScreen(bearer.x, baseY + topH, bearer.y);
         if (!pt || pt.x < -30 || pt.x > vw + 30 || pt.y < -30 || pt.y > vh + 30) continue;
 
@@ -1872,6 +1955,7 @@ class BattleRenderer3D {
         const dir = sq.side === 0 ? 1 : -1;
         ctx.save();
         ctx.translate(pt.x, pt.y);
+        ctx.scale(0.84, 0.84);
         ctx.strokeStyle = 'rgba(18,14,10,0.85)';
         ctx.lineWidth = 2.4;
         ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(0, -13); ctx.stroke();
@@ -2104,9 +2188,14 @@ class BattleRenderer3D {
     const ch = (vh / cam.zoom) * sy;
     const cx = r.x + cam.x * sx - cw * 0.5;
     const cy = r.y + cam.y * sy - ch * 0.5;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(r.x, r.y, r.w, r.h);
+    ctx.clip();
     ctx.strokeStyle = 'rgba(255, 245, 210, 0.90)';
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1.4;
     ctx.strokeRect(cx, cy, cw, ch);
+    ctx.restore();
     ctx.restore();
   }
 
@@ -2118,6 +2207,7 @@ class BattleRenderer3D {
     this.decalTex.dispose();
     this.shadowBlobTex.dispose();
     if (this.atlasTex) this.atlasTex.dispose();
+    if (this.bgTex) this.bgTex.dispose();
     this._zoneGeo.dispose();
     this._swGeo.dispose();
     for (const m of this.zonePool) {

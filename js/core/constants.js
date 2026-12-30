@@ -117,7 +117,11 @@
     DECAL_W: 1200,
     DECAL_H: 700,
     DECAL_UPLOAD_HZ: 10,
-    MAX_SPELL_LIGHTS: 6
+    MAX_SPELL_LIGHTS: 6,
+    UNIT_SCALE: 0.56,
+    HERO_SCALE: 0.66,
+    LARGE_SCALE: 0.98,
+    APEX_SCALE: 1.14
   };
 
   M.const = {

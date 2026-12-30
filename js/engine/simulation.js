@@ -194,8 +194,8 @@
 
     computeFormationOffsets(def, count, formation, side) {
       const slots = [];
-      // Slight vertical stagger/spread so 2,000+ units look wide & sweeping
-      const spacing = count > 60 ? Math.max(15, def.radius * 2.1) : Math.max(18, def.radius * 2.45);
+      // Wider, cleaner formation spacing so individual units & 3D terrain breathe between ranks
+      const spacing = count > 60 ? Math.max(19, def.radius * 2.65) : Math.max(23, def.radius * 3.05);
       const facing = side === 0 ? 1 : -1;
 
       if (count <= 1) {
@@ -218,7 +218,7 @@
         return slots;
       }
 
-      const looseMult = formation === 'loose' ? 1.48 : 1.0;
+      const looseMult = formation === 'loose' ? 1.38 : 1.0;
       const sp = spacing * looseMult;
       let rows;
       if (formation === 'box') {
