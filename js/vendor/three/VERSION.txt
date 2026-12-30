@@ -1,0 +1,4 @@
+three@0.188.0
+Files: three.module.js, three.core.js
+Source: https://www.npmjs.com/package/three (MIT License)
+Vendored for zero-build ESM import map loading on GitHub Pages and play.bat.

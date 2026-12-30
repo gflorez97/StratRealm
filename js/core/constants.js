@@ -106,6 +106,20 @@
     chronal_sparks: { id: 'chronal_sparks', icon: '⧖',  label: 'Chronal Flux',  speedMult: 1.04, rangeMult: 1.00, manaMult: 1.10, dmg: {},                              summary: '+4% Spd · +10% Mana regen' }
   };
 
+  const RENDER_3D = {
+    ELEV_SCALE: 132,
+    WATER_Y: -10,
+    RIVER_BED_Y: -36,
+    DEFAULT_PITCH_DEG: 46,
+    FOV: 36,
+    MESH_SEG_X: 120,
+    MESH_SEG_Y: 70,
+    DECAL_W: 1200,
+    DECAL_H: 700,
+    DECAL_UPLOAD_HZ: 10,
+    MAX_SPELL_LIGHTS: 6
+  };
+
   M.const = {
     WORLD_W,
     WORLD_H,
@@ -121,6 +135,7 @@
     TERRAIN,
     TERRAIN_META,
     WEATHER_EFFECTS,
+    RENDER_3D,
     MAX_UNITS: 4200,
     SIM_DT: 1 / 60
   };

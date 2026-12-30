@@ -7,9 +7,11 @@
   class GameApp {
     constructor() {
       this.canvas = document.getElementById('battle-canvas');
-      this.renderer = new M.BattleRenderer(this.canvas);
-      this.sim = new M.BattleSimulation();
+      this.hudCanvas = document.getElementById('battle-hud-canvas');
       this.cam = new M.Camera();
+      this.is3D = false;
+      this.renderer = this._createRenderer();
+      this.sim = new M.BattleSimulation();
       this.sound = new M.SoundEngine();
 
       this.mode = 'title'; // 'title' | 'setup' | 'battle' | 'victory' | 'gauntlet_setup' | 'gauntlet_reward' | 'gauntlet_encounter' | 'duel_setup'
@@ -45,8 +47,12 @@
         seed: 2026
       };
 
-      // Pre-bake all 103 unit miniatures + transformation forms for zero stutter when titans clash
-      M.sprites.warmAllSprites();
+      // Eagerly warm all 2D canvases only in 2D safe mode; 3D packs per-battle atlases on demand!
+      if (!this.is3D) {
+        M.sprites.warmAllSprites();
+      } else {
+        M.sprites.getShadowSprite();
+      }
 
       this.ui = new M.UIController(this);
       this._bindInput();
@@ -57,6 +63,50 @@
       this._fpsSmooth = 60;
       this._hudTimer = 0;
       requestAnimationFrame((t) => this._loop(t));
+    }
+
+    _createRenderer() {
+      const params = new URLSearchParams(window.location.search || '');
+      const force2D = params.get('renderer') === '2d' || window.location.protocol === 'file:';
+      if (!force2D && typeof M.BattleRenderer3D === 'function') {
+        try {
+          const r3 = new M.BattleRenderer3D(this.canvas, this.hudCanvas, {
+            onContextLost: () => this._fallbackTo2D()
+          });
+          this.is3D = true;
+          this.cam.groundProjector = (sx, sy, vw, vh) => r3.screenToWorld(sx, sy, vw, vh);
+          return r3;
+        } catch (err) {
+          console.warn('[StratRealm] WebGL2 3D renderer unavailable — falling back to 2D Canvas:', err);
+        }
+      }
+      this.is3D = false;
+      this.cam.groundProjector = null;
+      return new M.BattleRenderer(this.canvas);
+    }
+
+    _fallbackTo2D() {
+      if (!this.is3D) return;
+      try { if (this.renderer && this.renderer.dispose) this.renderer.dispose(); } catch (_) {}
+      if (this.hudCanvas) {
+        const hctx = this.hudCanvas.getContext('2d');
+        if (hctx) hctx.clearRect(0, 0, this.hudCanvas.width, this.hudCanvas.height);
+      }
+      this.is3D = false;
+      this.cam.groundProjector = null;
+      M.sprites.warmAllSprites();
+      this.renderer = new M.BattleRenderer(this.canvas);
+      this.renderer.resize();
+      console.warn('[StratRealm] Degraded cleanly to 2D safe-mode renderer.');
+    }
+
+    _pickBattleUnit(sx, sy, touchMode) {
+      if (this.is3D && this.renderer && typeof this.renderer.pickUnitAt === 'function') {
+        return this.renderer.pickUnitAt(sx, sy, this.sim);
+      }
+      const w = this.cam.screenToWorld(sx, sy, this.renderer.viewW, this.renderer.viewH);
+      const pickR = touchMode ? Math.max(28, 30 / this.cam.zoom) : Math.max(22, 22 / this.cam.zoom);
+      return this.sim.pickUnitAt(w.x, w.y, pickR);
     }
 
     _loadAttractBattle() {
@@ -478,11 +528,8 @@
       window.addEventListener('mouseup', (e) => {
         if (this.panning && this.dragDist < 6 && this.mode === 'battle') {
           const rect = c.getBoundingClientRect();
-          const w = this.cam.screenToWorld(e.clientX - rect.left, e.clientY - rect.top, this.renderer.viewW, this.renderer.viewH);
-          const pickR = Math.max(22, 22 / this.cam.zoom);
-          const u = this.sim.pickUnitAt(w.x, w.y, pickR);
+          const u = this._pickBattleUnit(e.clientX - rect.left, e.clientY - rect.top, false);
           this.selectedUnitId = u ? u.id : -1;
-          if (u) this.selectedSquadUid = u.squadUid;
           if (u) this.selectedSquadUid = u.squadUid;
           if (!u) this.cam.followUnitId = -1;
           this.ui.renderInspector();
@@ -589,10 +636,9 @@
         if (this.panning && this.dragDist < 10 && this.mode === 'battle' && e.changedTouches.length > 0 && e.touches.length === 0) {
           const rect = c.getBoundingClientRect();
           const t = e.changedTouches[0];
-          const w = this.cam.screenToWorld(t.clientX - rect.left, t.clientY - rect.top, this.renderer.viewW, this.renderer.viewH);
-          const pickR = Math.max(28, 30 / this.cam.zoom);
-          const u = this.sim.pickUnitAt(w.x, w.y, pickR);
+          const u = this._pickBattleUnit(t.clientX - rect.left, t.clientY - rect.top, true);
           this.selectedUnitId = u ? u.id : -1;
+          if (u) this.selectedSquadUid = u.squadUid;
           if (!u) this.cam.followUnitId = -1;
           this.ui.renderInspector();
         }
@@ -734,7 +780,23 @@
     }
   }
 
-  window.addEventListener('DOMContentLoaded', () => {
+  function bootApp() {
+    if (window.stratRealmApp) return;
     window.stratRealmApp = new GameApp();
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search || '');
+    const expect3D = params.get('renderer') !== '2d' && window.location.protocol !== 'file:';
+    if (!expect3D || typeof M.BattleRenderer3D === 'function') {
+      bootApp();
+    } else {
+      // Wait briefly for deferred ES module renderer3d.js on slower cold loads
+      const t = setTimeout(bootApp, 1500);
+      window.addEventListener('stratrealm:renderer3d-ready', () => {
+        clearTimeout(t);
+        bootApp();
+      }, { once: true });
+    }
   });
 })(window.StratRealm = window.StratRealm || {});

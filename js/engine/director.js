@@ -24,6 +24,9 @@
       this.followUnitId = -1;
       this.cinematicTimer = 0;
       this.minZoom = 0.28;
+      this.pitchDeg = (C.RENDER_3D && C.RENDER_3D.DEFAULT_PITCH_DEG) || 46;
+      this.fov = (C.RENDER_3D && C.RENDER_3D.FOV) || 36;
+      this.groundProjector = null;
     }
 
     _computeMinZoom(viewW, viewH) {
@@ -94,6 +97,10 @@
     }
 
     screenToWorld(sx, sy, viewW, viewH) {
+      if (this.groundProjector) {
+        const hit = this.groundProjector(sx, sy, viewW, viewH);
+        if (hit) return hit;
+      }
       return {
         x: this.x + (sx - viewW * 0.5) / this.zoom,
         y: this.y + (sy - viewH * 0.5) / this.zoom
