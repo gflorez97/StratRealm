@@ -7,6 +7,56 @@
   'use strict';
 
   const BEST_KEY = 'stratrealm_gauntlet_best_v1';
+  const DAILY_BEST_KEY = 'stratrealm_daily_best_v1';
+
+  const RELIC_SYNERGIES = [
+    {
+      id: 'syn_forge', name: 'Forge Master', icon: '⚒',
+      requires: ['rel_steel', 'rel_plate'],
+      bonus: '+10% HP',
+      apply(stats) { stats.hpMult *= 1.10; }
+    },
+    {
+      id: 'syn_spellshield', name: 'Arcane Barrier', icon: '✦',
+      requires: ['rel_arcane', 'rel_aegis'],
+      bonus: '+15% ATK',
+      apply(stats) { stats.atkMult *= 1.15; }
+    },
+    {
+      id: 'syn_blitz', name: 'Blitz Tempo', icon: '⚡',
+      requires: ['rel_boots', 'rel_quickmarch'],
+      bonus: '+12% ATK SPD',
+      apply(stats) { stats.cdMult *= 0.88; }
+    },
+    {
+      id: 'syn_sovereign', name: 'Imperial Sovereign', icon: '♛',
+      requires: ['rel_crown', 'rel_resolve'],
+      bonus: '+15% HP · +12% ATK',
+      apply(stats) { stats.hpMult *= 1.15; stats.atkMult *= 1.12; }
+    }
+  ];
+
+  function loadDailyBest(dateStr) {
+    try {
+      const key = dateStr || todayLabel();
+      const map = JSON.parse(localStorage.getItem(DAILY_BEST_KEY) || '{}');
+      return map && map[key] ? map[key] : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveDailyBest(wave, factionId, slain, dateStr) {
+    try {
+      const key = dateStr || todayLabel();
+      const map = JSON.parse(localStorage.getItem(DAILY_BEST_KEY) || '{}') || {};
+      const prev = map[key];
+      if (!prev || wave > prev.wave || (wave === prev.wave && slain > prev.slain)) {
+        map[key] = { wave, factionId: factionId || 'hoplites', slain: slain || 0 };
+        localStorage.setItem(DAILY_BEST_KEY, JSON.stringify(map));
+      }
+    } catch (_) {}
+  }
 
   const ENCOUNTER_MODS = {
     narrow_bridge: { id: 'narrow_bridge', label: 'Narrow Bridge', icon: '🌉', desc: 'Only the center bridge remains open — fierce chokepoint!' },
@@ -270,11 +320,19 @@
       this.startNew(factionId, pathId, todaySeed());
     }
 
+    getActiveSynergies() {
+      const owned = new Set(this.relics || []);
+      return RELIC_SYNERGIES.filter(syn => syn.requires.every(id => owned.has(id)));
+    }
+
     getPlayerMods() {
       const m = emptyMods();
       for (const rid of this.relics) {
         const r = RELICS.find(x => x.id === rid);
         if (r) r.apply(m);
+      }
+      for (const syn of this.getActiveSynergies()) {
+        syn.apply(m);
       }
       if (this.path === 'vanguard') {
         m.armorAdd += 2;
@@ -286,6 +344,14 @@
       } else if (this.path === 'champions') {
         m.hpMult *= 1.08;
         m.atkMult *= 1.08;
+      } else if (this.path === 'arcane') {
+        m.manaMult *= 1.40;
+        m.atkMult *= 1.04;
+        m.hpMult *= 0.94;
+      } else if (this.path === 'siege') {
+        m.armorAdd += 6;
+        m.atkMult *= 1.12;
+        m.speedMult *= 0.88;
       }
       if ((this.moraleBoostWaves || 0) > 0) m.fearless = true;
       return m;
@@ -559,6 +625,7 @@
         this.bestWave = this.wave;
         saveBestWave(this.wave);
       }
+      if (this.dailyMode) saveDailyBest(this.wave, this.factionId, this.totalSlain);
 
       // Preserve highest earned Veteran / Hero rank per player squad!
       const maxVetBySq = {};
@@ -914,6 +981,22 @@
       this.rollNextEncounter();
     }
 
+    recordDailyResult() {
+      if (this.dailyMode) saveDailyBest(Math.max(1, this.wave), this.factionId, this.totalSlain);
+    }
+
+    getShareSummary() {
+      const fac = M.data.FACTIONS[this.factionId];
+      const syns = this.getActiveSynergies().map(s => s.name).join(', ');
+      return (
+        'StratRealm ' + (this.dailyMode ? 'Daily Gauntlet (' + todayLabel() + ')' : 'Gauntlet') +
+        ' — Wave ' + this.wave + ' · ' + (fac ? fac.name : this.factionId) +
+        ' (' + this.path + ') · ' + this.relics.length + ' Relics' +
+        (syns ? ' [' + syns + ']' : '') +
+        ' · ' + this.totalSlain + ' slain'
+      );
+    }
+
     getArmyTotals() {
       const U = M.data.UNITS;
       let units = 0, pts = 0;
@@ -927,9 +1010,12 @@
 
   M.gauntlet = {
     RELICS,
+    RELIC_SYNERGIES,
     ENCOUNTER_MODS,
     GauntletRun,
     loadBestWave,
+    loadDailyBest,
+    saveDailyBest,
     getWaveBudget,
     buildStarterWarband,
     todaySeed,

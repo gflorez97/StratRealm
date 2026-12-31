@@ -1898,13 +1898,20 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
 }
 .gauntlet-path-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  max-width: 980px;
-  margin: 0 auto;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 auto 8px;
 }
 .gauntlet-path-card {
-  min-height: 92px;
+  min-height: 58px;
+  padding: 6px 7px;
+}
+.gauntlet-path-card .encounter-icon {
+  font-size: 16px;
+}
+.gauntlet-path-card .encounter-desc {
+  font-size: 13px;
+  line-height: 1.05;
 }
 .tcg-card.claimed {
   pointer-events: none;
@@ -2060,23 +2067,33 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
 /* ---- Roguelike Gauntlet Setup & Reward Screens ---- */
 .realm-pick-grid {
   display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.gauntlet-encounter-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 14px;
+  gap: 10px;
 }
 .realm-pick-card {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 9px 10px;
+  gap: 7px;
+  padding: 6px 8px;
   border-radius: 0;
   border: 2px solid #08090d;
   background: linear-gradient(180deg, #212536 0%, #141724 100%);
-  box-shadow: inset 1px 1px 0 rgba(255,255,255,0.1), 0 3px 0 rgba(0,0,0,0.5);
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,0.1), 0 2px 0 rgba(0,0,0,0.5);
   cursor: pointer;
   text-align: left;
   color: var(--text);
   min-width: 0;
+}
+.realm-pick-card .side-emblem {
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+  flex-shrink: 0;
 }
 .realm-pick-card:hover {
   filter: brightness(1.12);
@@ -2093,7 +2110,7 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
 .rpc-info { min-width: 0; flex: 1; }
 .rpc-name {
   font-family: var(--font-pixel);
-  font-size: 10.5px;
+  font-size: 9px;
   color: #fff6dc;
   white-space: nowrap;
   overflow: hidden;
@@ -2101,8 +2118,8 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
 }
 .rpc-title {
   font-family: var(--font-pixel-body);
-  font-size: 16.5px;
-  line-height: 1.1;
+  font-size: 14px;
+  line-height: 1.05;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2649,9 +2666,11 @@ body.large-hud .btn {
 .gauntlet-daily-bar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 10px;
-  padding: 6px 10px;
+  margin-bottom: 8px;
+  padding: 5px 10px;
   background: rgba(18, 24, 38, 0.78);
   border: 1px solid rgba(110, 215, 255, 0.35);
 }

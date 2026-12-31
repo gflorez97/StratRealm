@@ -510,9 +510,11 @@
       const vicShare = el('btn-vic-share');
       if (vicShare) {
         vicShare.addEventListener('click', () => {
-          const url = app.getShareUrl();
+          const text = (app.gameMode === 'gauntlet' && app.gauntlet && app.gauntlet.getShareSummary)
+            ? app.gauntlet.getShareSummary()
+            : app.getShareUrl();
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(url).catch(() => {});
+            navigator.clipboard.writeText(text).catch(() => {});
           }
           vicShare.textContent = '✓ Copied!';
           setTimeout(() => { vicShare.textContent = '🔗 Share'; }, 1400);
@@ -652,7 +654,8 @@
         if (gBadge && this.app.gameMode === 'gauntlet') {
           const g = this.app.gauntlet;
           const modObj = g.nextEncounter && g.nextEncounter.mod && M.gauntlet.ENCOUNTER_MODS ? M.gauntlet.ENCOUNTER_MODS[g.nextEncounter.mod] : null;
-          gBadge.textContent = (g.dailyMode ? '📅 DAILY · ' : '🔥 ') + 'WAVE ' + g.wave + (g.endless ? ' (ENDLESS)' : ' / ' + g.maxMilestone) + ' · ' + g.relics.length + ' RELIC' + (g.relics.length === 1 ? '' : 'S') + (modObj ? ' · ' + modObj.icon + ' ' + modObj.label : '');
+          const syns = g.getActiveSynergies ? g.getActiveSynergies() : [];
+          gBadge.textContent = (g.dailyMode ? '📅 DAILY · ' : '🔥 ') + 'WAVE ' + g.wave + (g.endless ? ' (ENDLESS)' : ' / ' + g.maxMilestone) + ' · ' + g.relics.length + ' RELIC' + (g.relics.length === 1 ? '' : 'S') + (syns.length ? ' · ' + syns[0].icon + ' ' + syns.length + ' SYN' : '') + (modObj ? ' · ' + modObj.icon + ' ' + modObj.label : '');
         }
       }
       if (mode === 'setup') {
@@ -1339,7 +1342,9 @@
 
       if (this.app.gameMode === 'gauntlet') {
         const g = this.app.gauntlet;
-        el('vic-subtitle').textContent = 'GAUNTLET DEFEAT · WAVE ' + g.wave + ' · BEST ' + g.bestWave;
+        if (g.recordDailyResult) g.recordDailyResult();
+        const dailyBest = (g.dailyMode && M.gauntlet.loadDailyBest) ? M.gauntlet.loadDailyBest() : null;
+        el('vic-subtitle').textContent = (g.dailyMode ? 'DAILY GAUNTLET · ' : 'GAUNTLET DEFEAT · ') + 'WAVE ' + g.wave + ' · BEST ' + (dailyBest ? dailyBest.wave : g.bestWave);
         el('vic-title').textContent = 'Your Host Has Fallen';
         el('btn-vic-rematch').textContent = '↻ Retry Wave ' + g.wave;
         el('btn-vic-random').textContent = '🔥 New Run';
@@ -1652,9 +1657,11 @@
           '<div class="deck-kicker gauntlet-path-kicker">CHOOSE A RUN DOCTRINE</div>' +
           '<div class="gauntlet-path-grid">' +
             [
-              { id: 'vanguard', icon: '⚔', name: 'Vanguard', desc: '+2 armor · steady front line' },
-              { id: 'swarm', icon: '♟', desc: '+12% movement · faster attacks · 8% less HP', name: 'Rapid Swarm' },
-              { id: 'champions', icon: '♛', desc: '+8% HP · +8% attack · heroic presence', name: 'Champion Host' }
+              { id: 'vanguard', icon: '⚔', name: 'Vanguard', desc: '+2 armor · steady line' },
+              { id: 'swarm', icon: '♟', name: 'Rapid Swarm', desc: '+12% spd · fast atk · -8% HP' },
+              { id: 'champions', icon: '♛', name: 'Champions', desc: '+8% HP · +8% ATK' },
+              { id: 'arcane', icon: '✦', name: 'Arcane', desc: '+40% mana · +4% ATK · -6% HP' },
+              { id: 'siege', icon: '⛨', name: 'Iron Siege', desc: '+6 armor · +12% ATK · -12% spd' }
             ].map(path =>
               '<button type="button" class="realm-pick-card gauntlet-path-card' + (path.id === selectedPath ? ' selected' : '') + '" data-g-path="' + path.id + '">' +
                 '<span class="encounter-icon">' + path.icon + '</span>' +
@@ -1663,7 +1670,12 @@
             ).join('') +
           '</div>' +
           '<div class="gauntlet-daily-bar">' +
-            '<span class="muted">UTC Seed: <strong>' + (M.gauntlet.todaySeed ? M.gauntlet.todaySeed() : '—') + '</strong> (' + (M.gauntlet.todayLabel ? M.gauntlet.todayLabel() : 'today') + ')</span>' +
+            '<span class="muted">UTC Seed: <strong>' + (M.gauntlet.todaySeed ? M.gauntlet.todaySeed() : '—') + '</strong> (' + (M.gauntlet.todayLabel ? M.gauntlet.todayLabel() : 'today') + ')' +
+            (() => {
+              const db = M.gauntlet.loadDailyBest ? M.gauntlet.loadDailyBest() : null;
+              return db ? (' · Today Best: <strong>Wave ' + db.wave + '</strong> (' + M.utils.formatNum(db.slain) + ' slain)') : '';
+            })() +
+            '</span>' +
             '<button type="button" class="btn btn-dark" id="btn-gs-daily">📅 Daily Challenge</button>' +
           '</div>' +
           '<div class="gauntlet-start-bar">' +
@@ -1747,7 +1759,11 @@
             '<div class="deck-title-group"><div>' +
               '<div class="deck-kicker">' + (g.pendingMilestone ? '👑 GRAND CHAMPION! MILESTONE CLEARED!' : 'WAVE ' + g.wave + ' CLEARED!') + '</div>' +
               '<h2 class="deck-title">' + (g.pendingMilestone ? 'CLAIM VICTORY OR GO ENDLESS' : 'CHOOSE 1 REWARD CARD') + '</h2>' +
-              '<div class="deck-sub">Army Restored (100% HP): ' + totals.units + ' units (' + totals.squads + ' squads) · ' + g.relics.length + ' Relics · Total Slain: ' + M.utils.formatNum(g.totalSlain) + '</div>' +
+              '<div class="deck-sub">Army Restored (100% HP): ' + totals.units + ' units (' + totals.squads + ' squads) · ' + g.relics.length + ' Relics · Total Slain: ' + M.utils.formatNum(g.totalSlain) +
+              (() => {
+                const syns = g.getActiveSynergies ? g.getActiveSynergies() : [];
+                return syns.length ? (' · Active Synergy: ' + syns.map(s => s.icon + ' ' + s.name + ' (' + s.bonus + ')').join(', ')) : '';
+              })() + '</div>' +
             '</div></div>' +
             '<button type="button" class="btn-pixel-close" id="btn-gr-menu">⌂ EXIT</button>' +
           '</div>' +

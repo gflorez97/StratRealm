@@ -261,8 +261,8 @@
     },
     drg_drake: {
       id: 'drg_drake', faction: 'dragons', name: 'Firebreath Drake',
-      role: 'flying', cost: 114, squadSize: 4,
-      hp: 168, armor: 8, shield: 0.0, speed: 122,
+      role: 'flying', cost: 120, squadSize: 4,
+      hp: 162, armor: 8, shield: 0.0, speed: 122,
       attack: 31, damageType: 'fire', cooldown: 2.25, range: 225,
       projType: 'firebomb', projSpeed: 370, splash: 48,
       radius: 16, scale: 1.62, mass: 4.6, morale: 94,
@@ -622,8 +622,8 @@
     xen_drone: {
       id: 'xen_drone', faction: 'xenos', name: 'Drone Crawler',
       role: 'infantry', cost: 8, squadSize: 36,
-      hp: 40, armor: 2, shield: 0.0, speed: 122,
-      attack: 10, damageType: 'slash', cooldown: 1.04, range: 20,
+      hp: 46, armor: 2, shield: 0.0, speed: 124,
+      attack: 11, damageType: 'slash', cooldown: 1.0, range: 20,
       radius: 7, scale: 0.94, mass: 0.78, morale: 100,
       resists: { poison: 0.0, pierce: 0.82, fire: 1.25 },
       traits: ['fearless', 'poisonHit', 'agile'],
@@ -632,8 +632,8 @@
     },
     xen_spitter: {
       id: 'xen_spitter', faction: 'xenos', name: 'Acid Spitter',
-      role: 'ranged', cost: 15, squadSize: 20,
-      hp: 86, armor: 5, shield: 0.0, speed: 82,
+      role: 'ranged', cost: 14, squadSize: 20,
+      hp: 94, armor: 5, shield: 0.0, speed: 82,
       attack: 28, damageType: 'poison', cooldown: 1.35, range: 330,
       projType: 'orb_green', projSpeed: 470,
       radius: 8, scale: 1.0, mass: 0.9, morale: 100,
@@ -1358,7 +1358,7 @@
       resists: { pierce: 0.88 },
       traits: ['antiLarge', 'disciplined', 'brace', 'fearless'],
       desc: 'Tall bearskin-capped Guard infantry holding steadfast behind gleaming bayonets.',
-      visual: { body: 'tercio_pike', armorStyle: 'plate', weapon: 'spear', shield: 'none', helm: 'plume', cape: true, glow: '#ffd670' }
+      visual: { body: 'nap_bearskin', glow: '#ffd670' }
     },
     nap_fusilier: {
       id: 'nap_fusilier', faction: 'napoleonic', name: 'Line Fusilier',
@@ -1523,7 +1523,7 @@
       resists: {},
       traits: ['disciplined', 'armorPierce'],
       desc: 'Rapid-fire suppression machine gun tearing cleanly through dense charges.',
-      visual: { body: 'dwarf_rifle', glow: '#ff9b40' }
+      visual: { body: 'ax_mg', glow: '#ff9b40' }
     },
     ax_panzerfaust: {
       id: 'ax_panzerfaust', faction: 'axis', name: 'AT Faust Squad',
@@ -1535,7 +1535,7 @@
       resists: { fire: 0.85 },
       traits: ['antiLarge', 'armorPierce', 'aoeShot', 'disciplined'],
       desc: 'Anti-armor shaped-charge troopers devastating giants, walkers and heavy tanks.',
-      visual: { body: 'dwarf_flamer', glow: '#ff9b40' }
+      visual: { body: 'ax_faust', glow: '#ff9b40' }
     },
     ax_stuka: {
       id: 'ax_stuka', faction: 'axis', name: 'Iron Dive-Bomber',
@@ -1565,14 +1565,14 @@
     },
     ax_tiger: {
       id: 'ax_tiger', faction: 'axis', name: 'Heavy Panzer Tank',
-      role: 'legendary', cost: 420, squadSize: 1,
-      hp: 1680, armor: 20, shield: 0.0, speed: 40,
-      attack: 80, damageType: 'fire', cooldown: 2.35, range: 320,
-      projType: 'firebomb', projSpeed: 560, splash: 48,
+      role: 'legendary', cost: 460, squadSize: 1,
+      hp: 1580, armor: 17, shield: 0.0, speed: 38,
+      attack: 76, damageType: 'fire', cooldown: 2.45, range: 295,
+      projType: 'firebomb', projSpeed: 560, splash: 38,
       mana: 90, manaRegen: 8,
       spells: ['steam_barrage'],
       radius: 25, scale: 2.1, mass: 22.0, morale: 100,
-      resists: { pierce: 0.62, slash: 0.66, poison: 0.0, fire: 0.72, lightning: 1.42 },
+      resists: { pierce: 0.78, slash: 0.80, poison: 0.0, fire: 0.78, lightning: 1.45 },
       traits: ['construct', 'fearless', 'fear', 'terror', 'aoeShot', 'armorPierce', 'large', 'stomp'],
       desc: 'Thick steel-plated heavy tank shrugging off small arms & shattering lines with 88mm HE.',
       visual: { body: 'spider_tank', glow: '#ff9b40' }
@@ -1618,6 +1618,8 @@
         formKey: 'alt_jade_drake',
         label: 'Jade River Drake',
         callout: 'ASCEND!',
+        color: '#4ff5b4',
+        icon: '🐲',
         flying: true,
         speedMult: 1.52,
         atkMult: 1.28,
@@ -1671,6 +1673,8 @@
         formKey: 'alt_jade_dragon',
         label: 'Celestial Lung Dragon',
         callout: 'DRAGON!',
+        color: '#4ff5b4',
+        icon: '🐲',
         flying: true,
         speedMult: 1.44,
         atkMult: 1.32,
@@ -1742,7 +1746,7 @@
       resists: { fire: 0.12, sacred: 0.5, arcane: 0.7 },
       traits: ['flying', 'aoeShot', 'fear', 'fearless', 'regen'],
       desc: 'Blazing immortal sky-bird showering sacred embers and rallying Aurelian skies.',
-      visual: { body: 'dragon_small', glow: '#ffe48a' }
+      visual: { body: 'dragon_small', armorStyle: 'scales_phoenix', glow: '#ffe48a' }
     },
     hel_dragonmage: {
       id: 'hel_dragonmage', faction: 'highelves', name: 'Star-Dragon Archmage',

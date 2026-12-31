@@ -725,14 +725,17 @@
     const sc = isElder ? 1.0 : 0.72;
     const cx = w * 0.49, cy = h * 0.56;
 
-    const scaleHex = v.armorStyle === 'scales_dark' ? '#473236' : '#ab1e1a';
-    const wingMem = v.armorStyle === 'scales_dark' ? '#66281f' : '#7d1514';
-    const bellyHex = v.armorStyle === 'scales_dark' ? '#e07b2d' : '#ffa133';
+    const isJade = v.armorStyle === 'scales_jade';
+    const isPhoenix = v.armorStyle === 'scales_phoenix';
+    const scaleHex = isJade ? '#1d875c' : isPhoenix ? '#e86e18' : (v.armorStyle === 'scales_dark' ? '#473236' : '#ab1e1a');
+    const wingMem = isJade ? '#13543b' : isPhoenix ? '#ffd966' : (v.armorStyle === 'scales_dark' ? '#66281f' : '#7d1514');
+    const wingEdge = isJade ? '#4ff5b4' : isPhoenix ? '#fff5be' : '#ff9224';
+    const bellyHex = isJade ? '#f0be4a' : isPhoenix ? '#fff2a8' : (v.armorStyle === 'scales_dark' ? '#e07b2d' : '#ffa133');
     const R = ramp(scaleHex);
     const B = ramp(bellyHex);
 
     // Massive Articulated Back Wing
-    drawBatWingPx(pb, cx - 2 * sc, cy - 4 * sc, wingMem, '#ff9224', pose === 1, sc * 1.48);
+    drawBatWingPx(pb, cx - 2 * sc, cy - 4 * sc, wingMem, wingEdge, pose === 1, sc * 1.48);
 
     // Coiled Barbed Tail
     pb.poly([
@@ -2323,12 +2326,83 @@
     return { pb, anchorY: 26 };
   }
 
+  /* ---- Dedicated Historical / Modern Infantry Sprites (Bearskin Guard, MG Crew, AT Faust) ---- */
+  function paintEraInfantry(def, fCol, pose) {
+    const v = def.visual || {};
+    const P = ramp(fCol.primary);
+    const G = ramp(fCol.secondary);
+    const S = ramp(fCol.steel);
+    const SK = ramp(fCol.skin);
+    const GL = parseCol(v.glow || fCol.glow);
+    const st = pose ? 1 : 0;
+
+    if (v.body === 'nap_bearskin') {
+      const pb = new PixelBuf(34, 34);
+      const cx = 14;
+      // White gaiter boots + blue/white Old Guard coat with crisp X crossbelt
+      pb.rect(cx - 4 - st, 25, 3, 6, WHITE);
+      pb.rect(cx + 1 + st, 25, 3, 6, WHITE);
+      pb.rect(cx - 4 - st, 29, 3, 2, EYE_DARK);
+      pb.rect(cx + 1 + st, 29, 3, 2, EYE_DARK);
+      pb.shadedBox(cx - 5, 16, 10, 10, P);
+      pb.line(cx - 4, 16, cx + 4, 24, WHITE, 1);
+      pb.line(cx + 4, 16, cx - 4, 24, WHITE, 1);
+      pb.rect(cx - 5, 22, 10, 2, G.hi);
+      // Face + tall iconic bearskin cap with red/gold plume!
+      pb.disc(cx, 13, 2.8, SK.mid, SK.hi);
+      pb.rect(cx - 4, 4, 8, 8, parseCol('#1b1a1f'));
+      pb.rect(cx - 3, 5, 6, 3, parseCol('#2d2b33'));
+      pb.rect(cx - 3, 10, 6, 2, G.hi); // brass front plate
+      pb.line(cx - 4, 9, cx - 4, 3, parseCol('#d92e36'), 2); // scarlet plume!
+      // Musket + gleaming bayonet pointed forward
+      pb.line(cx + 1, 20, cx + 16, 8 + pose * 4, WOOD.mid, 2);
+      pb.line(cx + 10, 13, cx + 20, 5 + pose * 4, STEEL.hi, 1);
+      if (pose === 2) pb.px(cx + 20, 5 + pose * 4, WHITE);
+      pb.outline([16, 14, 18, 255]);
+      return { pb, anchorY: 31 };
+    }
+
+    // Field-grey tactical soldier (MG crew or AT Faust anti-armor — NO dwarf beard!)
+    const pb = new PixelBuf(36, 28);
+    const cx = 13;
+    const isMg = v.body === 'ax_mg';
+    pb.rect(cx - 4 - st, 20, 3, 6, P.dk);
+    pb.rect(cx + 1 + st, 20, 3, 6, P.lo);
+    pb.rect(cx - 4 - st, 24, 3, 2, EYE_DARK);
+    pb.rect(cx + 1 + st, 24, 3, 2, EYE_DARK);
+    pb.shadedBox(cx - 5, 12, 10, 9, P);
+    pb.rect(cx - 5, 18, 10, 2, EYE_DARK); // field belt
+    pb.px(cx, 18, G.hi); // brass buckle
+    pb.px(cx - 4, 14, parseCol('#a82828')); // subtle crimson collar pip
+    // Rounded steel helmet + face
+    pb.disc(cx, 9.2, 2.8, SK.mid, SK.hi);
+    pb.ellipse(cx, 7.2, 4.4, 2.6, S.mid, S.hi, S.dk);
+    pb.rect(cx - 5, 8, 10, 2, S.dk);
+
+    if (isMg) {
+      // Heavy tripod-mounted MG barrel extending forward
+      pb.line(cx + 2, 15, cx + 19, 15 - (pose === 2 ? 1 : 0), EYE_DARK, 3);
+      pb.line(cx + 12, 15, cx + 21, 15 - (pose === 2 ? 1 : 0), S.hi, 2);
+      pb.line(cx + 11, 16, cx + 9, 25, S.dk, 1);
+      pb.line(cx + 11, 16, cx + 14, 25, S.dk, 1);
+      pb.rect(cx + 3, 16, 4, 3, G.mid); // brass ammo belt
+      if (pose) { pb.disc(cx + 22, 15, 2.0, GL, WHITE); }
+    } else {
+      // Shoulder-fired AT Faust anti-tank launcher tube + bulbous shaped-charge warhead!
+      pb.line(cx - 6, 12, cx + 12, 10 - (pose === 2 ? 1 : 0), parseCol('#5c5238'), 3);
+      pb.ellipse(cx + 14, 10 - (pose === 2 ? 1 : 0), 3.2, 2.2, parseCol('#384038'), S.hi, EYE_DARK);
+      if (pose) { pb.disc(cx - 8, 13, 2.2, GL, WHITE); } // backblast flash!
+    }
+    pb.outline([14, 14, 16, 255]);
+    return { pb, anchorY: 26 };
+  }
+
   /* ---- Master Sprite Dispatcher ---- */
   const ALT_FORMS = {
     alt_vamp_bat: { id: 'alt_vamp_bat', faction: 'vampires', role: 'flying', scale: 1.25, visual: { body: 'alt_vamp_bat', glow: '#ff3b5c' } },
     alt_vamp_horror: { id: 'alt_vamp_horror', faction: 'vampires', role: 'legendary', scale: 2.55, visual: { body: 'alt_vamp_horror', glow: '#ff3b5c' } },
-    alt_jade_drake: { id: 'alt_jade_drake', faction: 'celestial', role: 'flying', scale: 1.65, visual: { body: 'dragon_small', glow: '#4ff5b4' } },
-    alt_jade_dragon: { id: 'alt_jade_dragon', faction: 'celestial', role: 'legendary', scale: 3.3, visual: { body: 'dragon', glow: '#f0be4a' } }
+    alt_jade_drake: { id: 'alt_jade_drake', faction: 'celestial', role: 'flying', scale: 1.65, visual: { body: 'dragon_small', armorStyle: 'scales_jade', glow: '#4ff5b4' } },
+    alt_jade_dragon: { id: 'alt_jade_dragon', faction: 'celestial', role: 'legendary', scale: 3.3, visual: { body: 'dragon', armorStyle: 'scales_jade', glow: '#f0be4a' } }
   };
 
   function buildPixelSprite(def, fCol, pose, facing) {
@@ -2336,6 +2410,7 @@
     let res;
     const basePose = pose === 2 ? 1 : pose;
     if (v.body === 'ballista') res = paintBallista(fCol);
+    else if (v.body === 'nap_bearskin' || v.body === 'ax_mg' || v.body === 'ax_faust') res = paintEraInfantry(def, fCol, basePose);
     else if (v.body === 'seraph') res = paintSeraph(fCol, basePose);
     else if (v.body === 'dragon' || v.body === 'dragon_small' || v.body === 'dragon_wyvern') res = paintDragon(def, basePose);
     else if (v.body === 'treant' || v.body === 'colossus' || v.body === 'giant') res = paintGiant(def, basePose);

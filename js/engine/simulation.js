@@ -1471,6 +1471,17 @@
         if (a0 === 0 || a1 === 0) {
           this.phase = 'ended';
           this.winner = a0 > 0 ? 0 : a1 > 0 ? 1 : 2;
+          const endSec = Math.floor(this.time);
+          const lastPt = this.battleTimeline.length ? this.battleTimeline[this.battleTimeline.length - 1] : null;
+          if (!lastPt || lastPt.time !== endSec || lastPt.left !== a0 || lastPt.right !== a1) {
+            this.battleTimeline.push({
+              time: endSec,
+              left: a0,
+              right: a1,
+              damage0: Math.round(this.stats.sides[0].dmgDealt),
+              damage1: Math.round(this.stats.sides[1].dmgDealt)
+            });
+          }
           this.events.push({ type: 'victory', winner: this.winner, factionId: this.winner === 0 ? this.leftFaction : this.winner === 1 ? this.rightFaction : null });
         }
       }
@@ -2001,8 +2012,8 @@
         splash: def.splash || 0
       });
 
-      if (def.projType === 'firebomb' && (def.id === 'ter_culverin' || def.id === 'dwf_gyro')) {
-        if (this.rng() < 0.5) this.events.push({ type: 'cannon' });
+      if (def.projType === 'firebomb' && (def.id === 'ter_culverin' || def.id === 'dwf_gyro' || def.id === 'nap_battery' || def.id === 'ax_tiger' || def.id === 'ax_stuka')) {
+        if (this.rng() < 0.65) this.events.push({ type: 'cannon' });
       } else if (def.projType === 'bolt_round') {
         if (this.rng() < 0.28) this.events.push({ type: 'gunshot' });
       } else if (this.rng() < 0.2) {
@@ -2018,6 +2029,9 @@
       } else if (def.projType === 'firebomb') {
         this._spawnParticle(mx, my, Math.cos(attacker.angle) * 55, Math.sin(attacker.angle) * 30, '#ff8e24', 7.2, 0.22);
         this._spawnParticle(mx, my, (this.rng() - 0.5) * 20, -24, '#3a3532', 6.0, 0.52, true);
+        if (def.id === 'nap_battery' || def.id === 'ter_culverin' || def.id === 'ax_tiger') {
+          this._spawnParticle(mx, my - 3, Math.cos(attacker.angle) * 28, -18, '#d4cec2', 6.8, 0.72, true);
+        }
       } else if (def.projType === 'plasma_bolt' || def.projType === 'laser_orb') {
         this._spawnParticle(mx, my, Math.cos(attacker.angle) * 35, 0, '#66f5ff', 4.5, 0.16);
       } else if (def.projType === 'missile') {
@@ -2894,15 +2908,17 @@
         if (tf.addTraits) u.extraTraits = tf.addTraits.slice();
         if (tf.healPct) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * tf.healPct));
         if (tf.mode === 'low_hp') {
-          this.shockwaves.push({ x: u.x, y: u.y, r: 8, maxR: 92, color: '#ff2b55', life: 0.65, maxLife: 0.65 });
-          this.flashColor = '#ff2b55';
+          const tfCol = tf.color || '#ff2b55';
+          const tfIcon = tf.icon || '☾';
+          this.shockwaves.push({ x: u.x, y: u.y, r: 8, maxR: 92, color: tfCol, life: 0.65, maxLife: 0.65 });
+          this.flashColor = tfCol;
           this.flashAlpha = Math.max(this.flashAlpha, 0.22);
           this.events.push({ type: 'roar' });
-          this._pushFeed('☾ ' + u.def.name + ' unleashed ' + (tf.label || 'Dread Form') + '!', '#ff5270', 'legendary');
-          this._spawnFloatText(u.x, u.y - (u.radius || u.def.radius) - 14, tf.callout || 'AWAKEN!', '#ff5270', 1.05);
+          this._pushFeed(tfIcon + ' ' + u.def.name + ' unleashed ' + (tf.label || 'Dread Form') + '!', tfCol, 'legendary');
+          this._spawnFloatText(u.x, u.y - (u.radius || u.def.radius) - 14, tf.callout || 'AWAKEN!', tfCol, 1.05);
         } else {
-          this.shockwaves.push({ x: u.x, y: u.y, r: 4, maxR: 38, color: '#b83254', life: 0.36, maxLife: 0.36 });
-          if (this.rng() < 0.45) this._spawnFloatText(u.x, u.y - 22, tf.callout || 'BATS!', '#ff6b8a', 0.65);
+          this.shockwaves.push({ x: u.x, y: u.y, r: 4, maxR: 38, color: tf.color || '#b83254', life: 0.36, maxLife: 0.36 });
+          if (this.rng() < 0.45) this._spawnFloatText(u.x, u.y - 22, tf.callout || 'BATS!', tf.color || '#ff6b8a', 0.65);
         }
       } else {
         u.flying = u.baseFlying;
@@ -2915,7 +2931,8 @@
         u.extraTraits = [];
         this.shockwaves.push({ x: u.x, y: u.y, r: 4, maxR: 30, color: '#7a1936', life: 0.28, maxLife: 0.28 });
       }
-      // Swirling crimson & midnight bat-smoke burst!
+      // Swirling transformation particle burst tinted by form palette!
+      const isJadeTf = tf.color === '#4ff5b4';
       const pCount = tf.mode === 'low_hp' ? 24 : 11;
       for (let k = 0; k < pCount; k++) {
         const a = (k / pCount) * Math.PI * 2 + this.rng() * 0.4;
@@ -2923,7 +2940,9 @@
         this._spawnParticle(
           u.x, u.y - 10,
           Math.cos(a) * spd, Math.sin(a) * spd - 18,
-          k % 3 === 0 ? '#ff335c' : (k % 3 === 1 ? '#361428' : '#b84cf5'),
+          isJadeTf
+            ? (k % 3 === 0 ? '#4ff5b4' : (k % 3 === 1 ? '#124a34' : '#f0be4a'))
+            : (k % 3 === 0 ? '#ff335c' : (k % 3 === 1 ? '#361428' : '#b84cf5')),
           tf.mode === 'low_hp' ? 4.4 : 3.0,
           0.45 + this.rng() * 0.28,
           k % 3 === 1
