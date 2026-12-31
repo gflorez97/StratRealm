@@ -198,6 +198,58 @@
     ],
     temporal: [
       { unitId: 'tmp_superman', fx: 0.70, fy: 0.50, formation: 'wedge', order: 'charge', weight: 1.00 }
+    ],
+    napoleonic: [
+      { unitId: 'nap_grenadier', fx: 0.84, fy: 0.34, formation: 'box',   order: 'hold',     weight: 0.16 },
+      { unitId: 'nap_grenadier', fx: 0.84, fy: 0.66, formation: 'box',   order: 'hold',     weight: 0.16 },
+      { unitId: 'nap_dragoon',   fx: 0.62, fy: 0.16, formation: 'wedge', order: 'flankN',   weight: 0.10 },
+      { unitId: 'nap_dragoon',   fx: 0.62, fy: 0.84, formation: 'wedge', order: 'flankS',   weight: 0.10 },
+      { unitId: 'nap_fusilier',  fx: 0.46, fy: 0.34, formation: 'line',  order: 'skirmish', weight: 0.12 },
+      { unitId: 'nap_fusilier',  fx: 0.46, fy: 0.66, formation: 'line',  order: 'skirmish', weight: 0.12 },
+      { unitId: 'nap_voltigeur', fx: 0.38, fy: 0.50, formation: 'loose', order: 'skirmish', weight: 0.08 },
+      { unitId: 'nap_battery',   fx: 0.24, fy: 0.46, formation: 'line',  order: 'cast',     weight: 0.09 },
+      { unitId: 'nap_marshal',   fx: 0.70, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.07 }
+    ],
+    cyberpunk: [
+      { unitId: 'cyb_merc',      fx: 0.84, fy: 0.32, formation: 'loose', order: 'charge',   weight: 0.14 },
+      { unitId: 'cyb_merc',      fx: 0.84, fy: 0.68, formation: 'loose', order: 'charge',   weight: 0.14 },
+      { unitId: 'cyb_mantis',    fx: 0.72, fy: 0.22, formation: 'wedge', order: 'flankN',   weight: 0.11 },
+      { unitId: 'cyb_mantis',    fx: 0.72, fy: 0.78, formation: 'wedge', order: 'flankS',   weight: 0.11 },
+      { unitId: 'cyb_smashborg', fx: 0.74, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.15 },
+      { unitId: 'cyb_trauma',    fx: 0.58, fy: 0.28, formation: 'wedge', order: 'flankN',   weight: 0.12 },
+      { unitId: 'cyb_smartgun',  fx: 0.44, fy: 0.50, formation: 'loose', order: 'skirmish', weight: 0.15 },
+      { unitId: 'cyb_netrunner', fx: 0.24, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.08 }
+    ],
+    axis: [
+      { unitId: 'ax_trooper',     fx: 0.80, fy: 0.32, formation: 'line',  order: 'hold',     weight: 0.15 },
+      { unitId: 'ax_trooper',     fx: 0.80, fy: 0.68, formation: 'line',  order: 'hold',     weight: 0.15 },
+      { unitId: 'ax_tiger',       fx: 0.76, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.17 },
+      { unitId: 'ax_panzerfaust', fx: 0.62, fy: 0.40, formation: 'loose', order: 'skirmish', weight: 0.10 },
+      { unitId: 'ax_stuka',       fx: 0.56, fy: 0.18, formation: 'wedge', order: 'flankN',   weight: 0.13 },
+      { unitId: 'ax_mgteam',      fx: 0.46, fy: 0.32, formation: 'line',  order: 'skirmish', weight: 0.11 },
+      { unitId: 'ax_mgteam',      fx: 0.46, fy: 0.68, formation: 'line',  order: 'skirmish', weight: 0.11 },
+      { unitId: 'ax_officer',     fx: 0.22, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.08 }
+    ],
+    celestial: [
+      { unitId: 'chi_ji',      fx: 0.84, fy: 0.34, formation: 'box',   order: 'hold',     weight: 0.15 },
+      { unitId: 'chi_ji',      fx: 0.84, fy: 0.66, formation: 'box',   order: 'hold',     weight: 0.15 },
+      { unitId: 'chi_guandao', fx: 0.72, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.14 },
+      { unitId: 'chi_lancer',  fx: 0.60, fy: 0.16, formation: 'wedge', order: 'flankN',   weight: 0.10 },
+      { unitId: 'chi_lancer',  fx: 0.60, fy: 0.84, formation: 'wedge', order: 'flankS',   weight: 0.10 },
+      { unitId: 'chi_emperor', fx: 0.74, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.13 },
+      { unitId: 'chi_chukonu', fx: 0.44, fy: 0.42, formation: 'line',  order: 'skirmish', weight: 0.08 },
+      { unitId: 'chi_chukonu', fx: 0.44, fy: 0.62, formation: 'line',  order: 'skirmish', weight: 0.08 },
+      { unitId: 'chi_taoist',  fx: 0.24, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.07 }
+    ],
+    highelves: [
+      { unitId: 'hel_spear',       fx: 0.84, fy: 0.34, formation: 'box',   order: 'hold',     weight: 0.15 },
+      { unitId: 'hel_spear',       fx: 0.84, fy: 0.66, formation: 'box',   order: 'hold',     weight: 0.15 },
+      { unitId: 'hel_swordmaster', fx: 0.72, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.13 },
+      { unitId: 'hel_silverhelm',  fx: 0.60, fy: 0.16, formation: 'wedge', order: 'flankN',   weight: 0.10 },
+      { unitId: 'hel_silverhelm',  fx: 0.60, fy: 0.84, formation: 'wedge', order: 'flankS',   weight: 0.10 },
+      { unitId: 'hel_phoenix',     fx: 0.54, fy: 0.26, formation: 'wedge', order: 'charge',   weight: 0.10 },
+      { unitId: 'hel_dragonmage',  fx: 0.70, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.15 },
+      { unitId: 'hel_archer',      fx: 0.40, fy: 0.50, formation: 'loose', order: 'skirmish', weight: 0.12 }
     ]
   };
 
@@ -368,6 +420,51 @@
       rightFaction: 'mechs',
       biome: 'steppe',
       scale: 'legendary'
+    },
+    {
+      id: 'napoleonic_vs_tercios',
+      name: 'Powder & Steel',
+      desc: 'Grande Armée Muskets, Dragoons & Gribeauval guns duel Spanish Tercios!',
+      leftFaction: 'napoleonic',
+      rightFaction: 'tercios',
+      biome: 'waterloo_ridge',
+      scale: 'standard'
+    },
+    {
+      id: 'cyberpunk_vs_mechs',
+      name: 'Chrome vs Titan-X',
+      desc: 'Mantis-Blade assassins, Netrunners & Chrome Juggernauts storm Corporate Plaza!',
+      leftFaction: 'cyberpunk',
+      rightFaction: 'mechs',
+      biome: 'neo_district',
+      scale: 'standard'
+    },
+    {
+      id: 'axis_vs_marines',
+      name: 'Steel & Plasma',
+      desc: 'Heavy Panzer tanks, MGs & Dive-Bombers clash with power-armored Space Marines!',
+      leftFaction: 'axis',
+      rightFaction: 'marines',
+      biome: 'iron_hedgerow',
+      scale: 'standard'
+    },
+    {
+      id: 'celestial_vs_dragons',
+      name: 'Jade vs Fire',
+      desc: 'Dragon-Blood heroes & the Sovereign transform into Jade Dragons against Dragonflight!',
+      leftFaction: 'celestial',
+      rightFaction: 'dragons',
+      biome: 'jade_citadel',
+      scale: 'standard'
+    },
+    {
+      id: 'highelves_vs_elves',
+      name: 'Crown of Aurelia',
+      desc: 'Star-Dragon Archmage & Silver Helms duel Ancient Treants and Wood Elf Longbows!',
+      leftFaction: 'highelves',
+      rightFaction: 'elves',
+      biome: 'white_tower',
+      scale: 'standard'
     }
   ];
 

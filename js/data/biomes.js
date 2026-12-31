@@ -363,13 +363,113 @@
       astralRings: true,
       corpseTint: '#405459',
       uiAccent: '#79e6ff'
+    },
+    waterloo_ridge: {
+      id: 'waterloo_ridge',
+      name: 'Imperial Mud Ridge',
+      subtitle: 'Hedge-lined grain ridges churned under black-powder smoke',
+      groundBase: '#636e42',
+      groundAlt: '#7a804c',
+      groundDark: '#444b2c',
+      groundHighlight: '#9ea065',
+      roadColor: '#8c7d5c',
+      waterColor: '#3a6678',
+      waterEdge: '#7b9987',
+      propType: 'tercio_rampart',
+      weather: 'gunpowder',
+      ambientTint: 'rgba(245, 226, 175, 0.05)',
+      vignette: 'rgba(22, 24, 14, 0.44)',
+      hasRiver: false,
+      corpseTint: '#545736',
+      uiAccent: '#e0b84c'
+    },
+    neo_district: {
+      id: 'neo_district',
+      name: 'Chrome Corporate Plaza',
+      subtitle: 'Rain-soaked neon skyway cutting past megacorp monoliths',
+      groundBase: '#191d2b',
+      groundAlt: '#24293d',
+      groundDark: '#0f111a',
+      groundHighlight: '#363f5c',
+      roadColor: '#2c334a',
+      waterColor: '#1b4766',
+      waterEdge: '#ff3fb4',
+      propType: 'city_ruins',
+      weather: 'neon_rain',
+      ambientTint: 'rgba(62, 240, 255, 0.05)',
+      vignette: 'rgba(8, 6, 18, 0.58)',
+      hasRiver: false,
+      neonGrid: true,
+      corpseTint: '#181c29',
+      uiAccent: '#ff3fb4'
+    },
+    iron_hedgerow: {
+      id: 'iron_hedgerow',
+      name: 'Ruined Crossroads',
+      subtitle: 'Shell-torn stone roads, steel barricades and drifting ash',
+      groundBase: '#575852',
+      groundAlt: '#6c6c63',
+      groundDark: '#363834',
+      groundHighlight: '#8e8d82',
+      roadColor: '#69665c',
+      waterColor: '#3f5a66',
+      waterEdge: '#7b878a',
+      propType: 'tercio_rampart',
+      weather: 'gunpowder',
+      ambientTint: 'rgba(215, 210, 195, 0.04)',
+      vignette: 'rgba(18, 18, 16, 0.50)',
+      hasRiver: true,
+      riverType: 'water',
+      corpseTint: '#464742',
+      uiAccent: '#d6b15c'
+    },
+    jade_citadel: {
+      id: 'jade_citadel',
+      name: 'Jade Imperial Courtyard',
+      subtitle: 'Emerald terraces, vermilion gates & mist-veiled dragon bridges',
+      groundBase: '#5a7052',
+      groundAlt: '#708762',
+      groundDark: '#3b4d36',
+      groundHighlight: '#9eb388',
+      roadColor: '#8d826e',
+      waterColor: '#32786e',
+      waterEdge: '#8fd4be',
+      propType: 'cherry_torii',
+      weather: 'petals',
+      ambientTint: 'rgba(120, 255, 200, 0.05)',
+      vignette: 'rgba(16, 28, 22, 0.42)',
+      hasRiver: true,
+      riverType: 'water',
+      corpseTint: '#485942',
+      uiAccent: '#4ff5b4'
+    },
+    white_tower: {
+      id: 'white_tower',
+      name: 'Ivory Coast of Aurelia',
+      subtitle: 'Gleaming white marble courts above a crystal-blue channel',
+      groundBase: '#95a5b5',
+      groundAlt: '#bccbd9',
+      groundDark: '#697c8f',
+      groundHighlight: '#edf5fa',
+      roadColor: '#cbd6df',
+      waterColor: '#287ea8',
+      waterEdge: '#a6e4ff',
+      propType: 'marble_acropolis',
+      weather: 'aurora',
+      ambientTint: 'rgba(185, 232, 255, 0.06)',
+      vignette: 'rgba(18, 32, 52, 0.36)',
+      hasRiver: true,
+      riverType: 'water',
+      corpseTint: '#728291',
+      uiAccent: '#7de8ff'
     }
   };
 
   const BIOME_ORDER = [
     'steppe', 'caldera', 'tundra', 'desert', 'deepwood', 'astral', 'megacity', 'orbital',
     'hoplite_acropolis', 'cherry_citadel', 'tercio_bastion', 'brassworks', 'sun_temple',
-    'starlight_arena', 'grail_lands', 'vampire_keep', 'void_rift', 'temporal_nexus'
+    'starlight_arena', 'grail_lands', 'vampire_keep', 'void_rift', 'temporal_nexus',
+    'waterloo_ridge', 'neo_district', 'iron_hedgerow', 'jade_citadel', 'white_tower'
   ];
 
   // Data-driven 3D lighting, cliff, water & prop defaults (guarantees future biomes work cleanly!)
@@ -415,7 +515,12 @@
     grail_lands:       { cliffColor: '#545e3d', cliffAccent: '#909e66', sunColor: '#fff2cc', sunIntensity: 1.60, hemiSky: '#cfe0ff', hemiGround: '#3f4a2a', ambientTint: '#fff5de', dioramaEdgeColor: '#282e1c', foliageColor: '#3b662b', foliageAlt: '#628f3d', barricadeArchetype: 'barricade_wood', barricadeColor: '#7a5a38', barricadeAccent: '#e5c465', propPalette: ['#35518a', '#d2b45d', '#fff2a8'] },
     vampire_keep:      { cliffColor: '#402d38', cliffAccent: '#7a525f', sunColor: '#ebd4dc', sunIntensity: 1.30, hemiSky: '#9c6e82', hemiGround: '#2b1d24', ambientTint: '#f2dfe6', dioramaEdgeColor: '#1c1318', barricadeArchetype: 'barricade_stone', barricadeColor: '#614652', barricadeAccent: '#ff5e80', propPalette: ['#3b2c3b', '#963046', '#ff5577'] },
     void_rift:         { cliffColor: '#241b33', cliffAccent: '#583f78', waterType: 'plasma', waterColor: '#4b2478', waterEmissive: '#b75aff', waterOpacity: 0.92, sunColor: '#dbc4ff', sunIntensity: 1.24, hemiSky: '#9870cc', hemiGround: '#161024', ambientTint: '#eadcff', dioramaEdgeColor: '#100c1a', barricadeArchetype: 'barricade_stone', barricadeColor: '#3a2b52', barricadeAccent: '#c46cff', propPalette: ['#21172e', '#68458b', '#c46cff'] },
-    temporal_nexus:    { cliffColor: '#2b3b42', cliffAccent: '#628587', waterType: 'plasma', waterColor: '#2c7e96', waterEmissive: '#65dcff', waterOpacity: 0.92, sunColor: '#dcf7ff', sunIntensity: 1.45, hemiSky: '#85dce8', hemiGround: '#242b33', ambientTint: '#e3f7ff', dioramaEdgeColor: '#151e24', barricadeArchetype: 'barricade_steel', barricadeColor: '#384c54', barricadeAccent: '#ff65d4', bridgeColor: '#455961', bridgeAccent: '#65dcff', propPalette: ['#263841', '#6d888b', '#65dcff'] }
+    temporal_nexus:    { cliffColor: '#2b3b42', cliffAccent: '#628587', waterType: 'plasma', waterColor: '#2c7e96', waterEmissive: '#65dcff', waterOpacity: 0.92, sunColor: '#dcf7ff', sunIntensity: 1.45, hemiSky: '#85dce8', hemiGround: '#242b33', ambientTint: '#e3f7ff', dioramaEdgeColor: '#151e24', barricadeArchetype: 'barricade_steel', barricadeColor: '#384c54', barricadeAccent: '#ff65d4', bridgeColor: '#455961', bridgeAccent: '#65dcff', propPalette: ['#263841', '#6d888b', '#65dcff'] },
+    waterloo_ridge:    { cliffColor: '#575239', cliffAccent: '#877f54', sunColor: '#fff0c7', sunIntensity: 1.50, hemiSky: '#cfd9e8', hemiGround: '#404528', ambientTint: '#f5ebd1', dioramaEdgeColor: '#26291a', barricadeArchetype: 'barricade_wood', barricadeColor: '#694f32', barricadeAccent: '#c4aa74', propPalette: ['#5e5342', '#a8242e', '#e0b84c'] },
+    neo_district:      { cliffColor: '#1f2338', cliffAccent: '#46507a', waterType: 'plasma', waterColor: '#1d4c6e', waterEmissive: '#ff3fb4', waterOpacity: 0.90, sunColor: '#c7ecff', sunIntensity: 1.24, hemiSky: '#3ef0ff', hemiGround: '#301430', ambientTint: '#d6eaff', dioramaEdgeColor: '#0c0e17', barricadeArchetype: 'barricade_steel', barricadeColor: '#333d54', barricadeAccent: '#ff3fb4', propPalette: ['#1c2233', '#3ef0ff', '#ff3fb4'] },
+    iron_hedgerow:     { cliffColor: '#3d3f3c', cliffAccent: '#6b6d66', sunColor: '#e8e4d8', sunIntensity: 1.38, hemiSky: '#b5bdc2', hemiGround: '#2f322f', ambientTint: '#e6e4de', dioramaEdgeColor: '#1e201e', barricadeArchetype: 'barricade_steel', barricadeColor: '#4a4f4e', barricadeAccent: '#d6b15c', bridgeColor: '#545752', bridgeAccent: '#8f9188', propPalette: ['#464e4b', '#878b85', '#d6b15c'] },
+    jade_citadel:      { cliffColor: '#3d5244', cliffAccent: '#789e86', sunColor: '#f2ffe8', sunIntensity: 1.52, hemiSky: '#c7f0dc', hemiGround: '#2f4235', ambientTint: '#ebfff4', dioramaEdgeColor: '#1b2b22', foliageColor: '#2d7552', foliageAlt: '#6ec997', barricadeArchetype: 'barricade_stone', barricadeColor: '#4f6b58', barricadeAccent: '#f0be4a', bridgeColor: '#5c7566', bridgeAccent: '#f0be4a', propPalette: ['#b82520', '#f0be4a', '#4ff5b4'] },
+    white_tower:       { cliffColor: '#6f8599', cliffAccent: '#cadbe8', sunColor: '#f5fbff', sunIntensity: 1.66, hemiSky: '#bfe6ff', hemiGround: '#506478', ambientTint: '#f2f9ff', dioramaEdgeColor: '#2a3a4d', barricadeArchetype: 'barricade_stone', barricadeColor: '#cad4de', barricadeAccent: '#e6c252', bridgeColor: '#d9e3eb', bridgeAccent: '#2158a8', propPalette: ['#dce5f0', '#2158a8', '#7de8ff'] }
   };
 
   for (const id of Object.keys(BIOMES)) {

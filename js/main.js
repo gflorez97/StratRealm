@@ -142,7 +142,50 @@
       const lt = params.get('light');
       this.config.lighting = (lt === 'night' || lt === 'blood_moon' || lt === 'eclipse') ? lt : '';
       this.config.seed = Number.isFinite(seed) && seed > 0 ? seed : 2026;
-      this.config.squads = [
+      const sqParam = params.get('sq');
+      let parsedSquads = null;
+      if (sqParam) {
+        const C = M.const;
+        const U = M.data.UNITS;
+        const arr = [];
+        const tokens = sqParam.split(',').slice(0, 24);
+        const sideTotals = [0, 0];
+        for (let i = 0; i < tokens.length; i++) {
+          const p0 = tokens[i].split('.')[0];
+          sideTotals[p0 === '1' ? 1 : 0]++;
+        }
+        const bySide = [0, 0];
+        for (let i = 0; i < tokens.length; i++) {
+          const parts = tokens[i].split('.');
+          if (parts.length < 3) continue;
+          const side = parts[0] === '1' ? 1 : 0;
+          const unitId = parts[1];
+          const count = Math.max(1, Math.min(240, parseInt(parts[2], 10) || 1));
+          const def = U[unitId];
+          if (!def) continue;
+          const form = C.FORMATIONS[parts[3]] ? parts[3] : (def.role === 'cavalry' || def.role === 'flying' ? 'wedge' : def.role === 'ranged' ? 'loose' : 'line');
+          const ord = C.ORDERS[parts[4]] ? parts[4] : (def.role === 'mage' ? 'cast' : def.role === 'ranged' ? 'skirmish' : 'advance');
+          const idx = bySide[side]++;
+          const denom = Math.min(5, Math.max(1, sideTotals[side]));
+          const fx = def.role === 'mage' || def.role === 'ranged' ? 0.36 : 0.72;
+          const fy = ((idx % 5) + 0.5) / denom;
+          const xLeft = C.DEPLOY_MARGIN_X + fx * C.DEPLOY_ZONE_W;
+          const y = C.DEPLOY_MARGIN_Y + 80 + Math.min(0.95, Math.max(0.05, fy)) * (C.WORLD_H - C.DEPLOY_MARGIN_Y * 2 - 160);
+          arr.push({
+            uid: side + '_url_' + i,
+            side,
+            factionId: def.faction,
+            unitId,
+            count: (def.unique || def.role === 'unique') ? 1 : count,
+            x: side === 0 ? xLeft : C.WORLD_W - xLeft,
+            y,
+            formation: form,
+            order: ord
+          });
+        }
+        if (arr.some(s => s.side === 0) && arr.some(s => s.side === 1)) parsedSquads = arr;
+      }
+      this.config.squads = parsedSquads || [
         ...M.data.buildDefaultArmy(l, 0, this.config.scale),
         ...M.data.buildDefaultArmy(r, 1, this.config.scale)
       ];
@@ -159,6 +202,14 @@
       url.searchParams.set('scale', this.config.scale || 'standard');
       if (this.config.lighting) url.searchParams.set('light', this.config.lighting);
       else url.searchParams.delete('light');
+      if (this.config.squads && this.config.squads.length > 0 && this.config.squads.length <= 24) {
+        const encoded = this.config.squads
+          .map(s => (s.side ? 1 : 0) + '.' + s.unitId + '.' + (s.count | 0) + '.' + (s.formation || 'line') + '.' + (s.order || 'advance'))
+          .join(',');
+        url.searchParams.set('sq', encoded);
+      } else {
+        url.searchParams.delete('sq');
+      }
       return url.toString();
     }
 
@@ -251,6 +302,12 @@
       this.launchGauntletWave();
     }
 
+    startDailyGauntlet(factionId, pathId) {
+      this.gameMode = 'gauntlet';
+      this.gauntlet.startDaily(factionId, pathId);
+      this.launchGauntletWave();
+    }
+
     launchGauntletWave() {
       this.mode = 'battle';
       this.gameMode = 'gauntlet';
@@ -263,9 +320,12 @@
       this.config = Object.assign({}, cfg);
       this.sim.loadSetup(cfg);
       this.renderer.clearDecals();
+      const modObj = cfg.encounterMod && M.gauntlet.ENCOUNTER_MODS ? M.gauntlet.ENCOUNTER_MODS[cfg.encounterMod] : null;
       this.sim.startBattle(
-        'WAVE ' + this.gauntlet.wave + (this.gauntlet.wave % 3 === 0 ? ' · BOSS!' : ''),
-        M.data.FACTIONS[this.gauntlet.factionId].shortName.toUpperCase() + ' VS ' + M.data.FACTIONS[this.gauntlet.enemyFaction].shortName.toUpperCase() + (cfg.lighting ? ' · ' + cfg.lighting.replace('_', ' ').toUpperCase() : '')
+        (this.gauntlet.dailyMode ? 'DAILY ' : '') + 'WAVE ' + this.gauntlet.wave + (this.gauntlet.wave % 3 === 0 ? ' · BOSS!' : ''),
+        M.data.FACTIONS[this.gauntlet.factionId].shortName.toUpperCase() + ' VS ' + M.data.FACTIONS[this.gauntlet.enemyFaction].shortName.toUpperCase() +
+          (modObj ? ' · ' + modObj.label.toUpperCase() : '') +
+          (cfg.lighting ? ' · ' + cfg.lighting.replace('_', ' ').toUpperCase() : '')
       );
       if (this.sound && this.sound.setAmbient) this.sound.setAmbient(cfg.biomeId, cfg.lighting);
       this.cam.fitWorld(this.renderer.viewW, this.renderer.viewH);
@@ -277,6 +337,17 @@
       if (!reward) return;
       if (this.mode !== 'gauntlet_reward') return;
       this.gauntlet.applyReward(reward);
+      if (this.gauntlet.encounterChoices && this.gauntlet.encounterChoices.length > 0) {
+        this.mode = 'gauntlet_encounter';
+        this.ui.setMode('gauntlet_encounter');
+      } else {
+        this.launchGauntletWave();
+      }
+    }
+
+    skipGauntletReward() {
+      if (this.mode !== 'gauntlet_reward') return;
+      this.gauntlet.skipReward();
       if (this.gauntlet.encounterChoices && this.gauntlet.encounterChoices.length > 0) {
         this.mode = 'gauntlet_encounter';
         this.ui.setMode('gauntlet_encounter');

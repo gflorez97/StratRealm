@@ -2326,7 +2326,9 @@
   /* ---- Master Sprite Dispatcher ---- */
   const ALT_FORMS = {
     alt_vamp_bat: { id: 'alt_vamp_bat', faction: 'vampires', role: 'flying', scale: 1.25, visual: { body: 'alt_vamp_bat', glow: '#ff3b5c' } },
-    alt_vamp_horror: { id: 'alt_vamp_horror', faction: 'vampires', role: 'legendary', scale: 2.55, visual: { body: 'alt_vamp_horror', glow: '#ff3b5c' } }
+    alt_vamp_horror: { id: 'alt_vamp_horror', faction: 'vampires', role: 'legendary', scale: 2.55, visual: { body: 'alt_vamp_horror', glow: '#ff3b5c' } },
+    alt_jade_drake: { id: 'alt_jade_drake', faction: 'celestial', role: 'flying', scale: 1.65, visual: { body: 'dragon_small', glow: '#4ff5b4' } },
+    alt_jade_dragon: { id: 'alt_jade_dragon', faction: 'celestial', role: 'legendary', scale: 3.3, visual: { body: 'dragon', glow: '#f0be4a' } }
   };
 
   function buildPixelSprite(def, fCol, pose, facing) {

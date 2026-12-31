@@ -648,10 +648,190 @@
       unitIds: [
         'tmp_superman'
       ]
+    },
+
+    napoleonic: {
+      id: 'napoleonic',
+      name: 'Grande Armée',
+      shortName: 'Napoleonic',
+      title: 'Imperial Muskets, Dragoons & Field Guns',
+      emblem: 'eagle',
+      colors: {
+        primary: '#1d3c78',
+        secondary: '#e0b84c',
+        trim: '#f2ecdc',
+        skin: '#dfb896',
+        steel: '#9aa4b4',
+        glow: '#ffd670',
+        banner: '#a8242e'
+      },
+      strengths: [
+        'Devastating long-range flintlock musket volleys & Gribeauval artillery',
+        'Swift mounted Dragoons crushing exposed flanks and gun crews',
+        'Old Guard Grenadiers anchor lines with steadfast discipline'
+      ],
+      weaknesses: [
+        'No flying units to contest aerial dragons or jets',
+        'Black-powder muskets reload slower against fast melee rushers',
+        'Dense linear ranks suffer heavily under AoE magic and breath cones'
+      ],
+      doctrine: 'Batter enemy squares with rolling cannon fire, break charges with bayonets, and sweep flanks with Dragoons.',
+      unitIds: [
+        'nap_grenadier',
+        'nap_fusilier',
+        'nap_voltigeur',
+        'nap_dragoon',
+        'nap_battery',
+        'nap_marshal'
+      ]
+    },
+
+    cyberpunk: {
+      id: 'cyberpunk',
+      name: 'Night-Chrome Syndicate',
+      shortName: 'Cyberpunk',
+      title: 'Cyborgs, Mantis Blades & Netrunners',
+      emblem: 'chip',
+      colors: {
+        primary: '#1c2233',
+        secondary: '#ff3fb4',
+        trim: '#e4f7ff',
+        skin: '#c4a89a',
+        steel: '#8598b0',
+        glow: '#3ef0ff',
+        banner: '#111622'
+      },
+      strengths: [
+        'Sandevistan Mantis-Blade assassins blitz backlines at blistering speed',
+        'Smart-link armor-piercing rifles & netrunner EMP pulses shred shields',
+        'Combat AV gunships & a heavy full-conversion Cyber-Juggernaut'
+      ],
+      weaknesses: [
+        'Lightly armored chrome runners drop fast once energy shields overload',
+        'Lightning & EMP blasts punish heavily augmented cyborgs',
+        'Small pricey strike squads can be swarmed by cheap masses'
+      ],
+      doctrine: 'Blind targets with Netrunner quickhacks, carve soft targets with Mantis Blades, and unleash the Juggernaut.',
+      unitIds: [
+        'cyb_merc',
+        'cyb_smartgun',
+        'cyb_mantis',
+        'cyb_trauma',
+        'cyb_netrunner',
+        'cyb_smashborg'
+      ]
+    },
+
+    axis: {
+      id: 'axis',
+      name: 'Iron Eagle Corps',
+      shortName: 'Iron Corps',
+      title: 'Mechanized Infantry, Armor & Dive Bombers',
+      emblem: 'chevron',
+      colors: {
+        primary: '#464e4b',
+        secondary: '#d6b15c',
+        trim: '#e6e8e4',
+        skin: '#d9b595',
+        steel: '#768082',
+        glow: '#ff9b40',
+        banner: '#2a302e'
+      },
+      strengths: [
+        'Suppressing machine-gun fire shreds infantry swarms from afar',
+        'Heavy armored Panzer tank resists small arms & blasts open lines',
+        'Anti-tank shaped charges, radio artillery & screaming Dive Bombers'
+      ],
+      weaknesses: [
+        'Expensive heavy vehicles leave fewer troops to screen flanks',
+        'Lightning, arcane bolts & anti-large specialists punish armor',
+        'Slow tanks struggle around narrow bridges and steep rubble'
+      ],
+      doctrine: 'Pin infantry under MG bursts, shatter beasts with Panzerfausts, and crush breakthroughs with heavy armor.',
+      unitIds: [
+        'ax_trooper',
+        'ax_mgteam',
+        'ax_panzerfaust',
+        'ax_stuka',
+        'ax_officer',
+        'ax_tiger'
+      ]
+    },
+
+    celestial: {
+      id: 'celestial',
+      name: 'Jade Dynasty',
+      shortName: 'Celestial',
+      title: 'Imperial Warriors & Dragon-Blood Heroes',
+      emblem: 'lung',
+      colors: {
+        primary: '#1c7856',
+        secondary: '#f0be4a',
+        trim: '#f2ead8',
+        skin: '#dfc09f',
+        steel: '#58646e',
+        glow: '#4ff5b4',
+        banner: '#b82520'
+      },
+      strengths: [
+        'Elite Guan-Dao heroes & the Emperor transform into Celestial Dragons mid-battle!',
+        'Repeating Cho-Ko-Nu crossbows rain rapid armor-piercing bolts',
+        'Disciplined jade polearms backed by Taoist lightning & healing wards'
+      ],
+      weaknesses: [
+        'Human forms remain vulnerable before awakening into Dragon form',
+        'Modest armor on crossbow lines struggles against fast dive flyers',
+        'High elite cost trims frontline numbers against endless swarms'
+      ],
+      doctrine: 'Hold steady behind Ji halberds and repeating bolts until your Dragon-Blood heroes awaken into the sky.',
+      unitIds: [
+        'chi_ji',
+        'chi_chukonu',
+        'chi_guandao',
+        'chi_lancer',
+        'chi_taoist',
+        'chi_emperor'
+      ]
+    },
+
+    highelves: {
+      id: 'highelves',
+      name: 'Aurelia High Elves',
+      shortName: 'High Elves',
+      title: 'Ithilmar Spears, Phoenixes & Star Dragons',
+      emblem: 'phoenix',
+      colors: {
+        primary: '#2158a8',
+        secondary: '#e6c252',
+        trim: '#f4f8fc',
+        skin: '#ead4c0',
+        steel: '#dce5f0',
+        glow: '#7de8ff',
+        banner: '#e6edf5'
+      },
+      strengths: [
+        'Disciplined gleaming shield-walls paired with supreme long-range archers',
+        'Tower Swordmasters & Silver Helm cavalry shatter heavy armored blocks',
+        'Radiant Star-Dragon Archmage combines ancient dragonfire with arcane wards'
+      ],
+      weaknesses: [
+        'Elitist point costs leave smaller armies exposed to massed encirclement',
+        'Fragile unshielded greatswords & archers suffer against heavy artillery',
+        'Losing the Star-Dragon Archmage swings army power dramatically'
+      ],
+      doctrine: 'Outshoot foes with crystalline precision, anchor with shining spears, and dominate the skies atop a Star Dragon.',
+      unitIds: [
+        'hel_spear',
+        'hel_archer',
+        'hel_swordmaster',
+        'hel_silverhelm',
+        'hel_phoenix',
+        'hel_dragonmage'
+      ]
     }
   };
 
-  const FACTION_ORDER = ['hoplites', 'elves', 'angels', 'grail', 'dragons', 'giants', 'undead', 'vampires', 'samurai', 'tercios', 'dwarves', 'lizardmen', 'marines', 'mechs', 'jedi', 'xenos', 'eldritch', 'temporal'];
+  const FACTION_ORDER = ['hoplites', 'elves', 'highelves', 'angels', 'grail', 'dragons', 'giants', 'undead', 'vampires', 'samurai', 'celestial', 'tercios', 'napoleonic', 'dwarves', 'lizardmen', 'axis', 'marines', 'mechs', 'cyberpunk', 'jedi', 'xenos', 'eldritch', 'temporal'];
 
   M.data = M.data || {};
   M.data.FACTIONS = FACTIONS;

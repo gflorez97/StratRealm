@@ -28,7 +28,12 @@
     sun: '☀',
     ankh: '☥',
     flame: '🔥',
-    bolt: '⚡'
+    bolt: '⚡',
+    eagle: '🦅',
+    chip: '▣',
+    chevron: '⛨',
+    lung: '🐲',
+    phoenix: '✶'
   };
 
   const TRAIT_LABELS = {
@@ -646,7 +651,8 @@
         const gBadge = el('gauntlet-hud-badge');
         if (gBadge && this.app.gameMode === 'gauntlet') {
           const g = this.app.gauntlet;
-          gBadge.textContent = '🔥 WAVE ' + g.wave + (g.endless ? ' (ENDLESS)' : ' / ' + g.maxMilestone) + ' · ' + g.relics.length + ' RELIC' + (g.relics.length === 1 ? '' : 'S');
+          const modObj = g.nextEncounter && g.nextEncounter.mod && M.gauntlet.ENCOUNTER_MODS ? M.gauntlet.ENCOUNTER_MODS[g.nextEncounter.mod] : null;
+          gBadge.textContent = (g.dailyMode ? '📅 DAILY · ' : '🔥 ') + 'WAVE ' + g.wave + (g.endless ? ' (ENDLESS)' : ' / ' + g.maxMilestone) + ' · ' + g.relics.length + ' RELIC' + (g.relics.length === 1 ? '' : 'S') + (modObj ? ' · ' + modObj.icon + ' ' + modObj.label : '');
         }
       }
       if (mode === 'setup') {
@@ -680,8 +686,10 @@
       if (hw) {
         const lt = this.app.sim.lightingOverride;
         const ltTag = lt === 'night' ? ' · 🌙 Night' : lt === 'blood_moon' ? ' · 🩸 Blood Moon' : lt === 'eclipse' ? ' · ◉ Eclipse' : '';
-        hw.textContent = wx.icon + ' ' + wx.label + ltTag;
-        hw.title = wx.summary + ' | Terrain: High ground +10% dmg/rng · Cover -12–20% ranged dmg · Road +14% spd · Mud/Ford slow';
+        const eMod = this.app.sim.encounterMod && M.gauntlet && M.gauntlet.ENCOUNTER_MODS ? M.gauntlet.ENCOUNTER_MODS[this.app.sim.encounterMod] : null;
+        const modTag = eMod ? (' · ' + eMod.icon + ' ' + eMod.label) : '';
+        hw.textContent = wx.icon + ' ' + wx.label + ltTag + modTag;
+        hw.title = wx.summary + (eMod ? ' | ' + eMod.desc : '') + ' | Terrain: High ground +10% dmg/rng · Cover -12–20% ranged dmg · Road +14% spd · Mud/Ford slow';
       }
 
       const applyEmblem = (elm, fac) => {
@@ -1398,11 +1406,30 @@
             return '<div class="mvp-item"><span style="color:' + fc + '">' + stars + u.def.name + '</span><span>' + u.kills + (u.kills === 1 ? ' kill · ' : ' kills · ') + M.utils.formatNum(u.dmgDealt) + ' dmg</span></div>';
           }).join('')
         : '<div class="muted" style="grid-column:1/-1">No heroes recorded.</div>';
-      if (sim.battleTimeline && sim.battleTimeline.length) {
-        const timeline = sim.battleTimeline.slice(-8).map(t =>
-          '<span>' + t.time + 's · ' + t.left + '/' + t.right + ' alive · ' + M.utils.formatNum(t.damage0 + t.damage1) + ' dmg</span>'
-        ).join('');
-        el('vic-mvps').insertAdjacentHTML('beforeend', '<div class="battle-timeline" style="grid-column:1/-1">' + timeline + '</div>');
+      if (sim.battleTimeline && sim.battleTimeline.length >= 2) {
+        const pts = sim.battleTimeline;
+        const maxPop = Math.max(1, s0.startCount || 1, s1.startCount || 1, ...pts.map(p => Math.max(p.left, p.right)));
+        const maxT = Math.max(1, pts[pts.length - 1].time || 1);
+        const W = 320, H = 56, pad = 4;
+        const toPt = (arr, key) => arr.map(p => {
+          const x = (pad + (p.time / maxT) * (W - pad * 2)).toFixed(1);
+          const y = (H - pad - (p[key] / maxPop) * (H - pad * 2)).toFixed(1);
+          return x + ',' + y;
+        }).join(' ');
+        const pL = toPt(pts, 'left');
+        const pR = toPt(pts, 'right');
+        const end = pts[pts.length - 1];
+        const svgHtml =
+          '<div class="timeline-sparkline" style="grid-column:1/-1">' +
+            '<div class="vc-label"><span>' + f0.shortName + ' ' + end.left + '</span><span>SURVIVORS OVER TIME (' + maxT + 's)</span><span>' + end.right + ' ' + f1.shortName + '</span></div>' +
+            '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Alive unit count sparkline">' +
+              '<line x1="' + pad + '" y1="' + (H - pad) + '" x2="' + (W - pad) + '" y2="' + (H - pad) + '" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>' +
+              '<line x1="' + pad + '" y1="' + (H * 0.5).toFixed(1) + '" x2="' + (W - pad) + '" y2="' + (H * 0.5).toFixed(1) + '" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3,3" stroke-width="1"/>' +
+              '<polyline fill="none" stroke="' + f0.colors.secondary + '" stroke-width="2.2" stroke-linejoin="round" points="' + pL + '"/>' +
+              '<polyline fill="none" stroke="' + f1.colors.secondary + '" stroke-width="2.2" stroke-linejoin="round" points="' + pR + '"/>' +
+            '</svg>' +
+          '</div>';
+        el('vic-mvps').insertAdjacentHTML('beforeend', svgHtml);
       }
     }
 
@@ -1566,12 +1593,14 @@
               const fac = D.FACTIONS[choice.faction];
               const biome = D.BIOMES[choice.biome];
               const lightTag = choice.lighting === 'night' ? ' · 🌙 NIGHT' : choice.lighting === 'blood_moon' ? ' · 🩸 BLOOD MOON' : choice.lighting === 'eclipse' ? ' · ◉ ECLIPSE' : '';
+              const modObj = choice.mod && M.gauntlet.ENCOUNTER_MODS ? M.gauntlet.ENCOUNTER_MODS[choice.mod] : null;
               return '<button type="button" class="realm-pick-card encounter-choice" data-gauntlet-encounter="' + choice.id + '">' +
                 '<span class="encounter-icon">' + choice.icon + '</span>' +
                 '<div class="rpc-info">' +
                   '<div class="rpc-name">' + choice.name + '</div>' +
                   '<div class="rpc-title" style="color:' + fac.colors.glow + '">' + fac.name + ' · ' + (biome ? biome.name : 'Unknown Battlefield') + lightTag + '</div>' +
                   '<div class="encounter-desc">' + choice.desc + '</div>' +
+                  (modObj ? '<div class="encounter-hint" style="color:#ffd966">' + modObj.icon + ' ' + modObj.label + ' — ' + modObj.desc + '</div>' : '') +
                   '<div class="encounter-hint">' + choice.rewardHint + '</div>' +
                 '</div>' +
               '</button>';
@@ -1633,6 +1662,10 @@
               '</button>'
             ).join('') +
           '</div>' +
+          '<div class="gauntlet-daily-bar">' +
+            '<span class="muted">UTC Seed: <strong>' + (M.gauntlet.todaySeed ? M.gauntlet.todaySeed() : '—') + '</strong> (' + (M.gauntlet.todayLabel ? M.gauntlet.todayLabel() : 'today') + ')</span>' +
+            '<button type="button" class="btn btn-dark" id="btn-gs-daily">📅 Daily Challenge</button>' +
+          '</div>' +
           '<div class="gauntlet-start-bar">' +
             '<button type="button" class="btn btn-gold btn-lg" id="btn-gs-start">🔥 BEGIN GAUNTLET (' + D.FACTIONS[selected].shortName.toUpperCase() + ')</button>' +
           '</div>' +
@@ -1650,6 +1683,13 @@
           this.renderGauntletSetup();
         });
       });
+      const dailyBtn = ov.querySelector('#btn-gs-daily');
+      if (dailyBtn) {
+        dailyBtn.addEventListener('click', () => {
+          this.app.sound.unlock();
+          this.app.startDailyGauntlet(selected, selectedPath);
+        });
+      }
       ov.querySelector('#btn-gs-start').addEventListener('click', () => {
         this.app.sound.unlock();
         this.app.startGauntlet(selected, selectedPath);
@@ -1714,7 +1754,10 @@
           '<div class="reward-objective">' +
             '<span>OBJECTIVE: ' + g.objective + '</span>' +
             '<span>Reward: ' + g.objectiveReward + '</span>' +
-            '<button type="button" class="mini-px-btn" id="btn-gr-reroll"' + (g.rerolls > 0 ? '' : ' disabled') + '>↻ Reroll ×' + g.rerolls + '</button>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+              '<button type="button" class="mini-px-btn" id="btn-gr-skip" title="Skip reward card to gain +1 Reroll and +2 units to your smallest non-legendary squad">⏭ Skip (+1 Reroll, +2)</button>' +
+              '<button type="button" class="mini-px-btn" id="btn-gr-reroll"' + (g.rerolls > 0 ? '' : ' disabled') + '>↻ Reroll ×' + g.rerolls + '</button>' +
+            '</div>' +
           '</div>' +
           '<div class="tcg-grid reward-grid">' + cardsHtml + '</div>' +
         '</div>';
@@ -1725,6 +1768,15 @@
         paintCardArt(cv, uid, fac, D.UNITS[uid], 0, 1, true);
       });
       ov.querySelector('#btn-gr-menu').addEventListener('click', () => this.app.openTitle());
+      const skipBtn = ov.querySelector('#btn-gr-skip');
+      if (skipBtn) {
+        skipBtn.addEventListener('click', () => {
+          skipBtn.disabled = true;
+          if (g.pendingMilestone) g.endless = true;
+          this.app.sound.unlock();
+          this.app.skipGauntletReward();
+        });
+      }
       const rerollBtn = ov.querySelector('#btn-gr-reroll');
       if (rerollBtn) {
         rerollBtn.addEventListener('click', () => {

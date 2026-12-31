@@ -90,6 +90,22 @@ const ALT_FORMS = {
     role: 'legendary',
     scale: 2.55,
     visual: { body: 'alt_vamp_horror', glow: '#ff3b5c' }
+  },
+  alt_jade_drake: {
+    id: 'alt_jade_drake',
+    name: 'Jade River Drake',
+    faction: 'celestial',
+    role: 'flying',
+    scale: 1.55,
+    visual: { body: 'dragon_small', glow: '#4ff5b4' }
+  },
+  alt_jade_dragon: {
+    id: 'alt_jade_dragon',
+    name: 'Celestial Lung Dragon',
+    faction: 'celestial',
+    role: 'legendary',
+    scale: 3.15,
+    visual: { body: 'dragon', glow: '#4ff5b4' }
   }
 };
 
@@ -625,7 +641,17 @@ const NON_CORE_REF_BODIES = new Set([
   'drone', 'eld_eye', 'shoggoth', 'ballista', 'cannon', 'gyrocopter', 'alt_vamp_bat'
 ]);
 
+const UNIT_SIZE_OVERRIDES = {
+  ax_tiger: 96,
+  alt_jade_dragon: 128,
+  hel_dragonmage: 128,
+  cyb_smashborg: 96,
+  ax_stuka: 64,
+  cyb_mantis: 48
+};
+
 function getTargetSize(def) {
+  if (def.id && UNIT_SIZE_OVERRIDES[def.id]) return UNIT_SIZE_OVERRIDES[def.id];
   const body = def.visual?.body;
   if (body && BODY_SIZES[body]) return BODY_SIZES[body];
   if (def.scale >= 1.5) return 96;

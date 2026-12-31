@@ -8,6 +8,37 @@
 
   const BEST_KEY = 'stratrealm_gauntlet_best_v1';
 
+  const ENCOUNTER_MODS = {
+    narrow_bridge: { id: 'narrow_bridge', label: 'Narrow Bridge', icon: '🌉', desc: 'Only the center bridge remains open — fierce chokepoint!' },
+    air_superiority: { id: 'air_superiority', label: 'Air Superiority', icon: '🦅', desc: 'All flying units gain +20% Speed & +15% Attack.' },
+    fog_of_war: { id: 'fog_of_war', label: 'Dense Fog', icon: '🌫', desc: 'Heavy mist cuts ranged sight & projectile reach by 22%.' },
+    endless_reinforcements: { id: 'endless_reinforcements', label: 'Reinforcements', icon: '⚑', desc: '4 light enemy reinforcements arrive every 22s (up to 3 waves).' }
+  };
+  const ENCOUNTER_MOD_LIST = Object.keys(ENCOUNTER_MODS);
+
+  function todaySeed() {
+    const now = new Date();
+    const y = now.getUTCFullYear();
+    const m = String(now.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(now.getUTCDate()).padStart(2, '0');
+    return parseInt(String(y) + m + d, 10);
+  }
+
+  function todayLabel() {
+    const now = new Date();
+    return now.toISOString().slice(0, 10);
+  }
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
   const RELICS = [
     {
       id: 'rel_steel', name: 'Tempered Steel', tier: 'uncommon', icon: '⚔',
@@ -195,9 +226,16 @@
       this.totalSlain = 0;
       this.bestWave = loadBestWave();
       this.pendingMilestone = false;
+      this.dailyMode = false;
+      this.runSeed = null;
+      this._rngFn = Math.random;
     }
 
-    startNew(factionId, pathId) {
+    _rand() {
+      return this._rngFn ? this._rngFn() : Math.random();
+    }
+
+    startNew(factionId, pathId, dailySeed) {
       this.active = true;
       this.factionId = factionId || 'hoplites';
       this.path = pathId || 'vanguard';
@@ -213,10 +251,23 @@
       this.objective = null;
       this.objectiveReward = null;
       this.moraleBoostWaves = 0;
+      if (dailySeed) {
+        this.dailyMode = true;
+        this.runSeed = dailySeed | 0;
+        this._rngFn = mulberry32(this.runSeed);
+      } else {
+        this.dailyMode = false;
+        this.runSeed = null;
+        this._rngFn = Math.random;
+      }
 
       // Start small! A tight ~210-260 pt warband (3 compact squads) that builds up battle by battle.
       this.squads = buildStarterWarband(this.factionId, 0);
       this.rollNextEncounter();
+    }
+
+    startDaily(factionId, pathId) {
+      this.startNew(factionId, pathId, todaySeed());
     }
 
     getPlayerMods() {
@@ -313,9 +364,9 @@
       const fList = this._eligibleEnemyFactions();
       const pool = fList.filter(f => f !== this.enemyFaction);
       const pickList = pool.length > 0 ? pool : fList;
-      this.enemyFaction = pickList[Math.floor(Math.random() * pickList.length)];
+      this.enemyFaction = pickList[Math.floor(this._rand() * pickList.length)];
       const bList = M.data.BIOME_ORDER;
-      this.biomeId = bList[Math.floor(Math.random() * bList.length)];
+      this.biomeId = bList[Math.floor(this._rand() * bList.length)];
       this._rollEncounterChoices();
     }
 
@@ -328,17 +379,27 @@
       ];
       const usedFacs = new Set();
       const usedBiomes = new Set();
+      const usedMods = new Set();
       const allFacs = this._eligibleEnemyFactions();
+      const riverBiomes = D.BIOME_ORDER.filter(b => D.BIOMES[b] && D.BIOMES[b].hasRiver && D.BIOMES[b].riverType !== 'ice');
       this.encounterChoices = paths.map((p, idx) => {
         const fPool = allFacs.filter(f => !usedFacs.has(f));
         const pickFacs = fPool.length ? fPool : allFacs;
-        const faction = pickFacs[Math.floor(Math.random() * pickFacs.length)];
+        const faction = pickFacs[Math.floor(this._rand() * pickFacs.length)];
         usedFacs.add(faction);
-        const bPool = D.BIOME_ORDER.filter(b => !usedBiomes.has(b));
-        const pickBiomes = bPool.length ? bPool : D.BIOME_ORDER;
-        const biome = pickBiomes[Math.floor(Math.random() * pickBiomes.length)];
+        let mod = null;
+        if (this.wave >= 2 || this._rand() < 0.75) {
+          const mPool = ENCOUNTER_MOD_LIST.filter(m => !usedMods.has(m));
+          const pickMods = mPool.length ? mPool : ENCOUNTER_MOD_LIST;
+          mod = pickMods[Math.floor(this._rand() * pickMods.length)];
+          usedMods.add(mod);
+        }
+        const bCandidates = (mod === 'narrow_bridge' && riverBiomes.length) ? riverBiomes : D.BIOME_ORDER;
+        const bPool = bCandidates.filter(b => !usedBiomes.has(b));
+        const pickBiomes = bPool.length ? bPool : bCandidates;
+        const biome = pickBiomes[Math.floor(this._rand() * pickBiomes.length)];
         usedBiomes.add(biome);
-        const lightRoll = Math.random();
+        const lightRoll = this._rand();
         const lighting = lightRoll < 0.14 ? 'night' : lightRoll < 0.24 ? 'blood_moon' : lightRoll < 0.30 ? 'eclipse' : null;
         return {
           id: 'enc_' + this.wave + '_' + idx,
@@ -349,6 +410,7 @@
           faction,
           biome,
           lighting,
+          mod,
           rewardHint: p.id === 'champions' ? 'Relic quality: rare+' : p.id === 'swarm' ? 'Army Bounty: extra units' : 'Balanced reward'
         };
       });
@@ -478,12 +540,14 @@
       return {
         biomeId: this.biomeId,
         lighting: (this.nextEncounter && this.nextEncounter.lighting) || null,
+        encounterMod: (this.nextEncounter && this.nextEncounter.mod) || null,
         scale: 'standard',
         leftFaction: this.factionId,
         rightFaction: this.enemyFaction,
         squads: [...playerSquads, ...enemySquads],
-        seed: Math.floor(Math.random() * 999999),
+        seed: this.dailyMode && this.runSeed ? ((this.runSeed + this.wave * 7919) >>> 0) : Math.floor(this._rand() * 999999),
         gauntlet: true,
+        dailyMode: !!this.dailyMode,
         sideMods: [this.getPlayerMods(), this.getEnemyMods()]
       };
     }
@@ -827,6 +891,29 @@
       this.rollNextEncounter();
     }
 
+    skipReward() {
+      this.rerolls = Math.min(4, (this.rerolls || 0) + 1);
+      const elig = this.squads
+        .filter(sq => {
+          const d = M.data.UNITS[sq.unitId];
+          return d && d.role !== 'legendary' && d.role !== 'unique' && !d.unique;
+        })
+        .sort((a, b) => (a.maxCount || a.count) - (b.maxCount || b.count));
+      if (elig.length) {
+        const sq = elig[0];
+        const next = Math.min(240, (sq.maxCount || sq.count) + 2);
+        sq.maxCount = next;
+        sq.count = next;
+      } else if (this.squads.length) {
+        this.squads[0].vetRank = Math.min(2, (this.squads[0].vetRank || 0) + 1);
+      }
+      if ((this.moraleBoostWaves || 0) > 0) this.moraleBoostWaves--;
+      this.wave++;
+      this.pendingMilestone = false;
+      this.rewards = [];
+      this.rollNextEncounter();
+    }
+
     getArmyTotals() {
       const U = M.data.UNITS;
       let units = 0, pts = 0;
@@ -840,9 +927,12 @@
 
   M.gauntlet = {
     RELICS,
+    ENCOUNTER_MODS,
     GauntletRun,
     loadBestWave,
     getWaveBudget,
-    buildStarterWarband
+    buildStarterWarband,
+    todaySeed,
+    todayLabel
   };
 })(window.StratRealm = window.StratRealm || {});

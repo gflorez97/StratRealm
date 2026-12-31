@@ -666,21 +666,45 @@ class BattleRenderer3D {
     this.removeGroundMarker(id);
     if (!this._activeTerrainRef) return;
     const h = this._activeTerrainRef.getWorldHeightAt(x, y) + 2.5;
+    const grp = new THREE.Group();
     const geo = new THREE.RingGeometry(radius * 0.82, radius, 28);
     geo.rotateX(-Math.PI * 0.5);
     const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.78, depthWrite: false, side: THREE.DoubleSide });
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, h, y);
-    this.markerGroup.add(m);
-    this.groundMarkers.set(id, m);
+    const ring = new THREE.Mesh(geo, mat);
+    ring.position.set(x, h, y);
+    grp.add(ring);
+
+    // Tall translucent additive aura beam column so contested shrines pop cleanly at wide zooms!
+    if (id.indexOf('shrine_') === 0) {
+      const colGeo = new THREE.CylinderGeometry(radius * 0.16, radius * 0.36, 170, 12, 1, true);
+      const colMat = new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.16,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      const beam = new THREE.Mesh(colGeo, colMat);
+      beam.position.set(x, h + 85, y);
+      beam.userData.isBeam = true;
+      grp.add(beam);
+    }
+
+    this.markerGroup.add(grp);
+    this.groundMarkers.set(id, grp);
+    grp.userData.ringMat = mat;
+    grp.userData.beamMat = grp.children[1] ? grp.children[1].material : null;
   }
 
   removeGroundMarker(id) {
-    const m = this.groundMarkers.get(id);
-    if (!m) return;
-    this.markerGroup.remove(m);
-    m.geometry.dispose();
-    m.material.dispose();
+    const obj = this.groundMarkers.get(id);
+    if (!obj) return;
+    this.markerGroup.remove(obj);
+    obj.traverse((c) => {
+      if (c.geometry) c.geometry.dispose();
+      if (c.material) c.material.dispose();
+    });
     this.groundMarkers.delete(id);
   }
 
@@ -1529,8 +1553,21 @@ class BattleRenderer3D {
     this._syncInteractiveStructures(sim);
     this._syncShrineMarkers(sim);
 
-    // Animate water/lava/plasma/ice shader
+    // Animate water/lava/plasma/ice shader + weather-paired dynamic lighting pulses!
     if (this.waterMat) this.waterMat.uniforms.uTime.value = this._elapsed;
+    if (this.terrainMat && this._activeTerrainRef && !this.perfMode) {
+      const wType = this._activeTerrainRef.biome && this._activeTerrainRef.biome.weather;
+      const t3 = M.data.getBiomeTheme3D(this._activeTerrainRef.biome);
+      let baseI = t3.sunIntensity;
+      if (this.lightingOverride === 'night') baseI *= 0.45;
+      else if (this.lightingOverride === 'blood_moon') baseI *= 0.65 + Math.sin(this._elapsed * 0.9) * 0.08;
+      else if (this.lightingOverride === 'eclipse') baseI *= 0.36 + Math.sin(this._elapsed * 1.1) * 0.06;
+      if (wType === 'sparks' || wType === 'neon_rain') {
+        const bolt = Math.sin(this._elapsed * 3.7) * Math.sin(this._elapsed * 11.3);
+        if (bolt > 0.94) baseI += 0.58;
+      }
+      this.terrainMat.uniforms.uSunIntensity.value = baseI;
+    }
 
     // Sync camera matrices
     this._syncCamera(cam);
@@ -1555,26 +1592,37 @@ class BattleRenderer3D {
   _syncInteractiveStructures(sim) {
     for (const st of sim.barricadeStates || []) {
       const grp = this.barricadeMeshes.get(st.id);
-      if (!grp || grp.userData.state === st.state) continue;
-      grp.userData.state = st.state;
-      if (st.state === 1) {
-        grp.scale.set(1, 0.72, 1);
-        grp.rotation.z = 0.08;
-        grp.traverse((o) => { if (o.isMesh && o.material && o.material.color) o.material.color.multiplyScalar(0.76); });
-      } else if (st.state >= 2) {
-        grp.scale.set(1, 0.16, 1.25);
-        grp.rotation.z = 0.02;
-        grp.traverse((o) => { if (o.isMesh && o.material && o.material.color) o.material.color.multiplyScalar(0.55); });
+      if (!grp) continue;
+      if (grp.userData.state !== st.state) {
+        grp.userData.state = st.state;
+        if (st.state === 1) {
+          grp.scale.set(1, 0.72, 1);
+          grp.rotation.z = 0.08;
+          grp.traverse((o) => { if (o.isMesh && o.material && o.material.color) o.material.color.multiplyScalar(0.76); });
+        } else if (st.state >= 2) {
+          grp.scale.set(1, 0.16, 1.25);
+          grp.rotation.z = 0.02;
+          grp.traverse((o) => { if (o.isMesh && o.material && o.material.color) o.material.color.multiplyScalar(0.55); });
+        }
+      }
+      // Subtle flickering smoke plume on breached/cracked barricades
+      if (st.state >= 1 && sim.phase === 'running' && Math.random() < (st.state >= 2 ? 0.10 : 0.04)) {
+        if (sim._spawnParticle) sim._spawnParticle(st.x + (Math.random() - 0.5) * 24, st.y + (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 10, -26 - Math.random() * 14, Math.random() < 0.25 ? '#ff8e3c' : '#302b29', 4.5, 0.9, true);
       }
     }
     for (const st of sim.bridgeStates || []) {
       const grp = this.bridgeMeshes.get(st.id);
-      if (!grp || grp.userData.state === st.state) continue;
-      grp.userData.state = st.state;
-      if (st.state === 1) {
-        grp.traverse((o) => { if (o.isMesh && o.material && o.material.color && !o.material.map) o.material.color.multiplyScalar(0.72); });
-      } else if (st.state >= 2) {
-        grp.visible = false;
+      if (!grp) continue;
+      if (grp.userData.state !== st.state) {
+        grp.userData.state = st.state;
+        if (st.state === 1) {
+          grp.traverse((o) => { if (o.isMesh && o.material && o.material.color && !o.material.map) o.material.color.multiplyScalar(0.72); });
+        } else if (st.state >= 2) {
+          grp.visible = false;
+        }
+      }
+      if (st.state >= 1 && sim.phase === 'running' && Math.random() < 0.06) {
+        if (sim._spawnParticle) sim._spawnParticle(st.x + (Math.random() - 0.5) * 40, st.y + (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 12, -28 - Math.random() * 12, st.state >= 2 ? '#ff6a22' : '#423c3a', 5.2, 1.0, true);
       }
     }
   }
@@ -1585,14 +1633,18 @@ class BattleRenderer3D {
     for (const s of shrines) {
       seen.add(s.id);
       const col = s.owner === 0 ? '#ffd05c' : s.owner === 1 ? '#ff5e47' : s.color;
-      let m = this.groundMarkers.get(s.id);
-      if (!m) {
+      let grp = this.groundMarkers.get(s.id);
+      if (!grp) {
         this.addGroundMarker(s.id, s.x, s.y, s.radius, col);
-        m = this.groundMarkers.get(s.id);
+        grp = this.groundMarkers.get(s.id);
       }
-      if (m) {
-        m.material.color.set(col);
-        m.material.opacity = 0.42 + Math.sin(this._elapsed * 3.0) * 0.14 + (s.pulse || 0) * 0.4;
+      if (grp && grp.userData.ringMat) {
+        grp.userData.ringMat.color.set(col);
+        grp.userData.ringMat.opacity = 0.42 + Math.sin(this._elapsed * 3.0) * 0.14 + (s.pulse || 0) * 0.4;
+        if (grp.userData.beamMat) {
+          grp.userData.beamMat.color.set(col);
+          grp.userData.beamMat.opacity = 0.11 + Math.sin(this._elapsed * 2.5) * 0.05 + (s.pulse || 0) * 0.25;
+        }
       }
     }
     for (const id of [...this.groundMarkers.keys()]) {
@@ -1705,11 +1757,14 @@ class BattleRenderer3D {
       const gRaw = this._walkH(terrain, u.x, u.y);
       const groundY = u.flying ? Math.max(gRaw, this.waterY + 2) : Math.max(gRaw, this.waterY - 2);
       const speed = Math.hypot(u.vx, u.vy);
+      const cheerHop = (sim.phase === 'ended' && u.side === sim.winner && !u.flying)
+        ? Math.abs(Math.sin(tNow * 6.5 + u.id * 1.3)) * 10
+        : 0;
       const bob = (u.flying
         ? Math.sin(u.animTime * 5.2) * 5.5 + 24
         : speed > 6
           ? Math.abs(Math.sin(u.animTime * 8.5)) * 3.5
-          : Math.sin(u.animTime * 2.1) * 0.9) + (u.airZ || 0);
+          : Math.sin(u.animTime * 2.1) * 0.9) + (u.airZ || 0) + cheerHop;
       const feetY = groundY + bob;
 
       // Mirror horizontally via negative U span (facing < 0 swaps u0 <-> u1)

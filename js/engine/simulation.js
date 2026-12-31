@@ -77,7 +77,48 @@
       this.rng = createRNG(seed);
       this.terrain = M.terrain.buildTerrain(this.biomeId, seed);
       const wId = (this.terrain && this.terrain.biome && this.terrain.biome.weather) || 'pollen';
-      this.weatherFx = (M.const.WEATHER_EFFECTS && M.const.WEATHER_EFFECTS[wId]) || { id: 'pollen', icon: '☀', label: 'Clear', speedMult: 1, rangeMult: 1, manaMult: 1, dmg: {}, summary: 'Clear sightlines' };
+      this.weatherFx = Object.assign({}, (M.const.WEATHER_EFFECTS && M.const.WEATHER_EFFECTS[wId]) || { id: 'pollen', icon: '☀', label: 'Clear', speedMult: 1, rangeMult: 1, manaMult: 1, dmg: {}, summary: 'Clear sightlines' });
+      this.encounterMod = config.encounterMod || null;
+      this.dailyMode = !!config.dailyMode;
+      this.isGauntlet = !!config.gauntlet;
+      this.reinfWavesSpawned = 0;
+      this.reinfTimer = 22;
+
+      if (this.encounterMod === 'fog_of_war') {
+        this.weatherFx.rangeMult = (this.weatherFx.rangeMult || 1) * 0.78;
+        this.weatherFx.label = this.weatherFx.label + ' · Fog';
+        this.weatherFx.summary = (this.weatherFx.summary ? this.weatherFx.summary + ' · ' : '') + 'Dense fog (-22% ranged reach)';
+      }
+
+      if (this.encounterMod === 'narrow_bridge' && this.terrain && this.terrain.bridges && this.terrain.bridges.length >= 2) {
+        const t = this.terrain;
+        const keep = t.bridges[Math.floor(t.bridges.length / 2)];
+        const C = M.const;
+        const waterType = t.biome && t.biome.riverType === 'lava' ? C.TERRAIN.LAVA : C.TERRAIN.WATER;
+        const tCell = t.tCell || 24;
+        for (const f of (t.fords || [])) {
+          if (Math.abs(f.y - keep.y) <= keep.halfH + 6) continue;
+          const gy0 = Math.max(0, Math.floor((f.y - f.halfH - 8) / tCell));
+          const gy1 = Math.min(t.tRows - 1, Math.ceil((f.y + f.halfH + 8) / tCell));
+          const gx0 = Math.max(0, Math.floor((f.x - f.halfW - 14) / tCell));
+          const gx1 = Math.min(t.tCols - 1, Math.ceil((f.x + f.halfW + 14) / tCell));
+          for (let gy = gy0; gy <= gy1; gy++) {
+            const wy = gy * tCell + tCell * 0.5;
+            const rx = t.getRiverXAt ? t.getRiverXAt(wy) : f.x;
+            for (let gx = gx0; gx <= gx1; gx++) {
+              const wx = gx * tCell + tCell * 0.5;
+              if (Math.abs(wx - rx) < Math.max(f.halfW, 44)) {
+                const gi = gy * t.tCols + gx;
+                t.terrainGrid[gi] = waterType;
+                t.elevationGrid[gi] = 0;
+                t.elevLevelGrid[gi] = 0;
+              }
+            }
+          }
+        }
+        t.bridges = [keep];
+        t.fords = (t.fords || []).filter(f => Math.abs(f.y - keep.y) <= keep.halfH + 6);
+      }
 
       this.units = [];
       this.squads = [];
@@ -192,6 +233,14 @@
         u.gauntletBossMechanic = sq.bossMechanic || null;
         u.bossMechanicTimer = 0;
         u.bossSummonCount = 0;
+        u.bossPhase2Done = false;
+        u.bossPhase2Ready = !!sq.bossMechanic || (!!this.isGauntlet && sq.side === 1 && def.role === 'legendary');
+        if (this.encounterMod === 'air_superiority' && u.flying) {
+          u.atkVal *= 1.15;
+          u.baseAtkVal *= 1.15;
+          u.spdVal *= 1.20;
+          u.baseSpdVal *= 1.20;
+        }
         if (u.gauntletBossMechanic === 'shield') {
           u.maxEnergyShield = Math.max(u.maxEnergyShield || 0, u.maxHp * 0.18);
           u.energyShield = u.maxEnergyShield;
@@ -466,6 +515,32 @@
       }
 
       this.time += dt;
+      if (this.encounterMod === 'endless_reinforcements' && this.reinfWavesSpawned < 3) {
+        this.reinfTimer -= dt;
+        if (this.reinfTimer <= 0) {
+          this.reinfTimer = 22;
+          this.reinfWavesSpawned++;
+          const fac = M.data.FACTIONS[this.rightFaction];
+          const pool = fac ? fac.unitIds.map(id => M.data.UNITS[id]).filter(d => d && !d.unique && d.role !== 'unique' && d.role !== 'legendary' && d.role !== 'mage').sort((a, b) => a.cost - b.cost) : [];
+          const reinfDef = pool[0];
+          if (reinfDef && this.units.length < M.const.MAX_UNITS - 8) {
+            const baseSq = this.squads.find(s => s.side === 1);
+            const sqUid = baseSq ? baseSq.uid : '1_reinf';
+            const ryCenter = M.const.WORLD_H * (0.28 + this.rng() * 0.44);
+            for (let k = 0; k < 4; k++) {
+              const isRFly = !!(reinfDef.traits && reinfDef.traits.indexOf('flying') !== -1);
+              const rawX = M.const.WORLD_W - 88 - this.rng() * 44;
+              const rawY = clamp(ryCenter + (k - 1.5) * 34, 60, M.const.WORLD_H - 60);
+              const pos = isRFly ? { x: rawX, y: rawY } : this._findOpenPos(rawX, rawY, 140);
+              const ru = this._createUnit(reinfDef, 1, sqUid, pos.x, pos.y, k, 0);
+              ru.summoned = true;
+              this.units.push(ru);
+            }
+            this.shockwaves.push({ x: M.const.WORLD_W - 104, y: ryCenter, r: 10, maxR: 84, color: '#ff9652', life: 0.65, maxLife: 0.65 });
+            this.legendaryBanner = { title: 'REINFORCEMENTS!', sub: 'WAVE ' + this.reinfWavesSpawned + '/3 · ×4 ' + reinfDef.name.toUpperCase(), color: '#ff9652', life: 2.2, maxLife: 2.2 };
+          }
+        }
+      }
       this.timelineTimer -= dt;
       if (this.timelineTimer <= 0) {
         this.timelineTimer = 5;
@@ -668,6 +743,20 @@
         if (u.maxMana > 0) {
           const wMana = (this.weatherFx && this.weatherFx.manaMult) || 1.0;
           u.mana = Math.min(u.maxMana, u.mana + (def.manaRegen || 8) * (u.manaRegenMult || 1) * wMana * dt);
+        }
+
+        // Gauntlet Boss Phase II shift (<50% HP once): dramatic weather shift, heal/shield surge, shockwave & banner!
+        if (u.bossPhase2Ready && !u.bossPhase2Done && u.hp > 0 && (u.hp / Math.max(1, u.maxHp)) <= 0.50) {
+          u.bossPhase2Done = true;
+          u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.10);
+          u.maxEnergyShield = Math.max(u.maxEnergyShield || 0, u.maxHp * 0.20);
+          u.energyShield = Math.min(u.maxEnergyShield, (u.energyShield || 0) + u.maxHp * 0.20);
+          u.atkVal = (u.atkVal || def.attack) * 1.12;
+          u.spdVal = (u.spdVal || def.speed) * 1.10;
+          if (!this.lightingOverride) this.lightingOverride = 'blood_moon';
+          this.shockwaves.push({ x: u.x, y: u.y, r: 12, maxR: 130, color: '#ff4f5e', life: 0.72, maxLife: 0.72 });
+          this.events.push({ type: 'spell', sound: 'meteor', shake: 0.7 });
+          this.legendaryBanner = { title: 'PHASE II: ' + def.name.toUpperCase() + '!', sub: 'ENRAGE · +10% HP · +20% SHIELD · +12% ATK', color: '#ff4f5e', life: 2.8, maxLife: 2.8 };
         }
 
         // Gauntlet boss mechanics: deliberately sparse, bounded effects.
