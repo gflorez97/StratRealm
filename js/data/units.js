@@ -174,8 +174,8 @@
     },
     ang_cherub: {
       id: 'ang_cherub', faction: 'angels', name: 'Skybow Angel',
-      role: 'flying', cost: 26, squadSize: 12,
-      hp: 70, armor: 5, shield: 0.08, speed: 104,
+      role: 'flying', cost: 24, squadSize: 12,
+      hp: 76, armor: 5, shield: 0.08, speed: 104,
       attack: 20, damageType: 'sacred', cooldown: 1.65, range: 345,
       projType: 'orb_gold', projSpeed: 490,
       radius: 9, scale: 1.05, mass: 1.1, morale: 94,
@@ -186,8 +186,8 @@
     },
     ang_valkyrie: {
       id: 'ang_valkyrie', faction: 'angels', name: 'Radiant Valkyrie',
-      role: 'flying', cost: 50, squadSize: 6,
-      hp: 162, armor: 10, shield: 0.24, speed: 140,
+      role: 'flying', cost: 46, squadSize: 6,
+      hp: 174, armor: 10, shield: 0.24, speed: 140,
       attack: 31, damageType: 'sacred', cooldown: 1.22, range: 26,
       radius: 12, scale: 1.24, mass: 1.9, morale: 100,
       resists: { sacred: 0.15, fire: 0.5, poison: 0.45 },
@@ -261,7 +261,7 @@
     },
     drg_drake: {
       id: 'drg_drake', faction: 'dragons', name: 'Firebreath Drake',
-      role: 'flying', cost: 112, squadSize: 4,
+      role: 'flying', cost: 120, squadSize: 4,
       hp: 155, armor: 7, shield: 0.0, speed: 118,
       attack: 27, damageType: 'fire', cooldown: 2.55, range: 215,
       projType: 'firebomb', projSpeed: 370, splash: 48,
@@ -273,7 +273,7 @@
     },
     drg_wyvern: {
       id: 'drg_wyvern', faction: 'dragons', name: 'Ashwing Wyvern',
-      role: 'flying', cost: 134, squadSize: 3,
+      role: 'flying', cost: 142, squadSize: 3,
       hp: 220, armor: 9, shield: 0.0, speed: 138,
       attack: 34, damageType: 'slash', cooldown: 1.45, range: 38,
       radius: 20, scale: 1.92, mass: 7.5, morale: 96,
@@ -621,9 +621,9 @@
     // ========================================================
     xen_drone: {
       id: 'xen_drone', faction: 'xenos', name: 'Drone Crawler',
-      role: 'infantry', cost: 8, squadSize: 36,
-      hp: 62, armor: 4, shield: 0.0, speed: 120,
-      attack: 15, damageType: 'slash', cooldown: 0.92, range: 20,
+      role: 'infantry', cost: 7, squadSize: 36,
+      hp: 54, armor: 4, shield: 0.0, speed: 120,
+      attack: 13, damageType: 'slash', cooldown: 0.92, range: 20,
       radius: 7, scale: 0.94, mass: 0.78, morale: 100,
       resists: { poison: 0.0, pierce: 0.82, fire: 1.25 },
       traits: ['fearless', 'poisonHit', 'agile'],
@@ -798,8 +798,8 @@
     },
     eld_shoggoth: {
       id: 'eld_shoggoth', faction: 'eldritch', name: 'Shoggoth Mass',
-      role: 'infantry', cost: 54, squadSize: 8,
-      hp: 285, armor: 8, shield: 0.0, speed: 62,
+      role: 'infantry', cost: 58, squadSize: 8,
+      hp: 270, armor: 8, shield: 0.0, speed: 62,
       attack: 36, damageType: 'blunt', cooldown: 1.25, range: 26,
       radius: 13, scale: 1.42, mass: 4.2, morale: 100,
       resists: { pierce: 0.45, blunt: 0.65, poison: 0.0, fire: 1.45, sacred: 1.3 },
@@ -820,8 +820,8 @@
     },
     eld_sleeper: {
       id: 'eld_sleeper', faction: 'eldritch', name: 'The Deep Sleeper',
-      role: 'legendary', cost: 395, squadSize: 1,
-      hp: 1920, armor: 14, shield: 0.18, speed: 78,
+      role: 'legendary', cost: 420, squadSize: 1,
+      hp: 1850, armor: 14, shield: 0.18, speed: 78,
       attack: 88, damageType: 'arcane', cooldown: 1.65, range: 60,
       mana: 140, manaRegen: 13,
       spells: ['gravity_well', 'starfall'],
@@ -1176,8 +1176,8 @@
     },
     grl_paladin: {
       id: 'grl_paladin', faction: 'grail', name: 'Grail Paladin',
-      role: 'infantry', cost: 27, squadSize: 12,
-      hp: 168, armor: 16, shield: 0.38, speed: 74,
+      role: 'infantry', cost: 25, squadSize: 12,
+      hp: 174, armor: 16, shield: 0.38, speed: 74,
       attack: 35, damageType: 'sacred', cooldown: 0.98, range: 24,
       radius: 8.8, scale: 1.08, mass: 1.65, morale: 100,
       resists: { sacred: 0.45, fire: 0.85, arcane: 0.82 },
@@ -1187,8 +1187,8 @@
     },
     grl_knight: {
       id: 'grl_knight', faction: 'grail', name: 'Knight of the Realm',
-      role: 'cavalry', cost: 39, squadSize: 10,
-      hp: 215, armor: 17, shield: 0.28, speed: 148,
+      role: 'cavalry', cost: 36, squadSize: 10,
+      hp: 222, armor: 17, shield: 0.28, speed: 148,
       attack: 42, damageType: 'pierce', cooldown: 1.18, range: 32,
       radius: 13.5, scale: 1.24, mass: 3.6, morale: 96,
       resists: { slash: 0.85, fire: 0.9 },
@@ -1249,7 +1249,7 @@
     },
     vam_noble: {
       id: 'vam_noble', faction: 'vampires', name: 'Vampire Duelist',
-      role: 'infantry', cost: 36, squadSize: 12,
+      role: 'infantry', cost: 39, squadSize: 12,
       hp: 155, armor: 11, shield: 0.16, speed: 94,
       attack: 38, damageType: 'slash', cooldown: 0.88, range: 24,
       radius: 8.5, scale: 1.06, mass: 1.35, morale: 100,
@@ -1271,8 +1271,8 @@
     },
     vam_knight: {
       id: 'vam_knight', faction: 'vampires', name: 'Blood Knight',
-      role: 'cavalry', cost: 46, squadSize: 10,
-      hp: 215, armor: 15, shield: 0.22, speed: 146,
+      role: 'cavalry', cost: 49, squadSize: 10,
+      hp: 210, armor: 15, shield: 0.22, speed: 146,
       attack: 44, damageType: 'pierce', cooldown: 1.18, range: 32,
       radius: 13.5, scale: 1.24, mass: 3.6, morale: 100,
       resists: { poison: 0.2, sacred: 1.45, fire: 1.25 },

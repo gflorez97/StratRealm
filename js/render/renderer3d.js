@@ -2292,15 +2292,24 @@ class BattleRenderer3D {
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = 'rgba(10, 11, 17, 0.88)';
-        ctx.fillRect(-10, -24, 20, 11);
+        ctx.fillRect(-13, -24, 26, 11);
         ctx.strokeStyle = sq.side === 0 ? '#ffd05c' : '#ff5e47';
         ctx.lineWidth = 1.4;
-        ctx.strokeRect(-10, -24, 20, 11);
+        ctx.strokeRect(-13, -24, 26, 11);
+        // Colorblind-friendly faction side shape pip (West = gold circle, East = red diamond)
+        ctx.fillStyle = sq.side === 0 ? '#ffd05c' : '#ff5e47';
+        ctx.beginPath();
+        if (sq.side === 0) {
+          ctx.arc(-9, -18.5, 2.2, 0, Math.PI * 2);
+        } else {
+          ctx.moveTo(-9, -21); ctx.lineTo(-6.5, -18.5); ctx.lineTo(-9, -16); ctx.lineTo(-11.5, -18.5); ctx.closePath();
+        }
+        ctx.fill();
         ctx.fillStyle = fac.colors.trim || '#fff';
         ctx.font = 'bold 8.5px Silkscreen, "Courier New", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(sq.aliveCount, 0, -18);
+        ctx.fillText(sq.aliveCount, 2.5, -18);
         ctx.restore();
       }
     }

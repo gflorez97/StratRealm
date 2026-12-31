@@ -444,6 +444,7 @@
           if (app.renderer && app.renderer.setLightingOverride) {
             app.renderer.setLightingOverride(app.config.lighting || null);
           }
+          this.syncSetupWeatherBadge();
         });
       }
       el('sel-scale').addEventListener('change', (e) => {
@@ -501,6 +502,17 @@
 
       // Victory Buttons
       el('btn-vic-rematch').addEventListener('click', () => { app.sound.unlock(); app.rematch(); });
+      const vicShare = el('btn-vic-share');
+      if (vicShare) {
+        vicShare.addEventListener('click', () => {
+          const url = app.getShareUrl();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).catch(() => {});
+          }
+          vicShare.textContent = '✓ Copied!';
+          setTimeout(() => { vicShare.textContent = '🔗 Share'; }, 1400);
+        });
+      }
       el('btn-vic-random').addEventListener('click', () => {
         app.sound.unlock();
         if (app.gameMode === 'duel') app.openDuelSetup();
@@ -650,7 +662,9 @@
       if (!wb) return;
       const biome = M.data.BIOMES[this.app.config.biomeId] || M.data.BIOMES.steppe;
       const wx = (M.const.WEATHER_EFFECTS && M.const.WEATHER_EFFECTS[biome.weather]) || M.const.WEATHER_EFFECTS.pollen;
-      wb.textContent = wx.icon + ' ' + wx.label;
+      const lt = this.app.config.lighting;
+      const ltTag = lt === 'night' ? ' · 🌙 Night' : lt === 'blood_moon' ? ' · 🩸 Blood Moon' : lt === 'eclipse' ? ' · ◉ Eclipse' : '';
+      wb.textContent = wx.icon + ' ' + wx.label + ltTag;
       wb.title = biome.name + ' — ' + wx.summary + ' | Hills give +10% dmg/rng, Roads +14% spd, Forests/Walls -18–20% ranged dmg, Mud/Fords slow movement.';
     }
 
@@ -664,7 +678,9 @@
       el('hud-biome').textContent = biome.name;
       const hw = el('hud-weather');
       if (hw) {
-        hw.textContent = wx.icon + ' ' + wx.label;
+        const lt = this.app.sim.lightingOverride;
+        const ltTag = lt === 'night' ? ' · 🌙 Night' : lt === 'blood_moon' ? ' · 🩸 Blood Moon' : lt === 'eclipse' ? ' · ◉ Eclipse' : '';
+        hw.textContent = wx.icon + ' ' + wx.label + ltTag;
         hw.title = wx.summary + ' | Terrain: High ground +10% dmg/rng · Cover -12–20% ranged dmg · Road +14% spd · Mud/Ford slow';
       }
 

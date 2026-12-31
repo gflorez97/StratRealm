@@ -1,49 +1,50 @@
 # StratRealm — Next Steps & Roadmap
 
 ## Recently Completed
-- **Terrain, Elevation, Cover & Weather Engine**: 24px elevation/cover grids, hill/ridge combat bonuses (`+10%` ranged / `+8%` melee downhill, high-ground ranged reach), ranged cover mitigation (`12–20%`), mud/road/shallow-ford/rubble/ice physics, 16 biome weather modifiers with HUD badges & live Unit Inspector terrain pills, and zero blocked initial spawns across all 18 biomes.
+- **Terrain, Elevation, Cover & Weather Engine**: 24px elevation/cover grids, hill/ridge bonuses (`+10%` ranged / `+8%` melee downhill), ranged cover (`12–20%`), mud/road/shallow-ford/rubble/ice physics, 16 biome weather modifiers, zero blocked initial spawns across all 18 biomes, and zero submerged dry shoreline cells across all 18 biomes.
 - **Dominions-Style 3D Battlefield (Three.js r188 ESM)**:
-  - Vendored `three@0.188.0` (`three.module.js` + `three.core.js`) via native `<script type="importmap">` — zero-build, GitHub Pages & `play.bat` compatible, with `?renderer=2d` / `file://` safe-mode fallback.
-  - Smooth heightmap terrain (`120×70`), slope-based cliff strata shading, tabletop diorama slab with river-mouth cross-section caps, animated water/lava/plasma/ice surfaces with shoreline foam, biome sky horizon gradients, sculpted sun + rim lighting, and half-res terrain-draped decals.
-  - Paved stone/basalt/steel 3D bridges with flush wedge approach ramps and piers, exposed cobble shallow fords, `getWalkHeightAt` deck alignment, and strict non-flying water/lava/obstacle blocking (including knockback, summons, setup drag, and routing units).
-  - Distinct low-poly 3D biome landmarks (sakura cherry trees, Torii gates, Grail pavilions, neon Megacity towers, Gothic vampire crypts, stepped Sun Temples, brass foundry smokestacks, Tercio ramparts, void monoliths, chronal machines) with baked static shadows, dashed cover rings, and tree canopy fade for selected units.
-  - Per-battle dynamic sprite atlas (`buildBattleAtlas` + `preloadExternalManifest` + live `onExternalLoaded` card portrait refresh), unlit `fwidth()` anti-shimmer pixel-art billboards, tiered giant/titan scaling, widened formations, terrain-conforming AoE rings/shockwaves, thick additive 3D beams/chains, meteor & projectile trails, 6-slot pooled spell lights, and crisp `#battle-hud-canvas` overlay (HP bars, crowns, live-bearer squad banners, `▲ HIGH` markers, selection beacon, weather, minimap).
+  - Vendored `three@0.188.0` via native `<script type="importmap">`, zero-build GitHub Pages & `play.bat` compatible, with `3D / 2D Safe Mode` toggles on Title, Setup, and Mobile tabs plus `#renderer-fallback-banner` on WebGL/`file://` fallback.
+  - Heightmap terrain (`120×70`) with slope cliff strata, tabletop diorama slab with river-mouth caps, animated water/lava/plasma/ice surfaces, half-res decals draped over both terrain **and** bridge decks, low-poly 3D biome landmarks with baked static shadows, and tree canopy fade for selected units.
+  - Full-span bank-height sampling for clip-free 3D bridges, shallow cobble fords, strict non-flying water/lava/obstacle blocking, throttled floating callouts (`COVER!`, `HIGH!`, `BLOCK!`, `CHARGE!`), and colorblind-friendly West/East shape pips (`●` / `◆`) on squad banners.
+  - Reduced Spectacle / Performance Mode toggle (`localStorage`-persisted) capping DPR, particles, decals, weather motes, and projectile trails.
+- **Complete Custom Pixel-Art Roster (`105/105` units + alt forms × 3 keyframes = `315` PNGs)**: Generated & packed complete 3-pose PNG sprite sets for `xen_stalker`, `xen_ravager`, `xen_matriarch`, `xen_queen`, and `tmp_superman`. Zero procedural fallbacks remain in the entire game!
+- **Interactive Environments, Audio & Presentation**:
+  - Destructible barricades (intact → cracked → passable `RUBBLE` + `12%` cover) and destructible bridges (only collapse if another crossing remains intact).
+  - Encounter lighting modifiers (`Night`, `Blood Moon`, `Eclipse`) in Custom Setup, Gauntlet encounter choices, and live HUD badges.
+  - Passive battlefield Magic Sites / Shrines (`Healing Well` & `Mana Nexus`) placed cleanly on dry banks away from rivers/bridges.
+  - Biome/lighting-tuned procedural WebAudio ambience beds and faction-tuned victory fanfare flourishes.
+- **Replay, Analytics & Accessibility (Pure Autobattler)**:
+  - Pause + single-frame step (`1/60s`, `▸|` button / `.` key).
+  - Shareable seeded battle URLs (`🔗` button during battle & Victory modal).
+  - Victory modal horizontal damage share bar chart (`#vic-chart`) with top-3 role breakdown, plus accurate burn/poison/fire-death DoT damage and kill attribution.
+  - `localStorage`-persisted Reduced Camera Shake/Motion and Larger HUD Text toggles, compact Title layout fitting above the fold at `1280×800`.
+- **Lore-Faithful Cost & Balance Pass**: Calibrated Space Marines (`5% → 50%`, 1 Marine beats 4 Skeletons `3/5`), Starlight Order / Jedi (`50%`, priced for multi-Hoplite individual strength), Hoplites (`7% → 33%`), Samurai (`33% → 57%`), Dwarves, Tercios, Xenos (`0% → 23%`), Grail (`10% → 25%`), and Dragons (`drg_elder` buffed).
 
 ---
 
-## 1. Immediate 3D Polish & Hardening (Next Sprint)
-- **Throttle clustered combat callouts**: Cap/stagger simultaneous `HIGH!`, `COVER!`, and `BLOCK!` floating texts per area so intense bridge clashes stay crisp and readable.
-- **Missing unit PNG sprites (5 units / 15 PNGs)**: Generate Nano Banana sprite sets for `xen_stalker`, `xen_ravager`, `xen_matriarch`, `xen_queen`, and `tmp_superman` so 100% of the roster uses custom PNG art.
-- **End-to-end soak & fallback verification**:
-  - Run an 8+ wave Gauntlet Run verifying `clearBattleScene()` and dynamic atlas rebuilds keep GPU geometry/texture counts flat (zero VRAM leaks).
-  - Test direct `file://` double-click fallback into 2D safe mode and surface a subtle banner when WebGL auto-falls back.
-  - Surface the `3D / 2D Safe Mode` toggle on the Title screen and mobile drawer menu (currently in `#setup-topbar`).
-- **Remaining minor terrain/visual polish**:
-  - Smooth the remaining 2 bilinear shoreline edge cells beside `-36` riverbeds (`cherry_citadel`, `orbital`).
-  - Render persistent scorch/blood decals on top of bridge decks (not only the riverbed underneath).
-  - Add an optional **Reduced Spectacle / Performance Mode** (adaptive particle/decal/trail limits for low-end mobile GPUs and Mythic `14,000+` pt battles).
-  - Clean up unused `cloudTint` fields in `js/data/biomes.js` and audit `DOMINIONS_3D_PLAN.md` checklist status.
+## 1. Immediate Polish & Balance Finishing Pass
+- **Round-robin fine-tuning (equal-budget target ~40–60%)**:
+  - Trim top outliers (`eldritch` `87%`, `dragons` `75%`, `vampires` `74%`) and nudge trailing armies (`xenos` `23%`, `grail` `25%`, `angels` `30%`, `hoplites` `33%`, `lizardmen` `34%`) using a larger 100+ battle seed sweep.
+  - Check `xen_drone` (`8g`) vs `hop_hoplite` (`14g`) 1v1 realism (currently Drone wins `4/5` despite lower cost).
+- **8-wave Gauntlet VRAM soak test & `file://` verification**:
+  - Run a host-side Playwright/headless-Chromium script reading `app.renderer.renderer.info.memory` (`geometries`, `textures`) across Waves 1–8 to prove zero GPU leaks.
+  - Verify direct `file://` double-click launch shows the 2D safe-mode banner cleanly and loads without console blockers.
+- **Mobile landscape & narrow-screen HUD polish**:
+  - Audit `#battle-controls` and `#victory-overlay` at `844×390` landscape and `360×640` compact portrait.
 
-## 2. Battlefield Spectacle & Interactive Environments
-- **Destructible bridges, barricades & props**: Leverage the keyed `bridgeMeshes` and `barricadeMeshes` Maps in `js/render/renderer3d.js` to add cracked states, artillery collapses, and rerouting around ruined spans.
-- **Encounter lighting modifiers**: Wire `renderer3d.setLightingOverride('night' | 'blood_moon' | 'eclipse')` into Gauntlet encounters and Custom Battle selectors (plus matching moonlight/torch ambience and weather variants).
-- **Objectives & magic sites**: Use `renderer3d.addGroundMarker(...)` for capturable shrines, healing wells, mana nexuses, and commander-ability target reticles.
-- **Presentation polish**: Add distinct biome ambient audio beds, faction victory animations/fanfare, and richer pre-battle matchup title cards.
+## 2. Battlefield Spectacle & Environmental Depth
+- **Richer shrine & bridge destruction visuals**: Add flickering bridge-collapse smoke plumes, cracked plank decals, and shrine aura beam columns so contested objectives stand out in wide zooms.
+- **Weather-paired lighting events**: Dynamic lightning flashes during `sparks`/`neon_rain` and drifting ash glow spikes during `Blood Moon` / `Eclipse`.
+- **Distinct faction victory animations**: Celebratory horn/banner surge or leaping cheer animation on surviving squads during the victory slow-mo moment.
+- **Post-battle timeline chart**: Expand the text `.battle-timeline` strip in `#victory-overlay` into a tiny crisp pixel-art sparkline showing alive-power curves over time (`0s → end`).
 
-## 3. Strategic & Tactical Depth
-- **Live battle commands**: Add direct squad focus-fire, retreat, hold-ridge, and rally shortcuts.
-- **Formation-specific passive bonuses**: Give Phalanx anti-charge brace, Wedge charge impact bonus, Skirmish extra ranged cover, and Line improved morale retention.
-- **Commander abilities**: Limited-charge active orders per army (warhorn rally, volley fire, arcane surge, artillery strike).
-- **Colorblind & clarity options**: Add distinct faction shape/emblem patterns on squad flags and HP bars (especially helpful in mirror or red-vs-red matchups like Hoplites vs Dragons).
+## 3. Content, Roster & Gauntlet Progression (Pure Autobattler)
+- **Gauntlet depth**: Add more campaign branches beyond Vanguard/Swarm/Champion Host, multi-phase boss mechanics (alternating shields/weather shifts/shrine pulses), relic synergies, and reward skips.
+- **New encounter modifiers**: *Narrow Bridge* (central span only), *Air Superiority* (bonus flyer speed), *Endless Reinforcements*, and *Fog of War* (tighter ranged visibility).
+- **Daily seeded runs & custom URL armies**: Extend shareable URLs to encode exact drafted custom squad lists (not only faction default armies) plus a Daily Seeded Gauntlet challenge button.
+- **Expand Unique heroes & new realms**: Add 2–3 new iconic realms/Unique champions using the data-driven `theme3d` biome descriptor (zero `renderer3d.js` changes needed).
 
-## 4. Content, Roster & Gauntlet Progression
-- **Gauntlet depth**: Add more campaign branches beyond Vanguard/Swarm/Champion Host, multi-phase boss mechanics (heal shrines, weather shifts, alternating shields/immunities), relic synergies, reward skips/rerolls, and objective chains.
-- **Encounter modifiers**: Add *Night Battle*, *Blood Moon*, *Narrow Bridge*, *Air Superiority*, and *Endless Reinforcements* modifiers.
-- **Roster & doctrines**: Expand Unique heroes with distinct abilities and add faction doctrines without blanket realm-wide stat multipliers.
-- **Daily seeded runs & sharing**: Add daily seeded Gauntlet challenges, shareable battle URL seeds/setups, and unlockable cosmetic banners/decals.
-
-## 5. Replay, Review, Accessibility & Future Tech
-- **Seeded battle replays**: Expand battle timelines into replayable snapshots with a timeline scrubber, decisive-moment jump markers, and per-side damage breakdown charts.
-- **Frame-step & debug controls**: Add single-tick (`1/60s`) pause-step controls and optional terrain/cover/elevation overlay toggle for balancing and inspection.
-- **Accessibility**: Add reduced camera shake/motion toggle, larger HUD text scaling, and mobile landscape layout polish.
-- **Future backend option**: Re-evaluate migrating `js/render/renderer3d.js` internally from `WebGLRenderer` (WebGL 2) to `WebGPURenderer` + TSL once mobile/desktop WebGPU support and shader tooling mature (gameplay, data, and UI remain decoupled).
+## 4. Technical & Future Roadmap
+- **Full seeded replay scrubber**: Optional lightweight keyframe snapshots (every `1s`) for scrubbing backward through finished battles without RAM bloat.
+- **Terrain inspection overlay**: Optional dev/balance hotkey showing elevation levels, cover %, and impassable cells in 3D.
+- **Future backend option**: Re-evaluate migrating `js/render/renderer3d.js` internally from `WebGLRenderer` (WebGL 2) to `WebGPURenderer` + TSL once browser/mobile WebGPU support matures (keeping simulation, data, and UI untouched).

@@ -882,13 +882,18 @@
 
     const getWorldHeightAt = (x, y) => bilinear(worldHeightGrid, x, y);
 
-    // Finalize bridge endpoint bank heights so 3D bridges rest squarely bank-to-bank with smooth approach ramps!
+    // Finalize bridge endpoint bank heights sampling the FULL span width so hillsides never poke through bridge corners!
     for (const br of bridges) {
-      const hL = getWorldHeightAt(br.startX - 18, br.y);
-      const hR = getWorldHeightAt(br.endX + 18, br.y);
-      br.startY = Math.max(waterY + 12, hL);
-      br.endY = Math.max(waterY + 12, hR);
-      br.deckY = Math.max(br.startY, br.endY, waterY + 16) + 2;
+      let maxL = waterY + 12;
+      let maxR = waterY + 12;
+      for (const fy of [-1, -0.5, 0, 0.5, 1]) {
+        const sy = br.y + fy * br.halfH;
+        maxL = Math.max(maxL, getWorldHeightAt(br.startX - 18, sy), getWorldHeightAt(br.startX, sy));
+        maxR = Math.max(maxR, getWorldHeightAt(br.endX + 18, sy), getWorldHeightAt(br.endX, sy));
+      }
+      br.startY = maxL;
+      br.endY = maxR;
+      br.deckY = Math.max(br.startY, br.endY, waterY + 18) + 4;
     }
 
     // Walkable height for units, shadows, decals, projectiles & AoE rings (lifts cleanly onto bridge decks!)

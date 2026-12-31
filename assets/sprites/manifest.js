@@ -1108,7 +1108,8 @@
     "anchorY": 61,
     "poses": {
       "0": "assets/sprites/xenos/xen_matriarch_0.png",
-      "1": "assets/sprites/xenos/xen_matriarch_1.png"
+      "1": "assets/sprites/xenos/xen_matriarch_1.png",
+      "2": "assets/sprites/xenos/xen_matriarch_2.png"
     }
   },
   "xen_queen": {
@@ -1118,7 +1119,8 @@
     "anchorY": 125,
     "poses": {
       "0": "assets/sprites/xenos/xen_queen_0.png",
-      "1": "assets/sprites/xenos/xen_queen_1.png"
+      "1": "assets/sprites/xenos/xen_queen_1.png",
+      "2": "assets/sprites/xenos/xen_queen_2.png"
     }
   },
   "xen_ravager": {
@@ -1150,7 +1152,8 @@
     "anchorY": 61,
     "poses": {
       "0": "assets/sprites/xenos/xen_stalker_0.png",
-      "1": "assets/sprites/xenos/xen_stalker_1.png"
+      "1": "assets/sprites/xenos/xen_stalker_1.png",
+      "2": "assets/sprites/xenos/xen_stalker_2.png"
     }
   }
 };

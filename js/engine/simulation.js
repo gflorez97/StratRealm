@@ -715,7 +715,7 @@
           if (u.burnTickTimer <= 0) {
             u.burnTickTimer = 0.25;
             const burnStacks = clamp(u.burnStacks || 1, 1, 4);
-            this._applyRawDamage(u, 4.5 * burnStacks, 'fire', null);
+            this._applyRawDamage(u, 4.5 * burnStacks, 'fire', u.lastBurnAttacker || null);
             if (!u.alive) continue;
             this._spawnParticle(u.x + (this.rng() - 0.5) * 10, u.y - 6, (this.rng() - 0.5) * 14, -36, '#ff7722', 3.5, 0.4);
           }
@@ -726,7 +726,7 @@
           if (u.poisonTickTimer <= 0) {
             u.poisonTickTimer = 0.30;
             const poisonStacks = clamp(u.poisonStacks || 1, 1, 5);
-            this._applyRawDamage(u, 3.2 * poisonStacks, 'poison', null);
+            this._applyRawDamage(u, 3.2 * poisonStacks, 'poison', u.lastPoisonAttacker || null);
             if (!u.alive) continue;
           }
         }
@@ -1765,7 +1765,7 @@
         }
 
         if (foe.alive && traits.indexOf('chill') !== -1) this._applyStatusEffect(foe, 'slow', 2.2, 0.56);
-        if (foe.alive && traits.indexOf('poisonHit') !== -1) this._applyStatusEffect(foe, 'poison', 3.6, 1);
+        if (foe.alive && traits.indexOf('poisonHit') !== -1) this._applyStatusEffect(foe, 'poison', 3.6, 1, attacker);
       };
 
       if (isCleave) {
@@ -2129,7 +2129,7 @@
           if (Math.hypot(foe.x - tx, foe.y - ty) <= spell.radius) {
             this._applyAttackDamage(caster, foe, spell.damage, spell.damageType);
             if (spell.slowDuration) this._applyStatusEffect(foe, 'slow', spell.slowDuration, spell.slowStrength || 0.56);
-            if (spell.burnDuration) this._applyStatusEffect(foe, 'burn', spell.burnDuration, 1);
+            if (spell.burnDuration) this._applyStatusEffect(foe, 'burn', spell.burnDuration, 1, caster);
             if (spell.rootDuration) this._applyStatusEffect(foe, 'root', spell.rootDuration);
             if (spell.blindDuration) this._applyStatusEffect(foe, 'blind', spell.blindDuration);
             if (spell.id === 'emp_pulse' && foe.energyShield > 0) {
@@ -2205,7 +2205,7 @@
           if (d <= spell.length && Math.abs(angleDiff(Math.atan2(foe.y - caster.y, foe.x - caster.x), baseA)) <= spell.angle) {
             this._applyAttackDamage(caster, foe, spell.damage, spell.damageType);
             if (spell.slowDuration) this._applyStatusEffect(foe, 'slow', spell.slowDuration, spell.slowStrength || 0.56);
-            if (spell.burnDuration) this._applyStatusEffect(foe, 'burn', spell.burnDuration, 1);
+            if (spell.burnDuration) this._applyStatusEffect(foe, 'burn', spell.burnDuration, 1, caster);
           }
         });
       } else if (spell.type === 'storm' || spell.type === 'gravity') {
@@ -2279,7 +2279,7 @@
               if (!foe.alive || foe.side === p.side) return;
               if (Math.hypot(foe.x - p.tx, foe.y - p.ty) <= p.splash) {
                 this._applyAttackDamage(p.attackerRef || { id: p.attackerId, side: p.side, def: p.attackerDef, kills: 0 }, foe, p.damage, p.damageType, true);
-                if (p.damageType === 'fire') this._applyStatusEffect(foe, 'burn', 2.2, 1);
+                if (p.damageType === 'fire') this._applyStatusEffect(foe, 'burn', 2.2, 1, p.attackerRef || null);
               }
             });
           } else {
@@ -2302,7 +2302,7 @@
                 this._applyAttackDamage(p.attackerRef || { id: p.attackerId, side: p.side, def: p.attackerDef, kills: 0 }, foe, p.damage, p.damageType, true);
                 if (p.attackerDef && p.attackerDef.traits) {
                   if (p.attackerDef.traits.indexOf('chill') !== -1) this._applyStatusEffect(foe, 'slow', 2.0, 0.56);
-                  if (p.attackerDef.traits.indexOf('poisonHit') !== -1) this._applyStatusEffect(foe, 'poison', 3.0, 1);
+                  if (p.attackerDef.traits.indexOf('poisonHit') !== -1) this._applyStatusEffect(foe, 'poison', 3.0, 1, p.attackerRef || null);
                 }
               }
             });
@@ -2338,7 +2338,7 @@
                 this._applyAttackDamage(p.attackerRef || { id: p.attackerId, side: p.side, def: p.attackerDef, kills: 0 }, target, p.damage, p.damageType, true);
                 if (p.attackerDef && p.attackerDef.traits) {
                   if (p.attackerDef.traits.indexOf('chill') !== -1) this._applyStatusEffect(target, 'slow', 2.0, 0.56);
-                  if (p.attackerDef.traits.indexOf('poisonHit') !== -1) this._applyStatusEffect(target, 'poison', 3.0, 1);
+                  if (p.attackerDef.traits.indexOf('poisonHit') !== -1) this._applyStatusEffect(target, 'poison', 3.0, 1, p.attackerRef || null);
                 }
               }
               this.projectiles.splice(i, 1);
@@ -2389,7 +2389,7 @@
             if (d <= sp.radius) {
               const falloff = 1 - (d / sp.radius) * 0.4;
               this._applyAttackDamage(m.caster, foe, sp.damage * falloff, sp.damageType);
-              if (sp.burnDuration) this._applyStatusEffect(foe, 'burn', sp.burnDuration, 1);
+              if (sp.burnDuration) this._applyStatusEffect(foe, 'burn', sp.burnDuration, 1, m.caster);
               if (!foe.fearless) foe.morale -= 18;
             }
           });
@@ -2446,17 +2446,19 @@
       }
     }
 
-    _applyStatusEffect(target, type, duration, strength) {
+    _applyStatusEffect(target, type, duration, strength, attacker) {
       if (!target || !target.alive || !duration || duration <= 0) return;
       if (type === 'burn') {
         const wasActive = (target.burnTimer || 0) > 0;
         target.burnTimer = Math.max(target.burnTimer || 0, duration);
         target.burnStacks = clamp(wasActive ? (target.burnStacks || 0) + (strength || 1) : (strength || 1), 1, 4);
+        if (attacker) target.lastBurnAttacker = attacker;
         if (!wasActive) target.burnTickTimer = 0;
       } else if (type === 'poison') {
         const wasActive = (target.poisonTimer || 0) > 0;
         target.poisonTimer = Math.max(target.poisonTimer || 0, duration);
         target.poisonStacks = clamp(wasActive ? (target.poisonStacks || 0) + (strength || 1) : (strength || 1), 1, 5);
+        if (attacker) target.lastPoisonAttacker = attacker;
         if (!wasActive) target.poisonTickTimer = 0;
       } else if (type === 'slow') {
         const wasActive = (target.slowTimer || 0) > 0;
@@ -2605,11 +2607,19 @@
       }
     }
 
-    _applyRawDamage(foe, dmg, dmgType) {
+    _applyRawDamage(foe, dmg, dmgType, attacker) {
       if (!foe.alive) return;
       const resist = (foe.def.resists && foe.def.resists[dmgType] !== undefined) ? foe.def.resists[dmgType] : 1.0;
-      foe.hp -= dmg * resist;
-      if (foe.hp <= 0) this._killUnit(foe, null);
+      const finalDmg = dmg * resist;
+      foe.hp -= finalDmg;
+      if (attacker && attacker.side !== undefined) {
+        this.stats.sides[attacker.side].dmgDealt += finalDmg;
+        const rKey = (attacker.def && attacker.def.role) || 'infantry';
+        const rMap = this.stats.sides[attacker.side].roleDmg;
+        if (rMap) rMap[rKey] = (rMap[rKey] || 0) + finalDmg;
+        if (attacker.dmgDealt !== undefined) attacker.dmgDealt += finalDmg;
+      }
+      if (foe.hp <= 0) this._killUnit(foe, attacker || null);
     }
 
     _killUnit(foe, killer) {
@@ -2725,7 +2735,7 @@
         }
         this.grid.queryRadius(foe.x, foe.y, 40, (idx) => {
           const o = this.units[idx];
-          if (o.alive && o.side !== foe.side) this._applyRawDamage(o, 15, 'fire');
+          if (o.alive && o.side !== foe.side) this._applyRawDamage(o, 15, 'fire', foe);
         });
       }
 
