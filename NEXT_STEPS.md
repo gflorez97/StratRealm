@@ -1,6 +1,17 @@
 # StratRealm — Next Steps & Roadmap
 
 ## Recently Completed
+- **Engine & Movement / Flow-Field Pathfinding Overhaul** (`js/engine/simulation.js`):
+  - **Zero-GC Global `48px` Terrain Flow-Field (`50×30 = 1,500` cells)**: pre-allocated typed arrays (`_navCost`, `_navDist0/1`, `_navDx0/1`, `_navDy0/1`, `_fordLoad`) using 36-pass alternating-direction Chamfer relaxation with bank-clearance penalties (`+0.85` on shoreline edge subcells) and road-corner protection; automatically marked dirty on barricade breach and bridge collapse (`_navDirty`, `_navVersion`).
+  - **Load-Balanced Multi-Bridge Selection & Hysteresis**: `_pickBestFord()` balances distance, goal alignment, and live bridge congestion (`_fordLoad`) across 7 staggered crossing lanes with sticky commit locking so units stop flip-flopping on riverbanks, and invalidates immediately if a span collapses.
+  - **Clean Formation / Retreat / Wall Escape Mechanics**: fixed non-routing tactical/survival retreat border-pinning (now withdraws to own rear flank instead of `y=-40`/`WORLD_H+40`), relaxed `hold` slot hysteresis (`16px → 28px`) to stop rank-2 thrashing, gated forward-slip around engaged friendly spines to advancing squads, throttled line-of-sight obstacle checks (`& 7` frame mask), recovered blocked border cells via adjacent flow sampling, and pooled `_peelSet` to cut target-search GC.
+  - **Verified Benchmark Deltas (30s battles @ `1/30s`, `verify_pathfinding.mjs`)**:
+    - Narrow bridge choke (`hop vs ter`): `9.5% → 2.9%` stuck (`122/1286 → 25/859`, kills `81 → 108`).
+    - Collapsed North bridge reroute: `5.7% → 3.0%` stuck (`34/595 → 24/801`, crossed `0 → 38`).
+    - Desert oasis obstacle (`nap vs und`): `3.1% → 1.3%` stuck (`63/2037 → 25/1934`, crossed `70 → 80`).
+    - Forest & barricades (`grail vs liz`): `1.9% → 1.5%` stuck (`14/743 → 15/1002`, crossed `54 → 65`).
+    - River 3-bridge (`hoplites vs sam`): `1.5% → 2.1%` stuck (`9/618 → 15/710`, crossed `0 → 1`).
+    - `Mythic` river perf (`1,884` units): **`56.71 → 29.73 ms/tick`** (`1.9×` faster; standalone `steppe` `1,733` units: `22.85 ms/tick`).
 - **Wave 2 — Spectacle, Audio & "Watchability"**:
   - **Cinematic Director v2** (`js/engine/director.js`): event-priority camera focus queue (`bridge_collapse` p4, `boss_phase2` p4, `transform` p3, `heavy_slam` p2) smoothly tracking dramatic beats and returning to hotspots.
   - **Faction-Distinct WebAudio SFX** (`js/audio/sound.js`): added `playVolley()` (musket volley crack), `playMgBurst()` (suppression chatter), `playDiveWhistle()` (`ax_stuka`), and `playGong()` (celestial Jade Dragon ascensions).

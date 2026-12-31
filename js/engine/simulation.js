@@ -41,6 +41,9 @@
       this.timelineTimer = 0;
       this.replayFrames = [];
       this.replayTimer = 0;
+      this._navDirty = true;
+      this._navRefreshTimer = 0;
+      this._fordLoadTimer = 0;
       this.weatherShifted = false;
       this.weatherShiftTime = 42;
       this.sideMods = [null, null];
@@ -59,6 +62,24 @@
       this.frameCounter = 0;
       this._idMap = new Map();
       this._sqMap = new Map();
+      this._peelSet = new Set();
+      this._navCell = 48;
+      this._navCols = Math.ceil(C.WORLD_W / 48);
+      this._navRows = Math.ceil(C.WORLD_H / 48);
+      const navN = this._navCols * this._navRows;
+      this._navCost = new Float32Array(navN);
+      this._navDist0 = new Float32Array(navN);
+      this._navDist1 = new Float32Array(navN);
+      this._navDx0 = new Float32Array(navN);
+      this._navDy0 = new Float32Array(navN);
+      this._navDx1 = new Float32Array(navN);
+      this._navDy1 = new Float32Array(navN);
+      this._navDirty = true;
+      this._navVersion = 0;
+      this._navRefreshTimer = 0;
+      this._fordLoad = new Uint16Array(16);
+      this._fordLoadTimer = 0;
+      this._navTmp = { dx: 0, dy: 0, dist: 1e9 };
       this._uniqueUnitIdsBySide = [new Set(), new Set()];
     }
 
@@ -86,6 +107,9 @@
       this.weatherShiftTime = 38 + this.rng() * 14;
       this.replayFrames = [];
       this.replayTimer = 0;
+      this._navDirty = true;
+      this._navRefreshTimer = 0;
+      this._fordLoadTimer = 0;
       this.encounterMod = config.encounterMod || null;
       this.dailyMode = !!config.dailyMode;
       this.isGauntlet = !!config.gauntlet;
@@ -163,6 +187,9 @@
       this.timelineTimer = 0;
       this.replayFrames = [];
       this.replayTimer = 0;
+      this._navDirty = true;
+      this._navRefreshTimer = 0;
+      this._fordLoadTimer = 0;
       this.weatherShifted = false;
       this.weatherShiftTime = 42;
 
@@ -616,6 +643,23 @@
         if (units[i].alive) {
           this.grid.insert(i, units[i].x, units[i].y);
         }
+      }
+
+      // 1b. Refresh coarse terrain flow-field (48px cells) & bridge congestion counts (zero GC!)
+      this._navRefreshTimer -= dt;
+      if (this._navDirty || this._navRefreshTimer <= 0) {
+        if (this._navDirty) {
+          this._rebuildNavCost();
+          this._navVersion++;
+        }
+        this._rebuildNavFields();
+        this._navDirty = false;
+        this._navRefreshTimer = n > 800 ? 1.5 : 1.0;
+      }
+      this._fordLoadTimer -= dt;
+      if (this._fordLoadTimer <= 0) {
+        this._fordLoadTimer = 0.35;
+        this._refreshFordLoad();
       }
 
       // 2. Refresh squad centroids reusing pooled Map (zero GC churn!)
@@ -1126,16 +1170,23 @@
           if (u.stuckCheckTimer <= 0) {
             const moved = Math.hypot(u.x - u.lastCheckX, u.y - u.lastCheckY);
             const wantsAdvance = u.aiState === 'advance' || u.aiState === 'flank' || u.aiState === 'skirmish';
-            if (u.lastDesiredSpeed > 20 && moved < 10 && !u.inRangeLocked && !holdingSteady && u.rootTimer <= 0 && !u.casting) {
+            if (u.lastDesiredSpeed > 20 && moved < 11 && !u.inRangeLocked && !holdingSteady && u.rootTimer <= 0 && !u.casting) {
               u.stallCount = (u.stallCount || 0) + 1;
-              if (u.lastTerrainBlocked || u.recentBlockedTimer > 0) {
+              const terrainStall = u.lastTerrainBlocked || u.recentBlockedTimer > 0;
+              if (terrainStall && !u.flying && this.terrain) {
+                const nf = this._sampleNavFlow(u.side, u.x, u.y);
+                if (nf.dist > 1 && nf.dist < 1e8 && (nf.dx !== 0 || nf.dy !== 0)) {
+                  u.detourTimer = 0.62;
+                  u.detourAngle = Math.atan2(nf.dy, nf.dx);
+                } else {
+                  u.avoidDir = -u.avoidDir;
+                  u.detourTimer = 0.78;
+                  u.detourAngle = Math.atan2(dy, dx) + u.avoidDir * 1.25;
+                }
+                u.retargetTimer = 0;
+              } else if (wantsAdvance && (!sq || sq.order !== 'hold' || sq.holdBroken) && u.stallCount >= 2) {
                 u.avoidDir = -u.avoidDir;
-                u.detourTimer = 0.95;
-                u.detourAngle = Math.atan2(dy, dx) + u.avoidDir * 1.25;
-                if (u.retargetTimer > 0.1) u.retargetTimer = 0;
-              } else if (wantsAdvance && u.stallCount >= 2) {
-                u.avoidDir = -u.avoidDir;
-                u.detourTimer = 0.72;
+                u.detourTimer = 0.66;
                 u.detourAngle = Math.atan2(dy, dx) + u.avoidDir * 1.05;
                 u.retargetTimer = 0;
                 u.stallCount = 0;
@@ -1145,7 +1196,7 @@
             }
             u.lastCheckX = u.x;
             u.lastCheckY = u.y;
-            u.stuckCheckTimer = 0.58 + this.rng() * 0.22;
+            u.stuckCheckTimer = 0.55 + this.rng() * 0.22;
           }
           u.lastTerrainBlocked = false;
 
@@ -1214,17 +1265,17 @@
             let holdAtSlot = false;
             let returnToSlot = false;
             const hasActiveRiver = !u.flying && terrain && terrain.biome && terrain.biome.hasRiver && terrain.biome.riverType !== 'ice' && terrain.getRiverXAt && terrain.fords && terrain.fords.length > 0;
-            if (survivalRetreat) {
-              u.retreatTimer = 1.2;
+            if (survivalRetreat || (sq && sq.tactic === 'retreat' && !u.fearless)) {
+              if (survivalRetreat) u.retreatTimer = 1.2;
               u.aiState = 'retreat';
-              const exit = this._findNearestEdgeExit(u);
-              goalX = exit.x;
-              goalY = exit.y;
-            } else if (sq && sq.tactic === 'retreat' && !u.fearless) {
-              u.aiState = 'retreat';
-              const exit = this._findNearestEdgeExit(u);
-              goalX = exit.x;
-              goalY = exit.y;
+              // Tactical/survival retreat falls back toward own rear flank instead of pinning onto invisible world borders!
+              const ownBackX = u.side === 0 ? 115 : C.WORLD_W - 115;
+              const safeY = clamp(u.y + (u.y < C.WORLD_H * 0.5 ? 40 : -40), 110, C.WORLD_H - 110);
+              goalX = ownBackX;
+              goalY = safeY;
+              if (Math.hypot(u.x - goalX, u.y - goalY) <= 46) {
+                holdAtSlot = true;
+              }
             } else if (u.detourTimer > 0 && !holdingSteady) {
               // Brief committed perpendicular step to clear a real terrain obstacle corner
               goalX = clamp(u.x + Math.cos(u.detourAngle) * 140, 40, C.WORLD_W - 40);
@@ -1249,7 +1300,7 @@
                 returnToSlot = true;
                 goalX = slotX;
                 goalY = slotY;
-                if (distFromSlot <= 16) holdAtSlot = true;
+                if (distFromSlot <= 28) holdAtSlot = true;
               }
             } else if (sq && sq.order === 'guard' && d > 210 && enemyAlive > 6) {
               u.aiState = 'guard';
@@ -1292,56 +1343,72 @@
               u.facing = (d < 460 && Math.abs(dx) > 12) ? (dx >= 0 ? 1 : -1) : forwardFacing;
               u.angle = u.facing >= 0 ? 0 : Math.PI;
             } else {
-              // Clean bridge crossing state machine with lane staggering so squads queue smoothly across narrow spans!
+              // Load-balanced multi-bridge crossing state machine + smooth global flow-field fallback!
+              let useFlowDir = false;
               if (hasActiveRiver) {
                 const rXHere = terrain.getRiverXAt(u.y);
                 const rXGoal = terrain.getRiverXAt(goalY);
                 const crossing = rXHere !== null && rXGoal !== null &&
                   Math.abs(u.x - rXHere) > 10 &&
                   (u.x - rXHere) * (goalX - rXGoal) < 0;
-                const ford = terrain.getNearestFord(u.x, u.y);
+                const ford = crossing ? this._pickBestFord(u, goalX, goalY) : terrain.getNearestFord(u.x, u.y);
                 if (ford) {
-                  const safeHalfH = Math.max(18, ford.halfH - (ford.shallow ? 10 : 18));
-                  const laneOff = (((u.id % 5) - 2) / 2.2) * safeHalfH * 0.78;
+                  const safeHalfH = Math.max(18, ford.halfH - (ford.shallow ? 9 : 16));
+                  const laneOff = (((u.id % 7) - 3) / 3.2) * safeHalfH * 0.84;
                   const laneY = ford.y + laneOff;
-                  const onBridgeSpanX = Math.abs(u.x - ford.x) < ford.halfW + 34;
+                  const onBridgeSpanX = Math.abs(u.x - ford.x) < ford.halfW + 38;
                   if (crossing) {
                     if (onBridgeSpanX && Math.abs(u.y - ford.y) <= safeHalfH) {
-                      goalX = ford.x + (goalX > ford.x ? ford.halfW + 64 : -(ford.halfW + 64));
+                      goalX = ford.x + (goalX > ford.x ? ford.halfW + 72 : -(ford.halfW + 72));
                       goalY = clamp(laneY, ford.y - safeHalfH, ford.y + safeHalfH);
                     } else if (Math.abs(u.y - ford.y) > safeHalfH) {
                       const bankSign = u.x < ford.x ? -1 : 1;
-                      goalX = ford.x + bankSign * (ford.halfW + 26 + ((u.id % 3) * 14));
+                      goalX = ford.x + bankSign * (ford.halfW + 32 + ((u.id % 4) * 16));
                       goalY = laneY;
                     } else {
-                      goalX = ford.x + (goalX > ford.x ? ford.halfW + 56 : -(ford.halfW + 56));
+                      goalX = ford.x + (goalX > ford.x ? ford.halfW + 64 : -(ford.halfW + 64));
                       goalY = laneY;
                     }
-                  } else if (onBridgeSpanX && Math.abs(u.y - ford.y) > safeHalfH && Math.abs(u.y - ford.y) < ford.halfH + 14) {
+                  } else if (onBridgeSpanX && Math.abs(u.y - ford.y) > safeHalfH && Math.abs(u.y - ford.y) < ford.halfH + 16) {
                     goalY = laneY;
                   }
+                } else if (crossing) {
+                  useFlowDir = true;
                 }
               }
 
-              // Obstacle-feeler steering (smoothly routes around desert oasis, pillars, rocks & banks!)
+              // Global Flow-Field + Obstacle-Feeler steering (routes cleanly around walls, oases, mud & collapsed bridges!)
               const gdx = goalX - u.x;
               const gdy = goalY - u.y;
               const gd = Math.hypot(gdx, gdy) || 0.001;
               if (gd > 10) {
-                const rawA = Math.atan2(gdy, gdx);
+                let rawA = Math.atan2(gdy, gdx);
                 let steerA = rawA;
                 if (!u.flying && terrain && !inHazardNow) {
+                  let lineBlocked = false;
+                  if (gd > 260 && !returnToSlot) {
+                    if (((u.id + this.frameCounter) & 7) === 0 || u._blockedLineCache === undefined) {
+                      u._blockedLineCache = this._hasBlockedBetween(u.x, u.y, goalX, goalY);
+                    }
+                    lineBlocked = u._blockedLineCache;
+                  }
+                  const wantFlow = useFlowDir || u.lastTerrainBlocked || u.recentBlockedTimer > 0 || (u.stallCount || 0) >= 2 || lineBlocked;
+                  if (wantFlow) {
+                    const nf = this._sampleNavFlow(u.side, u.x, u.y);
+                    if (nf.dist > 1 && nf.dist < 1e8 && (nf.dx !== 0 || nf.dy !== 0)) {
+                      rawA = Math.atan2(nf.dy, nf.dx);
+                    }
+                  }
                   steerA = this._steerAroundTerrain(u, rawA, Math.min(48, gd));
                   if (Math.abs(angleDiff(steerA, rawA)) > 0.08) {
                     u.lastTerrainBlocked = true;
-                    u.recentBlockedTimer = 0.65;
+                    u.recentBlockedTimer = 0.55;
                   }
                 }
-                const moveScale = returnToSlot ? Math.min(1, gd / 34) : 1.0;
+                const moveScale = returnToSlot ? Math.min(1, gd / 48) : 1.0;
                 desiredX = Math.cos(steerA) * maxSpd * moveScale;
                 desiredY = Math.sin(steerA) * maxSpd * moveScale;
                 if (returnToSlot && distFromSlot < 56) {
-                  // Face forward toward the enemy while settling back into phalanx slot!
                   u.facing = forwardFacing;
                   u.angle = forwardFacing >= 0 ? 0 : Math.PI;
                 } else if (Math.abs(desiredX) > 10 && u.facingLockTimer <= 0) {
@@ -1360,13 +1427,18 @@
         }
         u.lastDesiredSpeed = Math.hypot(desiredX, desiredY);
 
-        // Fast local separation using spatial grid (rock-solid stillness for braced phalanxes & ranged lines!)
+        // Fast local separation using spatial grid + forward-slip around engaged friendly spines!
         let sepX = 0;
         let sepY = 0;
         const myR = u.hitRadius || u.radius || def.radius;
+        const dSpd = u.lastDesiredSpeed;
+        const fwdX = dSpd > 8 ? (desiredX / dSpd) : 0;
+        const fwdY = dSpd > 8 ? (desiredY / dSpd) : 0;
+        const allowSlip = dSpd > 18 && (!sqNow || sqNow.order !== 'hold' || sqNow.holdBroken);
         let neighbors = 0;
+        const maxNeighbors = n > 1000 ? 5 : 7;
         this.grid.queryRadius(u.x, u.y, myR * 2.5 + 10, (idx) => {
-          if (idx === i || neighbors > 7) return;
+          if (idx === i || neighbors >= maxNeighbors) return;
           const o = units[idx];
           if (!o.alive || o.flying !== u.flying) return;
           const ox = u.x - o.x;
@@ -1375,10 +1447,25 @@
           const ds = ox * ox + oy * oy;
           if (ds > 0.01 && ds < minD * minD) {
             const d = Math.sqrt(ds);
-            const sameSide = o.side === u.side ? 0.72 : 1.0;
-            const push = ((minD - d) / minD) * (o.def.mass / (def.mass + o.def.mass)) * 1.9 * sameSide;
-            sepX += (ox / d) * push * 42;
-            sepY += (oy / d) * push * 42;
+            const invD = 1 / d;
+            const nx = ox * invD;
+            const ny = oy * invD;
+            const pen = (minD - d) / minD;
+            if (pen > 0.04) {
+              const isAlly = o.side === u.side;
+              const sameSide = isAlly ? 0.72 : 1.0;
+              const push = pen * (o.def.mass / (def.mass + o.def.mass)) * 1.9 * sameSide;
+              sepX += nx * push * 42;
+              sepY += ny * push * 42;
+              if (allowSlip && isAlly && o.inRangeLocked) {
+                const ahead = -(nx * fwdX + ny * fwdY);
+                if (ahead > 0.58) {
+                  const sideSign = u.avoidDir || ((u.id & 1) ? 1 : -1);
+                  sepX += -fwdY * sideSign * maxSpd * 0.52;
+                  sepY += fwdX * sideSign * maxSpd * 0.52;
+                }
+              }
+            }
             neighbors++;
           }
         });
@@ -1415,22 +1502,35 @@
             u.vx *= 0.2;
           } else {
             u.lastTerrainBlocked = true;
-            u.recentBlockedTimer = 0.65;
-            // Gently nudge along bank tangent toward nearest bridge, or slide around non-river obstacle corner!
-            const ford = terrain.getNearestFord ? terrain.getNearestFord(u.x, u.y) : null;
-            if (ford) {
-              const dirY = Math.sign(ford.y - u.y) || u.avoidDir || 1;
-              const slipY = clamp(u.y + dirY * maxSpd * 0.72 * dt, 28, C.WORLD_H - 28);
-              if (!terrain.isBlocked(u.x, slipY)) u.y = slipY;
-            } else {
-              const perpA = Math.atan2(u.vy || 0, u.vx || (u.side === 0 ? 1 : -1)) + (u.avoidDir || 1) * Math.PI * 0.5;
-              const sx = clamp(u.x + Math.cos(perpA) * maxSpd * 0.72 * dt, 24, C.WORLD_W - 24);
-              const sy = clamp(u.y + Math.sin(perpA) * maxSpd * 0.72 * dt, 28, C.WORLD_H - 28);
-              if (!terrain.isBlocked(sx, sy)) { u.x = sx; u.y = sy; }
-              else u.avoidDir = -(u.avoidDir || 1);
+            u.recentBlockedTimer = 0.55;
+            const nf = this._sampleNavFlow(u.side, u.x, u.y);
+            let movedEsc = false;
+            if (nf.dist < 1e8 && (nf.dx !== 0 || nf.dy !== 0)) {
+              const ex = clamp(u.x + nf.dx * maxSpd * 0.85 * dt, 24, C.WORLD_W - 24);
+              const ey = clamp(u.y + nf.dy * maxSpd * 0.85 * dt, 28, C.WORLD_H - 28);
+              if (!terrain.isBlocked(ex, ey)) {
+                u.x = ex; u.y = ey;
+                u.vx = nf.dx * maxSpd * 0.65;
+                u.vy = nf.dy * maxSpd * 0.65;
+                movedEsc = true;
+              }
             }
-            u.vx *= 0.22;
-            u.vy *= 0.22;
+            if (!movedEsc) {
+              const ford = terrain.getNearestFord ? terrain.getNearestFord(u.x, u.y) : null;
+              if (ford) {
+                const dirY = Math.sign(ford.y - u.y) || u.avoidDir || 1;
+                const slipY = clamp(u.y + dirY * maxSpd * 0.78 * dt, 28, C.WORLD_H - 28);
+                if (!terrain.isBlocked(u.x, slipY)) u.y = slipY;
+              } else {
+                const perpA = Math.atan2(u.vy || 0, u.vx || (u.side === 0 ? 1 : -1)) + (u.avoidDir || 1) * Math.PI * 0.5;
+                const sx = clamp(u.x + Math.cos(perpA) * maxSpd * 0.78 * dt, 24, C.WORLD_W - 24);
+                const sy = clamp(u.y + Math.sin(perpA) * maxSpd * 0.78 * dt, 28, C.WORLD_H - 28);
+                if (!terrain.isBlocked(sx, sy)) { u.x = sx; u.y = sy; }
+                else u.avoidDir = -(u.avoidDir || 1);
+              }
+              u.vx *= 0.40;
+              u.vy *= 0.40;
+            }
           }
           // Subtle slope modifier + charge buildup & terrain step particles!
           const curSpd = Math.hypot(u.vx, u.vy);
@@ -1561,6 +1661,266 @@
           this.events.push({ type: 'victory', winner: this.winner, factionId: this.winner === 0 ? this.leftFaction : this.winner === 1 ? this.rightFaction : null });
         }
       }
+    }
+
+    _rebuildNavCost() {
+      const t = this.terrain;
+      const C = M.const;
+      const cols = this._navCols;
+      const rows = this._navRows;
+      const costArr = this._navCost;
+      if (!t || !t.terrainGrid) {
+        costArr.fill(1.0);
+        return;
+      }
+      for (let ny = 0; ny < rows; ny++) {
+        const gy0 = Math.min(t.tRows - 1, ny * 2);
+        const gy1 = Math.min(t.tRows - 1, gy0 + 1);
+        for (let nx = 0; nx < cols; nx++) {
+          const gx0 = Math.min(t.tCols - 1, nx * 2);
+          const gx1 = Math.min(t.tCols - 1, gx0 + 1);
+          let blocked = 0;
+          let roadCount = 0;
+          let sumCost = 0;
+          let hasShallow = false;
+          let count = 0;
+          for (let gy = gy0; gy <= gy1; gy++) {
+            for (let gx = gx0; gx <= gx1; gx++) {
+              const tt = t.terrainGrid[gy * t.tCols + gx];
+              count++;
+              if (tt === C.TERRAIN.WATER || tt === C.TERRAIN.LAVA || tt === C.TERRAIN.BLOCKED) {
+                blocked++;
+              } else if (tt === C.TERRAIN.ROAD) {
+                roadCount++;
+                sumCost += 0.78;
+              } else if (tt === C.TERRAIN.SHALLOW) {
+                hasShallow = true;
+                sumCost += 1.38;
+              } else if (tt === C.TERRAIN.MUD) {
+                sumCost += 1.65;
+              } else if (tt === C.TERRAIN.ICE) {
+                sumCost += 0.92;
+              } else if (tt === C.TERRAIN.FOREST) {
+                sumCost += 1.18;
+              } else if (tt === C.TERRAIN.RUBBLE) {
+                sumCost += 1.24;
+              } else {
+                sumCost += 1.0;
+              }
+            }
+          }
+          const idx = ny * cols + nx;
+          if (roadCount >= 2 || (roadCount > 0 && blocked === 0)) costArr[idx] = 0.80;
+          else if (hasShallow && blocked < count) costArr[idx] = 1.35 + (blocked > 0 ? 0.45 : 0);
+          else if (blocked >= 2) costArr[idx] = 1e9;
+          else costArr[idx] = (sumCost / Math.max(1, count - blocked)) + (blocked === 1 ? 0.85 : 0);
+        }
+      }
+    }
+
+    _computeFlowField(targetSide, distArr, dxArr, dyArr) {
+      const cols = this._navCols;
+      const rows = this._navRows;
+      const costArr = this._navCost;
+      distArr.fill(1e9);
+      dxArr.fill(0);
+      dyArr.fill(0);
+      let seeded = 0;
+      const units = this.units;
+      const nc = this._navCell;
+      for (let i = 0; i < units.length; i++) {
+        const u = units[i];
+        if (!u.alive || u.side !== targetSide || u.routing) continue;
+        const cx = clamp((u.x / nc) | 0, 0, cols - 1);
+        const cy = clamp((u.y / nc) | 0, 0, rows - 1);
+        const idx = cy * cols + cx;
+        if (costArr[idx] < 1e8 && distArr[idx] > 0) {
+          distArr[idx] = 0;
+          seeded++;
+        }
+      }
+      if (!seeded) return;
+
+      const diag = 1.4142135;
+      for (let pass = 0; pass < 36; pass++) {
+        let changed = false;
+        const yStart = (pass & 1) === 0 ? 0 : rows - 1;
+        const yEnd = (pass & 1) === 0 ? rows : -1;
+        const yStep = (pass & 1) === 0 ? 1 : -1;
+        const xStart = (pass & 1) === 0 ? 0 : cols - 1;
+        const xEnd = (pass & 1) === 0 ? cols : -1;
+        const xStep = (pass & 1) === 0 ? 1 : -1;
+        for (let y = yStart; y !== yEnd; y += yStep) {
+          const rowOff = y * cols;
+          for (let x = xStart; x !== xEnd; x += xStep) {
+            const idx = rowOff + x;
+            const c = costArr[idx];
+            if (c >= 1e8) continue;
+            let best = distArr[idx];
+            if (x > 0) { const d = distArr[idx - 1] + c; if (d < best) best = d; }
+            if (x < cols - 1) { const d = distArr[idx + 1] + c; if (d < best) best = d; }
+            if (y > 0) { const d = distArr[idx - cols] + c; if (d < best) best = d; }
+            if (y < rows - 1) { const d = distArr[idx + cols] + c; if (d < best) best = d; }
+            const dc = c * diag;
+            if (x > 0 && y > 0 && costArr[idx - 1] < 1e8 && costArr[idx - cols] < 1e8) {
+              const d = distArr[idx - cols - 1] + dc; if (d < best) best = d;
+            }
+            if (x < cols - 1 && y > 0 && costArr[idx + 1] < 1e8 && costArr[idx - cols] < 1e8) {
+              const d = distArr[idx - cols + 1] + dc; if (d < best) best = d;
+            }
+            if (x > 0 && y < rows - 1 && costArr[idx - 1] < 1e8 && costArr[idx + cols] < 1e8) {
+              const d = distArr[idx + cols - 1] + dc; if (d < best) best = d;
+            }
+            if (x < cols - 1 && y < rows - 1 && costArr[idx + 1] < 1e8 && costArr[idx + cols] < 1e8) {
+              const d = distArr[idx + cols + 1] + dc; if (d < best) best = d;
+            }
+            if (best + 0.001 < distArr[idx]) {
+              distArr[idx] = best;
+              changed = true;
+            }
+          }
+        }
+        if (!changed) break;
+      }
+
+      for (let y = 0; y < rows; y++) {
+        const rowOff = y * cols;
+        for (let x = 0; x < cols; x++) {
+          const idx = rowOff + x;
+          if (costArr[idx] >= 1e8 || distArr[idx] >= 1e8) continue;
+          let bestD = distArr[idx], bdx = 0, bdy = 0;
+          for (let oy = -1; oy <= 1; oy++) {
+            const ny = y + oy;
+            if (ny < 0 || ny >= rows) continue;
+            for (let ox = -1; ox <= 1; ox++) {
+              if (ox === 0 && oy === 0) continue;
+              const nx = x + ox;
+              if (nx < 0 || nx >= cols) continue;
+              if (ox !== 0 && oy !== 0 && (costArr[rowOff + nx] >= 1e8 || costArr[ny * cols + x] >= 1e8)) continue;
+              const nd = distArr[ny * cols + nx];
+              if (nd < bestD) { bestD = nd; bdx = ox; bdy = oy; }
+            }
+          }
+          const len = Math.hypot(bdx, bdy);
+          if (len > 0) {
+            dxArr[idx] = bdx / len;
+            dyArr[idx] = bdy / len;
+          }
+        }
+      }
+    }
+
+    _rebuildNavFields() {
+      this._computeFlowField(1, this._navDist0, this._navDx0, this._navDy0);
+      this._computeFlowField(0, this._navDist1, this._navDx1, this._navDy1);
+    }
+
+    _sampleNavFlow(side, x, y) {
+      const nc = this._navCell;
+      const cols = this._navCols;
+      const rows = this._navRows;
+      const cx = clamp((x / nc) | 0, 0, cols - 1);
+      const cy = clamp((y / nc) | 0, 0, rows - 1);
+      const idx = cy * cols + cx;
+      const distArr = side === 0 ? this._navDist0 : this._navDist1;
+      const out = this._navTmp;
+      if (side === 0) {
+        out.dx = this._navDx0[idx];
+        out.dy = this._navDy0[idx];
+        out.dist = distArr[idx];
+      } else {
+        out.dx = this._navDx1[idx];
+        out.dy = this._navDy1[idx];
+        out.dist = distArr[idx];
+      }
+      if (out.dist >= 1e8) {
+        // Recover from blocked edge/border subcell toward lowest reachable adjacent cell
+        let bestD = 1e8, bdx = 0, bdy = 0;
+        for (let oy = -1; oy <= 1; oy++) {
+          const ny = cy + oy;
+          if (ny < 0 || ny >= rows) continue;
+          for (let ox = -1; ox <= 1; ox++) {
+            if (ox === 0 && oy === 0) continue;
+            const nx = cx + ox;
+            if (nx < 0 || nx >= cols) continue;
+            const nd = distArr[ny * cols + nx];
+            if (nd < bestD) { bestD = nd; bdx = ox; bdy = oy; }
+          }
+        }
+        if (bestD < 1e8) {
+          const len = Math.hypot(bdx, bdy) || 1;
+          out.dx = bdx / len;
+          out.dy = bdy / len;
+          out.dist = bestD;
+        }
+      }
+      return out;
+    }
+
+    _hasBlockedBetween(x0, y0, x1, y1) {
+      const t = this.terrain;
+      if (!t || !t.isBlocked) return false;
+      const steps = 6;
+      const dx = (x1 - x0) / steps;
+      const dy = (y1 - y0) / steps;
+      for (let i = 1; i < steps; i++) {
+        if (t.isBlocked(x0 + dx * i, y0 + dy * i)) return true;
+      }
+      return false;
+    }
+
+    _refreshFordLoad() {
+      const t = this.terrain;
+      this._fordLoad.fill(0);
+      if (!t || !t.fords || t.fords.length === 0) return;
+      const fords = t.fords;
+      const fn = Math.min(fords.length, this._fordLoad.length);
+      const units = this.units;
+      for (let i = 0; i < units.length; i++) {
+        const u = units[i];
+        if (!u.alive || u.flying) continue;
+        for (let fi = 0; fi < fn; fi++) {
+          const f = fords[fi];
+          const dx = u.x - f.x;
+          const dy = u.y - f.y;
+          if (dx * dx + dy * dy < 165 * 165) {
+            this._fordLoad[fi]++;
+            break;
+          }
+        }
+      }
+    }
+
+    _pickBestFord(u, goalX, goalY) {
+      const t = this.terrain;
+      if (!t || !t.fords || t.fords.length === 0) return null;
+      const fords = t.fords;
+      if (fords.length === 1) return fords[0];
+      const nv = this._navVersion || 0;
+      const prevIdx = u._fordNavVer === nv ? u._assignedFordIdx : -1;
+      if (prevIdx >= 0 && prevIdx < fords.length) {
+        const pf = fords[prevIdx];
+        const distPrev = Math.hypot(u.x - pf.x, u.y - pf.y);
+        // Commit to assigned bridge once close, or while hysteresis timer is active (no riverbank flip-flopping!)
+        if (distPrev < (pf.halfW + 135) || this.time < (u._fordLockUntil || 0)) {
+          return pf;
+        }
+      }
+      let bestIdx = 0;
+      let bestScore = Infinity;
+      for (let i = 0; i < fords.length; i++) {
+        const f = fords[i];
+        const dHere = Math.hypot(u.x - f.x, u.y - f.y);
+        const dGoal = Math.hypot(f.x - goalX, f.y - goalY);
+        const load = i < this._fordLoad.length ? this._fordLoad[i] : 0;
+        const shallowPen = f.shallow ? 52 : 0;
+        const sc = dHere + dGoal * 0.62 + load * 34 + shallowPen;
+        if (sc < bestScore) { bestScore = sc; bestIdx = i; }
+      }
+      u._assignedFordIdx = bestIdx;
+      u._fordNavVer = nv;
+      u._fordLockUntil = this.time + 1.8 + (u.id % 5) * 0.14;
+      return fords[bestIdx];
     }
 
     _steerAroundTerrain(u, baseAngle, lookDist) {
@@ -1766,24 +2126,27 @@
       const huntBackline = (isFlyer || isCav) && sq && (sq.order === 'charge' || sq.order === 'flankN' || sq.order === 'flankS');
       const forwardSign = u.side === 0 ? 1 : -1;
 
-      // Identify immediate threats attacking nearby friendly casters/archers (friend awareness, bounded for 2,000+ scale!)
+      // Identify immediate threats attacking nearby friendly casters/archers (pooled Set, zero GC!)
       let peelSet = null;
-      if (!huntBackline && !isRanged && (enemyAlive === undefined || enemyAlive > 2)) {
+      const nTotal = units.length;
+      if (!huntBackline && !isRanged && nTotal < 950 && (enemyAlive === undefined || enemyAlive > 2)) {
+        const ps = this._peelSet;
+        ps.clear();
         let allySamples = 0;
         this.grid.queryRadius(u.x, u.y, 190, (idx) => {
-          if (allySamples >= 6 || (peelSet && peelSet.size >= 4)) return;
+          if (allySamples >= 5 || ps.size >= 4) return;
           const ally = units[idx];
           if (!ally.alive || ally.side !== u.side || ally.id === u.id) return;
           if (ally.def.role !== 'mage' && ally.def.role !== 'ranged') return;
           allySamples++;
           this.grid.queryRadius(ally.x, ally.y, 95, (eIdx) => {
-            if (peelSet && peelSet.size >= 4) return;
+            if (ps.size >= 4) return;
             const foe = units[eIdx];
             if (!foe.alive || foe.side === u.side || foe.routing) return;
-            if (!peelSet) peelSet = new Set();
-            peelSet.add(foe.id);
+            ps.add(foe.id);
           });
         });
+        if (ps.size > 0) peelSet = ps;
       }
 
       let best = null;
@@ -3168,6 +3531,7 @@
             }
           }
           this.decalQueue.push({ type: 'rubble', x: st.x, y: st.y, r: st.len * 0.55 });
+          this._navDirty = true;
           this._spawnFloatText(st.x, st.y - 26, 'BREACHED!', '#ffb366', 1.0);
           for (let k = 0; k < 14; k++) {
             const a = this.rng() * Math.PI * 2;
@@ -3220,6 +3584,7 @@
             this._spawnFloatText(st.x, st.y - 34, 'SPAN RUINED!', '#ff8040', 1.25);
             this.events.push({ type: 'boom', shake: 12 });
             this.events.push({ type: 'bridge_collapse', x: st.x, y: st.y });
+            this._navDirty = true;
             this.shockwaves.push({ x: st.x, y: st.y, r: 10, maxR: st.halfW * 1.4, color: '#a89a84', life: 0.7, maxLife: 0.7 });
             for (let k = 0; k < 20; k++) {
               const a = this.rng() * Math.PI * 2;
