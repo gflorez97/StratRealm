@@ -1655,7 +1655,9 @@ select:focus { box-shadow: inset 0 0 0 1px var(--gold-hi); }
 .victory-card {
   max-width: 650px;
   width: 100%;
-  padding: 26px 24px 22px;
+  max-height: 94vh;
+  overflow-y: auto;
+  padding: 18px 20px 16px;
   text-align: center;
   background:
     linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
@@ -2742,4 +2744,188 @@ body.large-hud .btn {
   font-size: 15px;
   background: rgba(18, 22, 34, 0.94);
   border: 2px solid #ffb347;
+}
+
+/* ---- Cursed Relic Tier ---- */
+.tcg-card.tier-cursed {
+  background: linear-gradient(180deg, #3c1220 0%, #1c0b16 100%);
+  border-color: #d93860;
+  box-shadow: 0 0 0 2px #ff4f7a, inset 0 0 18px rgba(255, 50, 95, 0.25);
+}
+.tcg-card.tier-cursed .tcg-rarity-stamp {
+  background: #8e1538;
+  color: #ffd6e0;
+  border-color: #ff6b8f;
+}
+
+/* ---- Deep Post-Battle Analytics ---- */
+.vic-cause-strip {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.cause-row {
+  display: grid;
+  grid-template-columns: 78px 1fr;
+  gap: 6px 8px;
+  align-items: center;
+  margin-top: 4px;
+}
+.cause-side {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cause-track {
+  display: flex;
+  height: 7px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+.cause-seg { height: 100%; display: block; }
+.cause-chips {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-family: var(--font-pixel);
+  font-size: 7.5px;
+  opacity: 0.92;
+}
+.mvp-portrait-card {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 7px !important;
+}
+.mvp-portrait {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  background: radial-gradient(circle at 50% 60%, rgba(255,230,150,0.14), rgba(10,12,18,0.9));
+  border: 1px solid var(--border-gold);
+  image-rendering: pixelated;
+}
+.mvp-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.mvp-name { font-family: var(--font-pixel); font-size: 8.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mvp-sub { font-size: 13px; color: #ddd6c4; line-height: 1.1; }
+
+/* ---- Gauntlet Run History & Tournament Crown History ---- */
+.gauntlet-history-strip {
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: rgba(8, 10, 16, 0.65);
+  border: 1px solid rgba(214, 174, 88, 0.28);
+}
+.gh-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gh-chip {
+  font-family: var(--font-pixel);
+  font-size: 7.5px;
+  padding: 3px 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(214, 174, 88, 0.35);
+  color: #f0e6cc;
+}
+
+/* ---- Tournament Bracket Cup ---- */
+.tourney-shell { max-width: min(1140px, 96vw); }
+.tourney-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+  align-items: center;
+}
+.tourney-champ-banner {
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  text-align: center;
+  font-family: var(--font-pixel-title);
+  font-size: 12px;
+  background: linear-gradient(90deg, rgba(60,44,12,0.5), rgba(112,84,22,0.75), rgba(60,44,12,0.5));
+  border: 2px solid var(--gold-hi);
+  color: #fff2b8;
+}
+.tourney-bracket {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding: 6px 2px 10px;
+  align-items: stretch;
+}
+.tourney-round {
+  display: flex;
+  flex-direction: column;
+  min-width: 175px;
+  flex: 1 0 175px;
+}
+.tr-head {
+  font-family: var(--font-pixel);
+  font-size: 8.5px;
+  color: var(--gold-hi);
+  text-align: center;
+  padding: 4px 6px;
+  margin-bottom: 8px;
+  background: rgba(214, 174, 88, 0.14);
+  border: 1px solid rgba(214, 174, 88, 0.4);
+}
+.tr-matches {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  flex: 1;
+  gap: 10px;
+}
+.tourney-match {
+  background: rgba(14, 17, 26, 0.92);
+  border: 2px solid rgba(214, 174, 88, 0.34);
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.tourney-match.active {
+  border-color: var(--gold-hi);
+  box-shadow: 0 0 10px rgba(255, 224, 120, 0.35);
+}
+.tourney-match.done { opacity: 0.92; }
+.tm-slot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 5px;
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.tm-slot.won { color: #ffe799; background: rgba(214, 174, 88, 0.18); }
+.tm-slot.lost { color: #8c877c; text-decoration: line-through; opacity: 0.72; }
+.tm-dot { width: 8px; height: 8px; flex: 0 0 8px; border: 1px solid #000; }
+.tm-score {
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  text-align: right;
+  color: #b7c2d6;
+  padding-top: 2px;
+}
+.tm-actions {
+  display: flex;
+  gap: 4px;
+  justify-content: space-between;
+  padding-top: 3px;
+}
+
+/* Keep 5 menu mode cards balanced cleanly on desktop */
+@media (min-width: 900px) {
+  .mode-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
 }

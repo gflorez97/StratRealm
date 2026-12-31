@@ -15,8 +15,9 @@
       this.sound = new M.SoundEngine();
 
       this.mode = 'title'; // 'title' | 'setup' | 'battle' | 'victory' | 'gauntlet_setup' | 'gauntlet_reward' | 'gauntlet_encounter' | 'duel_setup'
-      this.gameMode = 'custom'; // 'custom' | 'gauntlet' | 'duel'
+      this.gameMode = 'custom'; // 'custom' | 'gauntlet' | 'duel' | 'tournament'
       this.gauntlet = new M.gauntlet.GauntletRun();
+      this.tournament = M.tournament ? new M.tournament.TournamentCup() : null;
       this.duelConfig = {
         leftUnitId: 'jed_grandmaster',
         rightUnitId: 'drg_elder',
@@ -373,6 +374,131 @@
       this.gameMode = 'duel';
       this.mode = 'duel_setup';
       this.ui.setMode('duel_setup');
+    }
+
+    openTournamentSetup() {
+      this.gameMode = 'tournament';
+      if (this.tournament && this.tournament.rounds.length === 0) {
+        this.tournament.start(8, 'skirmish');
+      }
+      this.mode = 'tournament_setup';
+      this.ui.setMode('tournament_setup');
+    }
+
+    startTournamentMatch(roundIdx, matchIdx) {
+      if (!this.tournament) return;
+      const cfg = this.tournament.buildMatchConfig(roundIdx, matchIdx);
+      if (!cfg) return;
+      this.tournament.activeRef = { roundIdx, matchIdx };
+      this.gameMode = 'tournament';
+      this.mode = 'battle';
+      this.paused = false;
+      this.speed = 1;
+      this.showTerrainOverlay = false;
+      this.replayActive = false;
+      this._lowFpsTimer = 0;
+      this._lowFpsShown = false;
+      this.selectedUnitId = -1;
+      this.selectedSquadUid = null;
+      this.cam.followUnitId = -1;
+      this.config = Object.assign({}, cfg);
+      this.sim.loadSetup(cfg);
+      this.renderer.clearDecals();
+      const lbl = this.tournament.getRoundLabel(roundIdx);
+      this.sim.startBattle(
+        '🏆 ' + lbl,
+        M.data.FACTIONS[cfg.leftFaction].shortName.toUpperCase() + ' VS ' + M.data.FACTIONS[cfg.rightFaction].shortName.toUpperCase()
+      );
+      if (this.sound && this.sound.setAmbient) this.sound.setAmbient(cfg.biomeId, cfg.lighting);
+      this.cam.fitWorld(this.renderer.viewW, this.renderer.viewH);
+      this.cam.cinematic = false;
+      this.ui.setMode('battle');
+    }
+
+    exportScenarioJson() {
+      const payload = {
+        version: 1,
+        name: (M.data.FACTIONS[this.config.leftFaction]?.shortName || 'West') + ' vs ' + (M.data.FACTIONS[this.config.rightFaction]?.shortName || 'East'),
+        biomeId: this.config.biomeId || 'steppe',
+        lighting: this.config.lighting || '',
+        scale: this.config.scale || 'standard',
+        seed: this.config.seed || 2026,
+        leftFaction: this.config.leftFaction,
+        rightFaction: this.config.rightFaction,
+        encounterMod: this.config.encounterMod || null,
+        squads: (this.config.squads || []).map(s => ({
+          side: s.side ? 1 : 0,
+          factionId: s.factionId,
+          unitId: s.unitId,
+          count: s.count | 0,
+          x: Math.round(s.x),
+          y: Math.round(s.y),
+          formation: s.formation || 'line',
+          order: s.order || 'advance'
+        }))
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'stratrealm-' + payload.leftFaction + '-vs-' + payload.rightFaction + '-' + payload.seed + '.json';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 250);
+      return payload;
+    }
+
+    importScenarioJson(jsonText) {
+      const raw = typeof jsonText === 'string' ? JSON.parse(jsonText) : jsonText;
+      if (!raw || typeof raw !== 'object' || !Array.isArray(raw.squads)) {
+        throw new Error('Invalid scenario JSON format.');
+      }
+      const D = M.data, C = M.const;
+      const lf = D.FACTIONS[raw.leftFaction] ? raw.leftFaction : 'hoplites';
+      const rf = D.FACTIONS[raw.rightFaction] ? raw.rightFaction : 'dragons';
+      const uniqueSeen = [new Set(), new Set()];
+      const squads = [];
+      for (let i = 0; i < raw.squads.length && squads.length < 48; i++) {
+        const s = raw.squads[i];
+        if (!s || !D.UNITS[s.unitId]) continue;
+        const side = s.side === 1 ? 1 : 0;
+        const def = D.UNITS[s.unitId];
+        if (def.unique || def.role === 'unique') {
+          if (uniqueSeen[side].has(def.id)) continue;
+          uniqueSeen[side].add(def.id);
+        }
+        const count = (def.unique || def.role === 'unique') ? 1 : Math.max(1, Math.min(240, parseInt(s.count, 10) || 1));
+        const x = Number.isFinite(Number(s.x)) ? Math.max(40, Math.min(C.WORLD_W - 40, Number(s.x))) : (side === 0 ? 520 : C.WORLD_W - 520);
+        const y = Number.isFinite(Number(s.y)) ? Math.max(60, Math.min(C.WORLD_H - 60, Number(s.y))) : C.WORLD_H * 0.5;
+        squads.push({
+          uid: side + '_imp_' + i + '_' + Math.floor(Math.random() * 999),
+          side,
+          factionId: D.FACTIONS[s.factionId] ? s.factionId : def.faction,
+          unitId: def.id,
+          count,
+          x,
+          y,
+          formation: C.FORMATIONS[s.formation] ? s.formation : 'line',
+          order: C.ORDERS[s.order] ? s.order : 'advance'
+        });
+      }
+      if (!squads.some(s => s.side === 0) || !squads.some(s => s.side === 1)) {
+        throw new Error('Scenario needs valid units on both West and East sides.');
+      }
+      this.config.leftFaction = lf;
+      this.config.rightFaction = rf;
+      this.config.biomeId = D.BIOMES[raw.biomeId] ? raw.biomeId : 'steppe';
+      this.config.lighting = (raw.lighting === 'night' || raw.lighting === 'blood_moon' || raw.lighting === 'eclipse') ? raw.lighting : '';
+      this.config.scale = C.BATTLE_SCALES[raw.scale] ? raw.scale : 'standard';
+      this.config.seed = Number.isFinite(Number(raw.seed)) && Number(raw.seed) > 0 ? (Number(raw.seed) | 0) : 2026;
+      this.config.encounterMod = (raw.encounterMod && M.gauntlet && M.gauntlet.ENCOUNTER_MODS && M.gauntlet.ENCOUNTER_MODS[raw.encounterMod]) ? raw.encounterMod : null;
+      this.config.squads = squads;
+      this.gameMode = 'custom';
+      this.mode = 'setup';
+      this.selectedSquadUid = null;
+      this.rebuildSetupPreview();
+      this.cam.fitWorld(this.renderer.viewW, this.renderer.viewH);
+      this.ui.setMode('setup');
+      return squads.length;
     }
 
     startDuel(duelCfg) {
@@ -978,10 +1104,23 @@
         this._loadAttractBattle();
       } else if (this.mode === 'battle' && this.sim.phase === 'ended') {
         if (this.gameMode === 'gauntlet' && this.sim.winner === 0) {
+          if (this.gauntlet.wave === this.gauntlet.maxMilestone && this.gauntlet.recordRunHistory) {
+            this.gauntlet.recordRunHistory('champion');
+          }
           this.gauntlet.processVictory(this.sim);
           this.mode = 'gauntlet_reward';
           this.ui.setMode('gauntlet_reward');
+        } else if (this.gameMode === 'tournament' && this.tournament && this.tournament.activeRef) {
+          const ref = this.tournament.activeRef;
+          const s0 = this.sim.stats.sides[0], s1 = this.sim.stats.sides[1];
+          const wSide = (this.sim.winner === 0 || this.sim.winner === 1) ? this.sim.winner : (s1.alivePower > s0.alivePower ? 1 : 0);
+          this.tournament.recordWinner(ref.roundIdx, ref.matchIdx, wSide, s0.alive + '–' + s1.alive);
+          this.mode = 'victory';
+          this.ui.setMode('victory');
         } else {
+          if (this.gameMode === 'gauntlet' && this.gauntlet.recordRunHistory) {
+            this.gauntlet.recordRunHistory('defeat');
+          }
           this.mode = 'victory';
           this.ui.setMode('victory');
         }

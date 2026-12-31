@@ -10,6 +10,15 @@
       "0": "assets/sprites/celestial/alt_jade_dragon_0.png"
     }
   },
+  "alt_jade_drake": {
+    "scale": 1,
+    "width": 96,
+    "height": 96,
+    "anchorY": 93,
+    "poses": {
+      "0": "assets/sprites/celestial/alt_jade_drake_0.png"
+    }
+  },
   "alt_vamp_bat": {
     "scale": 1,
     "width": 64,
@@ -98,6 +107,15 @@
       "2": "assets/sprites/angels/ang_valkyrie_2.png"
     }
   },
+  "ax_panzerfaust": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 45,
+    "poses": {
+      "0": "assets/sprites/axis/ax_panzerfaust_0.png"
+    }
+  },
   "ax_stuka": {
     "scale": 1,
     "width": 64,
@@ -116,6 +134,24 @@
       "0": "assets/sprites/axis/ax_tiger_0.png"
     }
   },
+  "chi_emperor": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 61,
+    "poses": {
+      "0": "assets/sprites/celestial/chi_emperor_0.png"
+    }
+  },
+  "chi_guandao": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 45,
+    "poses": {
+      "0": "assets/sprites/celestial/chi_guandao_0.png"
+    }
+  },
   "cyb_mantis": {
     "scale": 1,
     "width": 48,
@@ -123,6 +159,24 @@
     "anchorY": 45,
     "poses": {
       "0": "assets/sprites/cyberpunk/cyb_mantis_0.png"
+    }
+  },
+  "cyb_merc": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 45,
+    "poses": {
+      "0": "assets/sprites/cyberpunk/cyb_merc_0.png"
+    }
+  },
+  "cyb_netrunner": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 45,
+    "poses": {
+      "0": "assets/sprites/cyberpunk/cyb_netrunner_0.png"
     }
   },
   "cyb_smashborg": {
@@ -539,6 +593,24 @@
       "0": "assets/sprites/highelves/hel_dragonmage_0.png"
     }
   },
+  "hel_phoenix": {
+    "scale": 1,
+    "width": 96,
+    "height": 96,
+    "anchorY": 91,
+    "poses": {
+      "0": "assets/sprites/highelves/hel_phoenix_0.png"
+    }
+  },
+  "hel_swordmaster": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 45,
+    "poses": {
+      "0": "assets/sprites/highelves/hel_swordmaster_0.png"
+    }
+  },
   "hop_ballista": {
     "scale": 1,
     "width": 64,
@@ -867,6 +939,60 @@
       "0": "assets/sprites/mechs/mec_titanx_0.png",
       "1": "assets/sprites/mechs/mec_titanx_1.png",
       "2": "assets/sprites/mechs/mec_titanx_2.png"
+    }
+  },
+  "nap_battery": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 61,
+    "poses": {
+      "0": "assets/sprites/napoleonic/nap_battery_0.png"
+    }
+  },
+  "nap_dragoon": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 61,
+    "poses": {
+      "0": "assets/sprites/napoleonic/nap_dragoon_0.png"
+    }
+  },
+  "nap_fusilier": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 45,
+    "poses": {
+      "0": "assets/sprites/napoleonic/nap_fusilier_0.png"
+    }
+  },
+  "nap_grenadier": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 45,
+    "poses": {
+      "0": "assets/sprites/napoleonic/nap_grenadier_0.png"
+    }
+  },
+  "nap_marshal": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 61,
+    "poses": {
+      "0": "assets/sprites/napoleonic/nap_marshal_0.png"
+    }
+  },
+  "nap_voltigeur": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 45,
+    "poses": {
+      "0": "assets/sprites/napoleonic/nap_voltigeur_0.png"
     }
   },
   "sam_ashigaru": {

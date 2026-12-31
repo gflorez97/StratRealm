@@ -398,6 +398,9 @@
       const savedCount = M.storage ? M.storage.loadAll().length : 0;
       const sc = el('menu-saved-count');
       if (sc) sc.textContent = savedCount + ' Saved';
+      const th = M.tournament ? M.tournament.loadHistory() : [];
+      const tm = el('menu-tourney-meta');
+      if (tm) tm.textContent = th.length > 0 ? (th.length + ' Crowns Won') : '8 / 16 Realms';
     }
 
     _bindEvents() {
@@ -407,8 +410,32 @@
       el('btn-mode-gauntlet').addEventListener('click', () => { app.sound.unlock(); app.openGauntletSetup(); });
       el('btn-mode-custom').addEventListener('click', () => { app.sound.unlock(); app.openSetup(); });
       el('btn-mode-duel').addEventListener('click', () => { app.sound.unlock(); app.openDuelSetup(); });
+      const tmBtn = el('btn-mode-tournament');
+      if (tmBtn) tmBtn.addEventListener('click', () => { app.sound.unlock(); app.openTournamentSetup(); });
       el('btn-mode-saved').addEventListener('click', () => { app.sound.unlock(); this.openSavedArmiesModal(null); });
       el('btn-title-quick').addEventListener('click', () => { app.sound.unlock(); app.launchRandomBattle(); });
+
+      const expBtn = el('btn-export-scenario');
+      if (expBtn) expBtn.addEventListener('click', () => { app.exportScenarioJson(); });
+      const impBtn = el('btn-import-scenario');
+      const impFile = el('inp-import-scenario');
+      if (impBtn && impFile) {
+        impBtn.addEventListener('click', () => impFile.click());
+        impFile.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              app.importScenarioJson(String(reader.result || ''));
+            } catch (err) {
+              alert('Could not load scenario JSON: ' + err.message);
+            }
+            impFile.value = '';
+          };
+          reader.readAsText(file);
+        });
+      }
 
       el('btn-setup-home').addEventListener('click', () => app.openTitle());
       el('btn-open-presets').addEventListener('click', () => this.openPresetsModal());
@@ -556,11 +583,11 @@
         app.sound.unlock();
         if (app.gameMode === 'duel') app.openDuelSetup();
         else if (app.gameMode === 'gauntlet') app.openGauntletSetup();
+        else if (app.gameMode === 'tournament') app.openTournamentSetup();
         else app.launchRandomBattle();
       });
       el('btn-vic-setup').addEventListener('click', () => {
-        if (app.gameMode === 'gauntlet') app.openTitle();
-        else if (app.gameMode === 'duel') app.openTitle();
+        if (app.gameMode === 'gauntlet' || app.gameMode === 'duel' || app.gameMode === 'tournament') app.openTitle();
         else app.openSetup();
       });
 
@@ -570,6 +597,7 @@
           if (this.deckSide !== null) this.closeCardDeck();
           else if (!el('presets-overlay').classList.contains('hidden')) this.closePresetsModal();
           else if (!el('saved-armies-overlay').classList.contains('hidden')) this.closeSavedArmiesModal();
+          else if (el('tournament-overlay') && !el('tournament-overlay').classList.contains('hidden')) app.openTitle();
         }
       });
 
@@ -630,6 +658,8 @@
       el('gauntlet-setup-overlay').classList.toggle('hidden', mode !== 'gauntlet_setup' && mode !== 'gauntlet_encounter');
       el('gauntlet-reward-overlay').classList.toggle('hidden', mode !== 'gauntlet_reward');
       el('duel-setup-overlay').classList.toggle('hidden', mode !== 'duel_setup');
+      const tOv = el('tournament-overlay');
+      if (tOv) tOv.classList.toggle('hidden', mode !== 'tournament_setup');
       el('setup-topbar').classList.toggle('hidden', mode !== 'setup');
       el('mobile-drawer-tabs').classList.toggle('hidden', mode !== 'setup');
       el('army-drawer-0').classList.toggle('hidden', mode !== 'setup');
@@ -676,6 +706,9 @@
       }
       if (mode === 'duel_setup') {
         this.renderDuelSetup();
+      }
+      if (mode === 'tournament_setup') {
+        this.renderTournamentBracket();
       }
       if (mode === 'setup') {
         el('sel-biome').value = this.app.config.biomeId;
@@ -1425,6 +1458,12 @@
         el('btn-vic-rematch').textContent = '↻ Rematch';
         el('btn-vic-random').textContent = '👑 New Duel';
         el('btn-vic-setup').textContent = '⌂ Main Menu';
+      } else if (this.app.gameMode === 'tournament') {
+        el('vic-subtitle').textContent = 'TOURNAMENT MATCH · ' + dur;
+        el('vic-title').textContent = sim.winner === 0 ? (f0.name + ' Advances!') : sim.winner === 1 ? (f1.name + ' Advances!') : 'Tiebreaker Decides!';
+        el('btn-vic-rematch').textContent = '↻ Rewatch';
+        el('btn-vic-random').textContent = '🏆 Bracket';
+        el('btn-vic-setup').textContent = '⌂ Main Menu';
       } else {
         el('btn-vic-rematch').textContent = '↻ Rematch';
         el('btn-vic-random').textContent = '🎲 Random Clash';
@@ -1457,7 +1496,7 @@
       };
       el('vic-stats').innerHTML = boxHtml(f0, s0, s1) + boxHtml(f1, s1, s0);
 
-      // Post-battle per-side damage share horizontal mini bar chart + role breakdown
+      // Post-battle per-side damage share bar + role breakdown + Kills by Cause stacked bar
       const vc = el('vic-chart');
       if (vc) {
         const d0 = Math.max(0, Math.round(s0.dmgDealt || 0));
@@ -1467,10 +1506,29 @@
         const topRoles = (s) => Object.entries(s.roleDmg || {})
           .sort((a, b) => b[1] - a[1]).slice(0, 3)
           .map(([r, v]) => r.toUpperCase() + ' ' + Math.round((v / Math.max(1, s.dmgDealt)) * 100) + '%').join(' · ');
+        const CAUSE_META = [
+          ['melee', 'MEL', '#e5884a'],
+          ['ranged', 'RNG', '#6ec4ff'],
+          ['spell', 'SPL', '#c48bff'],
+          ['charge', 'CHG', '#ffe066'],
+          ['flank', 'FLK', '#ff6e9c'],
+          ['dot', 'DoT', '#7be088']
+        ];
+        const causeBar = (sideStats, label) => {
+          const ck = sideStats.causeKills || {};
+          const tot = CAUSE_META.reduce((a, [k]) => a + (ck[k] || 0), 0);
+          if (tot <= 0) return '<div class="cause-row"><span class="cause-side">' + label + '</span><span class="muted">No kills recorded</span></div>';
+          const segs = CAUSE_META.filter(([k]) => (ck[k] || 0) > 0)
+            .map(([k, lbl, col]) => '<span class="cause-seg" style="width:' + (((ck[k] || 0) / tot) * 100).toFixed(1) + '%;background:' + col + '" title="' + lbl + ': ' + ck[k] + '"></span>').join('');
+          const chips = CAUSE_META.filter(([k]) => (ck[k] || 0) > 0)
+            .map(([k, lbl, col]) => '<span class="cause-chip" style="color:' + col + '">' + lbl + ' ' + ck[k] + '</span>').join(' ');
+          return '<div class="cause-row"><span class="cause-side">' + label + '</span><div class="cause-track">' + segs + '</div><div class="cause-chips">' + chips + '</div></div>';
+        };
         vc.innerHTML =
           '<div class="vc-label"><span>' + f0.shortName + ' ' + M.utils.formatNum(d0) + ' dmg</span><span>DAMAGE SHARE</span><span>' + M.utils.formatNum(d1) + ' dmg ' + f1.shortName + '</span></div>' +
           '<div class="vc-bar"><div style="width:' + p0.toFixed(1) + '%;background:' + f0.colors.secondary + '"></div><div style="width:' + (100 - p0).toFixed(1) + '%;background:' + f1.colors.secondary + '"></div></div>' +
-          '<div class="vc-roles"><span>' + (topRoles(s0) || '—') + '</span><span>' + (topRoles(s1) || '—') + '</span></div>';
+          '<div class="vc-roles"><span>' + (topRoles(s0) || '—') + '</span><span>' + (topRoles(s1) || '—') + '</span></div>' +
+          '<div class="vic-cause-strip"><div class="vc-label" style="justify-content:center"><span>KILLS BY CAUSE</span></div>' + causeBar(s0, f0.shortName) + causeBar(s1, f1.shortName) + '</div>';
       }
 
       const vicRep = el('btn-vic-replay');
@@ -1478,12 +1536,28 @@
 
       const mvps = sim.getTopUnits(6);
       el('vic-mvps').innerHTML = mvps.length
-        ? mvps.map(u => {
-            const fc = M.data.FACTIONS[u.def.faction].colors.glow;
+        ? mvps.map((u, idx) => {
+            const fac = M.data.FACTIONS[u.def.faction];
+            const fc = fac.colors.glow;
             const stars = (u.vetRank || 0) >= 2 ? '★★ ' : (u.vetRank || 0) === 1 ? '★ ' : '';
-            return '<div class="mvp-item"><span style="color:' + fc + '">' + stars + u.def.name + '</span><span>' + u.kills + (u.kills === 1 ? ' kill · ' : ' kills · ') + M.utils.formatNum(u.dmgDealt) + ' dmg</span></div>';
+            const eff = (u.dmgDealt / Math.max(1, u.def.cost || 1)).toFixed(1);
+            return (
+              '<div class="mvp-item mvp-portrait-card">' +
+                '<canvas class="mvp-portrait" width="44" height="44" data-mvp-idx="' + idx + '" data-mvp-uid="' + u.def.id + '" data-mvp-fac="' + u.def.faction + '"></canvas>' +
+                '<div class="mvp-meta">' +
+                  '<div class="mvp-name" style="color:' + fc + '">' + stars + u.def.name + '</div>' +
+                  '<div class="mvp-sub">' + u.kills + (u.kills === 1 ? ' kill · ' : ' kills · ') + M.utils.formatNum(u.dmgDealt) + ' dmg · <strong>' + eff + ' dmg/g</strong></div>' +
+                '</div>' +
+              '</div>'
+            );
           }).join('')
         : '<div class="muted" style="grid-column:1/-1">No heroes recorded.</div>';
+      el('vic-mvps').querySelectorAll('canvas[data-mvp-uid]').forEach(cv => {
+        const uid = cv.dataset.mvpUid;
+        const fac = M.data.FACTIONS[cv.dataset.mvpFac];
+        const def = M.data.UNITS[uid];
+        if (fac && def) paintCardArt(cv, uid, fac, def, 0, 1, false);
+      });
       if (sim.battleTimeline && sim.battleTimeline.length >= 2) {
         const pts = sim.battleTimeline;
         const maxPop = Math.max(1, s0.startCount || 1, s1.startCount || 1, ...pts.map(p => Math.max(p.left, p.right)));
@@ -1754,6 +1828,17 @@
           '<div class="gauntlet-start-bar">' +
             '<button type="button" class="btn btn-gold btn-lg" id="btn-gs-start">🔥 BEGIN GAUNTLET (' + D.FACTIONS[selected].shortName.toUpperCase() + ')</button>' +
           '</div>' +
+          (() => {
+            const hist = M.gauntlet.loadRunHistory ? M.gauntlet.loadRunHistory().slice(0, 5) : [];
+            if (!hist.length) return '';
+            return '<div class="gauntlet-history-strip">' +
+              '<div class="deck-kicker" style="margin-bottom:4px">RECENT RUN HISTORY</div>' +
+              '<div class="gh-list">' + hist.map(h => {
+                const hf = D.FACTIONS[h.factionId];
+                const tag = h.outcome === 'champion' ? '👑 WIN' : '✕ END';
+                return '<span class="gh-chip">' + tag + ' · ' + (hf ? hf.shortName : h.factionId) + ' W' + h.wave + ' · ' + h.slain + ' slain · ' + h.relics + ' rel</span>';
+              }).join('') + '</div></div>';
+          })() +
         '</div>';
       ov.querySelector('#btn-gs-back').addEventListener('click', () => this.app.openTitle());
       ov.querySelectorAll('[data-g-fac]').forEach(btn => {
@@ -1971,6 +2056,95 @@
           const q = quickDuels[parseInt(btn.dataset.qduel, 10)];
           this.app.duelConfig = { leftUnitId: q.l, rightUnitId: q.r, leftCount: q.lc, rightCount: q.rc, biomeId: q.b };
           this.renderDuelSetup();
+        });
+      });
+    }
+
+    /* ---- Tournament Cup Bracket Overlay ---- */
+    renderTournamentBracket() {
+      const ov = el('tournament-overlay');
+      const cup = this.app.tournament;
+      const D = M.data;
+      if (!ov || !cup) return;
+      const next = cup.getCurrentMatch();
+      const champFac = cup.champion ? D.FACTIONS[cup.champion] : null;
+      const history = (M.tournament && M.tournament.loadHistory) ? M.tournament.loadHistory().slice(0, 5) : [];
+
+      const roundsHtml = cup.rounds.map((round, rIdx) => {
+        const lbl = cup.getRoundLabel(rIdx);
+        const matchesHtml = round.map((m, mIdx) => {
+          const f0 = m.f0 ? D.FACTIONS[m.f0] : null;
+          const f1 = m.f1 ? D.FACTIONS[m.f1] : null;
+          const isNext = next && next.roundIdx === rIdx && next.matchIdx === mIdx;
+          const row = (f, side) => {
+            const won = m.winner === side;
+            const lost = m.winner !== null && m.winner !== side;
+            return '<div class="tm-slot' + (won ? ' won' : lost ? ' lost' : '') + '">' +
+              (f ? '<span class="tm-dot" style="background:' + f.colors.secondary + '"></span><span>' + f.shortName + '</span>' : '<span class="muted">TBD</span>') +
+            '</div>';
+          };
+          return '<div class="tourney-match' + (isNext ? ' active' : '') + (m.winner !== null ? ' done' : '') + '">' +
+            row(f0, 0) + row(f1, 1) +
+            (m.score ? '<div class="tm-score">' + m.score + '</div>' : isNext ? '<div class="tm-actions"><button type="button" class="btn btn-xs btn-gold" data-t-watch="' + rIdx + ':' + mIdx + '">▶ Watch</button><button type="button" class="btn btn-xs btn-dark" data-t-sim="' + rIdx + ':' + mIdx + '">⚡ Sim</button></div>' : '') +
+          '</div>';
+        }).join('');
+        return '<div class="tourney-round"><div class="tr-head">' + lbl + '</div><div class="tr-matches">' + matchesHtml + '</div></div>';
+      }).join('');
+
+      ov.innerHTML =
+        '<div class="card-deck-shell modal-shell tourney-shell" role="dialog" aria-label="Tournament Bracket">' +
+          '<div class="deck-header">' +
+            '<div class="deck-title-group"><div>' +
+              '<div class="deck-kicker">AUTOMATED SINGLE-ELIMINATION CUP</div>' +
+              '<h2 class="deck-title">🏆 TOURNAMENT BRACKET (' + cup.size + ' REALMS)</h2>' +
+            '</div></div>' +
+            '<button type="button" class="btn-pixel-close" id="btn-tr-menu">⌂ MENU</button>' +
+          '</div>' +
+          (champFac ? '<div class="tourney-champ-banner">👑 CHAMPION: <strong style="color:' + champFac.colors.glow + '">' + champFac.name.toUpperCase() + '</strong></div>' : '') +
+          '<div class="tourney-toolbar">' +
+            '<button type="button" class="btn btn-xs btn-dark' + (cup.size === 8 ? ' active' : '') + '" id="btn-tr-8">8 Realms</button>' +
+            '<button type="button" class="btn btn-xs btn-dark' + (cup.size === 16 ? ' active' : '') + '" id="btn-tr-16">16 Realms</button>' +
+            '<button type="button" class="btn btn-xs btn-dark" id="btn-tr-new">🎲 New Bracket</button>' +
+            (next ? '<button type="button" class="btn btn-xs btn-gold" id="btn-tr-watch-next">▶ Watch Next</button><button type="button" class="btn btn-xs btn-dark" id="btn-tr-sim-round">⚡ Sim Current Round</button>' : '') +
+          '</div>' +
+          '<div class="tourney-bracket">' + roundsHtml + '</div>' +
+          (history.length ? '<div class="gauntlet-history-strip"><div class="deck-kicker" style="margin-bottom:4px">CROWN HISTORY</div><div class="gh-list">' +
+            history.map(h => {
+              const cf = D.FACTIONS[h.championId];
+              return '<span class="gh-chip">👑 ' + (cf ? cf.shortName : h.championId) + ' (' + h.size + '-Cup · ' + h.date + ')</span>';
+            }).join('') + '</div></div>' : '') +
+        '</div>';
+
+      ov.querySelector('#btn-tr-menu').addEventListener('click', () => this.app.openTitle());
+      ov.querySelector('#btn-tr-8').addEventListener('click', () => { cup.start(8, cup.scale); this.renderTournamentBracket(); });
+      ov.querySelector('#btn-tr-16').addEventListener('click', () => { cup.start(16, cup.scale); this.renderTournamentBracket(); });
+      ov.querySelector('#btn-tr-new').addEventListener('click', () => { cup.start(cup.size, cup.scale); this.renderTournamentBracket(); });
+      const wNext = ov.querySelector('#btn-tr-watch-next');
+      if (wNext && next) wNext.addEventListener('click', () => { this.app.sound.unlock(); this.app.startTournamentMatch(next.roundIdx, next.matchIdx); });
+      const simRd = ov.querySelector('#btn-tr-sim-round');
+      if (simRd && next) {
+        simRd.addEventListener('click', () => {
+          const rd = cup.rounds[next.roundIdx];
+          for (let i = 0; i < rd.length; i++) {
+            if (rd[i].winner === null && rd[i].f0 && rd[i].f1) cup.autoSimMatch(next.roundIdx, i);
+          }
+          this.syncMenuMeta();
+          this.renderTournamentBracket();
+        });
+      }
+      ov.querySelectorAll('[data-t-watch]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [r, m] = btn.dataset.tWatch.split(':').map(Number);
+          this.app.sound.unlock();
+          this.app.startTournamentMatch(r, m);
+        });
+      });
+      ov.querySelectorAll('[data-t-sim]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [r, m] = btn.dataset.tSim.split(':').map(Number);
+          cup.autoSimMatch(r, m);
+          this.syncMenuMeta();
+          this.renderTournamentBracket();
         });
       });
     }

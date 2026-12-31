@@ -1,6 +1,15 @@
 # StratRealm — Next Steps & Roadmap
 
 ## Recently Completed
+- **Custom Pixel Art Batch, Multi-Biome Balance Calibration & Replayability Suite**:
+  - **14 New Custom Pixel-Art Sprites Packed** (`manifestKeys: 111 → 125`, `missingPose0: 26 → 12`, **Napoleonic 6/6 complete**): packed `nap_grenadier`, `nap_fusilier`, `nap_voltigeur`, `nap_dragoon`, `nap_battery`, `nap_marshal`, `alt_jade_drake`, `chi_emperor`, `chi_guandao`, `hel_phoenix`, `hel_swordmaster`, `cyb_merc`, `cyb_netrunner`, and `ax_panzerfaust` (clean magenta chroma-key, feet `anchorY` aligned `45/48` & `61/64`, zero hate symbols). Remaining **12** missing pose-0 sprites (`cyb_smartgun`, `cyb_trauma`, `ax_trooper`, `ax_mgteam`, `ax_officer`, `chi_ji`, `chi_chukonu`, `chi_lancer`, `chi_taoist`, `hel_spear`, `hel_archer`, `hel_silverhelm`) + pose `1,2` variants wait for the next image-gen quota window.
+  - **Multi-Biome Flying vs Ground Balance (`15/22 → 19/22` in `33–67%` across 8 mixed biomes, 110 battles)**:
+    - Added **organic aerial flight stamina** (`+3.2`/s when flying fast), **`×1.20` ranged anti-air bonus** vs airborne targets, and gentle stat/cost tuning (`drg_elder`, `drg_drake`, `eld_cultist`, `eld_eye`, `eld_gaunt`, `vam_noble`, `nap_fusilier`, `nap_voltigeur`, `grl_longbow`, `xen_drone`, `hop_hoplite`).
+    - Former outliers landed squarely in band: `dragons 86% → 67%`, `eldritch 72% → 43%`, `vampires 68% → 63%`, `hoplites 24% → 55%`, `xenos 25% → 52%`, `napoleonic 31% → 51%`, `grail 32% → 44%`, `mechs 65% → 38%` (mild tail: `tercios 73%`, `angels 32%`, `dwarves 24%`).
+  - **Tournament Cup Mode** (`js/engine/tournament.js`): automated **8- or 16-realm single-elimination bracket** with retro pixel-art tree, **Watch Match**, **Sim Match**, **Sim Current Round**, and `localStorage` **Crown History**.
+  - **Deep Post-Battle Analytics** (`#victory-overlay`): added **Kills by Cause** stacked bar & chips (`melee`, `ranged`, `spell`, `charge`, `flank`, `dot`), **MVP Portrait Strip** with crisp unit sprite canvases, and **`dmg/g` efficiency**.
+  - **Gauntlet Depth v2**: added **4 risk-reward Cursed Relics** (`Glass Cannon`, `Blood Oath`, `Reckless Haste`, `Void Pact`), telegraphed **Biome-Specific Boss Hazards** (`LAVA GEYSER!`, `BLIZZARD PULSE!`, `ARCANE SURGE!`, `TREMOR SQUALL!`), and a **`localStorage` Run History** strip.
+  - **Custom Scenario JSON Export/Import** (`📤 JSON` / `📥 Load` in Setup topbar): portable validated JSON save/share for full custom battles including squads, seed, biome, lighting, and encounter modifier.
 - **Engine & Movement / Flow-Field Pathfinding Overhaul** (`js/engine/simulation.js`):
   - **Zero-GC Global `48px` Terrain Flow-Field (`50×30 = 1,500` cells)**: pre-allocated typed arrays (`_navCost`, `_navDist0/1`, `_navDx0/1`, `_navDy0/1`, `_fordLoad`) using 36-pass alternating-direction Chamfer relaxation with bank-clearance penalties (`+0.85` on shoreline edge subcells) and road-corner protection; automatically marked dirty on barricade breach and bridge collapse (`_navDirty`, `_navVersion`).
   - **Load-Balanced Multi-Bridge Selection & Hysteresis**: `_pickBestFord()` balances distance, goal alignment, and live bridge congestion (`_fordLoad`) across 7 staggered crossing lanes with sticky commit locking so units stop flip-flopping on riverbanks, and invalidates immediately if a span collapses.
@@ -35,19 +44,17 @@
 
 ---
 
-## 1. Custom Pixel Art Completion (New Realms)
-- Generate remaining 3-pose custom PNG sprite sheets for the **26** new units + **`alt_jade_drake`** + poses `1,2` of the 6 centerpiece sprites (`ax_tiger`, `ax_stuka`, `cyb_mantis`, `cyb_smashborg`, `alt_jade_dragon`, `hel_dragonmage`) once image-generation quota resets.
-- Audit feet `anchorY` alignment and scale consistency across all custom vs procedural sprites after packing.
+## 1. Remaining Custom Pixel Art (12 Units + Pose Variants)
+- Generate pose `0` for the final **12** units (`cyb_smartgun`, `cyb_trauma`, `ax_trooper`, `ax_mgteam`, `ax_officer`, `chi_ji`, `chi_chukonu`, `chi_lancer`, `chi_taoist`, `hel_spear`, `hel_archer`, `hel_silverhelm`) once image-generation quota resets, plus attack/walk poses (`1`, `2`) for the **18** pose-0-only new-realm sprites.
+- Audit feet `anchorY` alignment and scale consistency across all newly packed sprites after each batch.
 
-## 2. Multi-Biome Balance Calibration
-- Address the river/wall flying advantage observed in the 8-biome sweep (`dragons 86%`, `eldritch 72%`, `vampires 68%` vs `hoplites 24%`, `xenos 25%`, `napoleonic 31%`, `grail 32%`) — e.g., slightly higher stamina cost for sustained aerial flight or anti-air damage multiplier on braced pikes/muskets/MG teams, plus gentle `drg_drake`/`eld_gaunt` cost tuning if needed.
+## 2. Minor Multi-Biome Tail Polish
+- Fine-tune the remaining 3 mild outliers from the 110-battle 8-biome sweep (`tercios 73%`, `angels 32%`, `dwarves 24%`) — e.g., slight `dwf_ironbeard` / `ang_sentinel` durability or cost trim and tiny `ter_*` nudge.
 
-## 3. Game Modes, Replayability & Meta-Progression (Pure Autobattler)
-- **Tournament Bracket Mode**: Automated 8- or 16-realm single-elimination cup you can watch round by round with a retro pixel-art bracket tree and champion crown history.
-- **Deep Post-Battle Analytics (`#victory-overlay`)**: Add **unit efficiency (`dmg / gold`)**, **kills by cause** (melee, ranged, spell, charge, DoT, flank/rear), and a compact **MVP portrait strip**.
-- **Gauntlet Depth v2**: Add **risk-reward Cursed Relics** (e.g., *Glass Cannon*: `+30% ATK / -20% HP`), **Biome-Specific Boss Hazards** (lava geysers, blizzard freeze pulses), and a **Gauntlet Run History** log in `localStorage`.
-- **Custom Scenario JSON Export/Import**: Let players export/share curated battle scenarios (squad layouts, terrain seed, lighting, weather, encounter modifier) as portable JSON files.
-- **Optional Future Realms** (via data-driven `theme3d` descriptors): *Imperial Legions*, *Norse Raiders & Valkyries*, *Desert Djinn/Sun Empire*, *Abyssal Atlanteans*, or *Sky-Corsairs*.
+## 3. Optional Future Ideas
+- **Future Fantasy / Sci-Fi Realms** (pure data-driven `theme3d` descriptors, keeping zero new realms until requested): see curated pitch concepts in conversation summary.
+- **Custom Scenario Share Codes / Gallery**: host a curated community pack of JSON scenarios directly in the repo.
+- **Replay Export / GIF Highlights**: optional WebM/canvas recorder button inside the Replay Scrubber dock.
 
 ## 4. Technical Horizon
 - **Future backend option**: Re-evaluate migrating `js/render/renderer3d.js` internally from `WebGLRenderer` (WebGL 2) to `WebGPURenderer` + TSL once browser/mobile WebGPU support matures (keeping simulation, data, and UI untouched).

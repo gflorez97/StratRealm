@@ -79,15 +79,18 @@
       this._navRefreshTimer = 0;
       this._fordLoad = new Uint16Array(16);
       this._fordLoadTimer = 0;
+      this._bossHazardTimer = 12;
+      this._pendingBossHazard = null;
       this._navTmp = { dx: 0, dy: 0, dist: 1e9 };
       this._uniqueUnitIdsBySide = [new Set(), new Set()];
     }
 
     _emptyStats() {
+      const mkCauses = () => ({ melee: 0, ranged: 0, spell: 0, charge: 0, dot: 0, flank: 0 });
       return {
         sides: [
-          { startCount: 0, alive: 0, killed: 0, lost: 0, routed: 0, summoned: 0, startPower: 0, alivePower: 0, dmgDealt: 0, spellsCast: 0, roleDmg: {} },
-          { startCount: 0, alive: 0, killed: 0, lost: 0, routed: 0, summoned: 0, startPower: 0, alivePower: 0, dmgDealt: 0, spellsCast: 0, roleDmg: {} }
+          { startCount: 0, alive: 0, killed: 0, lost: 0, routed: 0, summoned: 0, startPower: 0, alivePower: 0, dmgDealt: 0, spellsCast: 0, roleDmg: {}, causeDmg: mkCauses(), causeKills: mkCauses() },
+          { startCount: 0, alive: 0, killed: 0, lost: 0, routed: 0, summoned: 0, startPower: 0, alivePower: 0, dmgDealt: 0, spellsCast: 0, roleDmg: {}, causeDmg: mkCauses(), causeKills: mkCauses() }
         ],
         totalKills: 0,
         byTypeKills: {}
@@ -110,6 +113,8 @@
       this._navDirty = true;
       this._navRefreshTimer = 0;
       this._fordLoadTimer = 0;
+      this._bossHazardTimer = 12;
+      this._pendingBossHazard = null;
       this.encounterMod = config.encounterMod || null;
       this.dailyMode = !!config.dailyMode;
       this.isGauntlet = !!config.gauntlet;
@@ -622,6 +627,54 @@
               life: 2.3,
               maxLife: 2.3
             };
+          }
+        }
+      }
+
+      // Biome-specific Boss Hazards (telegraphed & fair to both sides on Gauntlet boss waves!)
+      if (this.isGauntlet && this.squads.some(s => s.bossMechanic)) {
+        if (this._pendingBossHazard) {
+          this._pendingBossHazard.timer -= dt;
+          if (this._pendingBossHazard.timer <= 0) {
+            const hz = this._pendingBossHazard;
+            this._pendingBossHazard = null;
+            this.shockwaves.push({ x: hz.x, y: hz.y, r: 10, maxR: hz.r, color: hz.color, life: 0.65, maxLife: 0.65 });
+            this._spawnFloatText(hz.x, hz.y - 34, hz.label, hz.color, 1.15);
+            this.events.push({ type: 'boom', shake: 8 });
+            for (let p = 0; p < 16; p++) {
+              const a = this.rng() * Math.PI * 2;
+              const spd = 40 + this.rng() * 110;
+              this._spawnParticle(hz.x, hz.y - 4, Math.cos(a) * spd, Math.sin(a) * spd - 30, hz.color, 3.8, 0.55, false);
+            }
+            this.grid.queryRadius(hz.x, hz.y, hz.r, (idx) => {
+              const fu = this.units[idx];
+              if (!fu || !fu.alive) return;
+              const dd = Math.hypot(fu.x - hz.x, fu.y - hz.y);
+              if (dd <= hz.r) {
+                const fall = 1 - (dd / hz.r) * 0.45;
+                this._applyRawDamage(fu, hz.dmg * fall, hz.dmgType, null, 'spell');
+                if (hz.slow && fu.alive) this._applyStatusEffect(fu, 'slow', 2.8, 0.58);
+                if (hz.burn && fu.alive) this._applyStatusEffect(fu, 'burn', 2.4, 1, null);
+              }
+            });
+          }
+        } else {
+          this._bossHazardTimer = (this._bossHazardTimer === undefined ? 12 : this._bossHazardTimer) - dt;
+          if (this._bossHazardTimer <= 0 && this.time > 8) {
+            this._bossHazardTimer = 15;
+            const hx = (this.hotspot && this.hotspot.x > 200 && this.hotspot.x < M.const.WORLD_W - 200) ? this.hotspot.x : M.const.WORLD_W * 0.5;
+            const hy = (this.hotspot && this.hotspot.y > 150 && this.hotspot.y < M.const.WORLD_H - 150) ? this.hotspot.y : M.const.WORLD_H * 0.5;
+            const bid = this.biomeId;
+            const spec = (bid === 'caldera' || bid === 'dragonspire' || bid === 'hell')
+              ? { label: 'LAVA GEYSER!', color: '#ff6e24', dmg: 52, dmgType: 'fire', burn: true, r: 118 }
+              : (bid === 'tundra' || bid === 'frost')
+                ? { label: 'BLIZZARD PULSE!', color: '#8ae2ff', dmg: 38, dmgType: 'cold', slow: true, r: 132 }
+                : (bid === 'astral' || bid === 'neo_district' || bid === 'orbital')
+                  ? { label: 'ARCANE SURGE!', color: '#c48bff', dmg: 44, dmgType: 'lightning', slow: false, r: 120 }
+                  : { label: 'TREMOR SQUALL!', color: '#e6c27a', dmg: 34, dmgType: 'blunt', slow: true, r: 125 };
+            this._pendingBossHazard = Object.assign({ x: hx, y: hy, timer: 1.8 }, spec);
+            this.shockwaves.push({ x: hx, y: hy, r: spec.r * 0.92, maxR: spec.r, color: spec.color, life: 1.8, maxLife: 1.8 });
+            this._spawnFloatText(hx, hy - 28, '⚠ ' + spec.label.replace('!', ''), spec.color, 0.9);
           }
         }
       }
@@ -1555,6 +1608,7 @@
             let drain = -8.0;
             if (!u.flying && u.terrainType === C.TERRAIN.ROAD) drain = -11.5;
             if (curSpd > (u.spdVal || def.speed) * 0.72) drain += 15.0;
+            if (u.flying && curSpd > (u.spdVal || def.speed) * 0.62) drain += 3.2;
             if (!u.flying && (u.terrainType === C.TERRAIN.MUD || u.terrainType === C.TERRAIN.SHALLOW)) drain += 7.5;
             if (slopeChargeMult < 0.85) drain += 5.5;
             u.stamina = clamp((u.stamina === undefined ? 100 : u.stamina) - drain * dt, 0, 100);
@@ -2296,7 +2350,7 @@
           if (this.rng() < 0.18) this._spawnFloatText(foe.x, foe.y - 24, 'FLANK!', '#ffd966', 0.56);
         }
 
-        this._applyAttackDamage(attacker, foe, dmg, def.damageType, false, isRear ? { flankRear: true } : null);
+        this._applyAttackDamage(attacker, foe, dmg, def.damageType, false, isRear ? { flankRear: true, cause: 'flank' } : didCharge ? { cause: 'charge' } : isSideFlank ? { cause: 'flank' } : null);
 
         // Real momentum knockback & airborne THROW physics (m₁v₁ / m₂)!
         const baseImpactMom = didCharge ? attackerMom : (atkWt >= 4.0 ? atkWt * 52 : 0);
@@ -2694,7 +2748,7 @@
           const foe = this.units[idx];
           if (!foe.alive || foe.side === caster.side) return;
           if (Math.hypot(foe.x - tx, foe.y - ty) <= spell.radius) {
-            this._applyAttackDamage(caster, foe, spell.damage, spell.damageType);
+            this._applyAttackDamage(caster, foe, spell.damage, spell.damageType, false, { cause: 'spell' });
             if (spell.slowDuration) this._applyStatusEffect(foe, 'slow', spell.slowDuration, spell.slowStrength || 0.56);
             if (spell.burnDuration) this._applyStatusEffect(foe, 'burn', spell.burnDuration, 1, caster);
             if (spell.rootDuration) this._applyStatusEffect(foe, 'root', spell.rootDuration);
@@ -2731,7 +2785,7 @@
           const px = caster.x + t * dx;
           const py = caster.y + t * dy;
           if (Math.hypot(foe.x - px, foe.y - py) <= spell.width * 0.8 + (foe.hitRadius || foe.def.radius)) {
-            this._applyAttackDamage(caster, foe, spell.damage, spell.damageType);
+            this._applyAttackDamage(caster, foe, spell.damage, spell.damageType, false, { cause: 'spell' });
           }
         }
         if (spell.healCaster) caster.hp = Math.min(caster.maxHp, caster.hp + spell.healCaster);
@@ -2750,7 +2804,7 @@
           if (!next) break;
           visited.add(next.id);
           pts.push({ x: next.x, y: next.y - 8 });
-          this._applyAttackDamage(caster, next, spell.damage * Math.pow(0.88, b), spell.damageType);
+          this._applyAttackDamage(caster, next, spell.damage * Math.pow(0.88, b), spell.damageType, false, { cause: 'spell' });
           this._spawnParticle(next.x, next.y - 8, 0, -30, '#b5f3ff', 5, 0.25);
           curX = next.x; curY = next.y;
         }
@@ -2770,7 +2824,7 @@
           if (!foe.alive || foe.side === caster.side) return;
           const d = Math.hypot(foe.x - caster.x, foe.y - caster.y);
           if (d <= spell.length && Math.abs(angleDiff(Math.atan2(foe.y - caster.y, foe.x - caster.x), baseA)) <= spell.angle) {
-            this._applyAttackDamage(caster, foe, spell.damage, spell.damageType);
+            this._applyAttackDamage(caster, foe, spell.damage, spell.damageType, false, { cause: 'spell' });
             if (spell.slowDuration) this._applyStatusEffect(foe, 'slow', spell.slowDuration, spell.slowStrength || 0.56);
             if (spell.burnDuration) this._applyStatusEffect(foe, 'burn', spell.burnDuration, 1, caster);
           }
@@ -2980,7 +3034,7 @@
             const d = Math.hypot(foe.x - m.x, foe.y - m.y);
             if (d <= sp.radius) {
               const falloff = 1 - (d / sp.radius) * 0.4;
-              this._applyAttackDamage(m.caster, foe, sp.damage * falloff, sp.damageType);
+              this._applyAttackDamage(m.caster, foe, sp.damage * falloff, sp.damageType, false, { cause: 'spell' });
               if (sp.burnDuration) this._applyStatusEffect(foe, 'burn', sp.burnDuration, 1, m.caster);
               if (!foe.fearless) foe.morale -= 18;
             }
@@ -3024,7 +3078,7 @@
             const foe = this.units[idx];
             if (!foe.alive || foe.side === z.caster.side) return;
             if (Math.hypot(foe.x - z.x, foe.y - z.y) <= z.radius) {
-              this._applyAttackDamage(z.caster, foe, sp.damage, sp.damageType);
+              this._applyAttackDamage(z.caster, foe, sp.damage, sp.damageType, false, { cause: 'spell' });
               if (sp.slowDuration) this._applyStatusEffect(foe, 'slow', sp.slowDuration, sp.slowStrength || 0.56);
             }
           });
@@ -3100,15 +3154,23 @@
         else if (aElev < fElev) elevMult = isProjectile ? 0.92 : 0.94;
       }
 
-      // Weather & shallow-water elemental multipliers (wetness cools fire & conducts lightning!)
+      // Weather, aerial anti-air & shallow-water elemental multipliers
       const wDmgMult = (this.weatherFx && this.weatherFx.dmg && this.weatherFx.dmg[dmgType]) ? this.weatherFx.dmg[dmgType] : 1.0;
       let wetDmgMult = 1.0;
       if (!foe.flying && foe.terrainType === M.const.TERRAIN.SHALLOW) {
         if (dmgType === 'fire') wetDmgMult = 0.80;
         else if (dmgType === 'lightning') wetDmgMult = 1.18;
       }
+      let antiAirMult = 1.0;
+      if (foe.flying && isProjectile && attacker && attacker.def) {
+        const ad = attacker.def;
+        if (ad.range >= 320 || ad.id === 'ax_mgteam' || ad.id === 'cyb_smartgun' || ad.id === 'hel_archer') {
+          antiAirMult = 1.20;
+        }
+      }
 
-      let finalDmg = Math.max(1, rawDmg * resist * armorMit * 0.72 * coverMult * elevMult * wDmgMult * wetDmgMult);
+      let finalDmg = Math.max(1, rawDmg * resist * armorMit * 0.72 * coverMult * elevMult * wDmgMult * wetDmgMult * antiAirMult);
+      const cause = (opts && opts.cause) ? opts.cause : (opts && opts.flankRear ? 'flank' : isProjectile ? 'ranged' : 'melee');
       if (coverPct >= 12 && this.rng() < 0.08) {
         this._spawnFloatText(foe.x, foe.y - 22, 'COVER!', '#7ef0a2', 0.56);
       } else if (elevMult > 1.05 && this.rng() < 0.05) {
@@ -3125,10 +3187,11 @@
         foe.shieldDelay = 4.0;
         foe.shieldHitFlash = 0.22;
         if (attacker && attacker.side !== undefined) {
-        this.stats.sides[attacker.side].dmgDealt += absorbed;
+        const ss = this.stats.sides[attacker.side];
+        ss.dmgDealt += absorbed;
         const rKey = (attacker.def && attacker.def.role) || 'infantry';
-        const rMap = this.stats.sides[attacker.side].roleDmg;
-        if (rMap) rMap[rKey] = (rMap[rKey] || 0) + absorbed;
+        if (ss.roleDmg) ss.roleDmg[rKey] = (ss.roleDmg[rKey] || 0) + absorbed;
+        if (ss.causeDmg) ss.causeDmg[cause] = (ss.causeDmg[cause] || 0) + absorbed;
       }
         if (attacker && attacker.dmgDealt !== undefined) attacker.dmgDealt += absorbed;
         if (foe.energyShield <= 0) {
@@ -3147,10 +3210,11 @@
       foe.bloodLevel = Math.min(1, foe.bloodLevel + (finalDmg / foe.maxHp) * 1.25);
 
       if (attacker && attacker.side !== undefined) {
-        this.stats.sides[attacker.side].dmgDealt += finalDmg;
+        const ss = this.stats.sides[attacker.side];
+        ss.dmgDealt += finalDmg;
         const rKey = (attacker.def && attacker.def.role) || 'infantry';
-        const rMap = this.stats.sides[attacker.side].roleDmg;
-        if (rMap) rMap[rKey] = (rMap[rKey] || 0) + finalDmg;
+        if (ss.roleDmg) ss.roleDmg[rKey] = (ss.roleDmg[rKey] || 0) + finalDmg;
+        if (ss.causeDmg) ss.causeDmg[cause] = (ss.causeDmg[cause] || 0) + finalDmg;
       }
       if (attacker && attacker.dmgDealt !== undefined) {
         attacker.dmgDealt += finalDmg;
@@ -3193,7 +3257,7 @@
         }
       }
       if (foe.hp <= 0) {
-        this._killUnit(foe, attacker);
+        this._killUnit(foe, attacker, cause);
       } else if (this.rng() < 0.48) {
         const isUndead = foe.def.traits && foe.def.traits.indexOf('undead') !== -1;
         const isConstruct = foe.def.traits && foe.def.traits.indexOf('construct') !== -1;
@@ -3205,27 +3269,34 @@
       }
     }
 
-    _applyRawDamage(foe, dmg, dmgType, attacker) {
+    _applyRawDamage(foe, dmg, dmgType, attacker, cause) {
       if (!foe.alive) return;
       const resist = (foe.def.resists && foe.def.resists[dmgType] !== undefined) ? foe.def.resists[dmgType] : 1.0;
       const finalDmg = dmg * resist;
+      const cKey = cause || 'dot';
       foe.hp -= finalDmg;
       if (attacker && attacker.side !== undefined) {
-        this.stats.sides[attacker.side].dmgDealt += finalDmg;
+        const ss = this.stats.sides[attacker.side];
+        ss.dmgDealt += finalDmg;
         const rKey = (attacker.def && attacker.def.role) || 'infantry';
-        const rMap = this.stats.sides[attacker.side].roleDmg;
-        if (rMap) rMap[rKey] = (rMap[rKey] || 0) + finalDmg;
+        if (ss.roleDmg) ss.roleDmg[rKey] = (ss.roleDmg[rKey] || 0) + finalDmg;
+        if (ss.causeDmg) ss.causeDmg[cKey] = (ss.causeDmg[cKey] || 0) + finalDmg;
         if (attacker.dmgDealt !== undefined) attacker.dmgDealt += finalDmg;
       }
-      if (foe.hp <= 0) this._killUnit(foe, attacker || null);
+      if (foe.hp <= 0) this._killUnit(foe, attacker || null, cKey);
     }
 
-    _killUnit(foe, killer) {
+    _killUnit(foe, killer, cause) {
       if (!foe.alive) return;
       foe.alive = false;
       this.stats.totalKills++;
       this.stats.sides[foe.side].lost++;
-      this.stats.sides[1 - foe.side].killed++;
+      const winSide = this.stats.sides[1 - foe.side];
+      winSide.killed++;
+      if (winSide.causeKills) {
+        const ck = cause || 'melee';
+        winSide.causeKills[ck] = (winSide.causeKills[ck] || 0) + 1;
+      }
 
       // Nearby allies feel concentrated losses; disciplined troops and Legendaries resist the shock.
       const shockRadius = this._isLarge(foe) || foe.def.role === 'legendary' || foe.def.role === 'unique' ? 210 : 150;

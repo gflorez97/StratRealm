@@ -14,7 +14,7 @@
     // ========================================================
     hop_hoplite: {
       id: 'hop_hoplite', faction: 'hoplites', name: 'Bronze Hoplite',
-      role: 'pike', cost: 13, squadSize: 28,
+      role: 'pike', cost: 12, squadSize: 28,
       hp: 132, armor: 16, shield: 0.48, speed: 64,
       attack: 21, damageType: 'pierce', cooldown: 1.04, range: 31,
       radius: 8, scale: 0.98, mass: 1.25, morale: 92,
@@ -261,7 +261,7 @@
     },
     drg_drake: {
       id: 'drg_drake', faction: 'dragons', name: 'Firebreath Drake',
-      role: 'flying', cost: 120, squadSize: 4,
+      role: 'flying', cost: 132, squadSize: 4,
       hp: 162, armor: 8, shield: 0.0, speed: 122,
       attack: 31, damageType: 'fire', cooldown: 2.25, range: 225,
       projType: 'firebomb', projSpeed: 370, splash: 48,
@@ -284,8 +284,8 @@
     },
     drg_elder: {
       id: 'drg_elder', faction: 'dragons', name: 'Elder Fire Dragon',
-      role: 'legendary', cost: 445, squadSize: 1,
-      hp: 2650, armor: 16, shield: 0.0, speed: 94,
+      role: 'legendary', cost: 485, squadSize: 1,
+      hp: 2420, armor: 16, shield: 0.0, speed: 94,
       attack: 112, damageType: 'fire', cooldown: 1.68, range: 66,
       mana: 0, manaRegen: 0,
       spells: ['flame_wave'],
@@ -622,7 +622,7 @@
     xen_drone: {
       id: 'xen_drone', faction: 'xenos', name: 'Drone Crawler',
       role: 'infantry', cost: 8, squadSize: 36,
-      hp: 46, armor: 2, shield: 0.0, speed: 124,
+      hp: 52, armor: 2, shield: 0.0, speed: 124,
       attack: 11, damageType: 'slash', cooldown: 1.0, range: 20,
       radius: 7, scale: 0.94, mass: 0.78, morale: 100,
       resists: { poison: 0.0, pierce: 0.82, fire: 1.25 },
@@ -776,8 +776,8 @@
     eld_cultist: {
       id: 'eld_cultist', faction: 'eldritch', name: 'Void Cultist',
       role: 'infantry', cost: 8, squadSize: 30,
-      hp: 72, armor: 3, shield: 0.08, speed: 68,
-      attack: 17, damageType: 'arcane', cooldown: 1.06, range: 20,
+      hp: 62, armor: 3, shield: 0.08, speed: 68,
+      attack: 14, damageType: 'arcane', cooldown: 1.06, range: 20,
       radius: 7.5, scale: 0.96, mass: 0.85, morale: 100,
       resists: { arcane: 0.55, sacred: 1.45 },
       traits: ['fearless'],
@@ -786,7 +786,7 @@
     },
     eld_eye: {
       id: 'eld_eye', faction: 'eldritch', name: 'Eye of Madness',
-      role: 'flying', cost: 27, squadSize: 12,
+      role: 'flying', cost: 32, squadSize: 12,
       hp: 92, armor: 5, shield: 0.0, speed: 94,
       attack: 29, damageType: 'arcane', cooldown: 1.55, range: 345,
       projType: 'orb_arcane', projSpeed: 500,
@@ -809,7 +809,7 @@
     },
     eld_gaunt: {
       id: 'eld_gaunt', faction: 'eldritch', name: 'Night-Gaunt',
-      role: 'flying', cost: 58, squadSize: 5,
+      role: 'flying', cost: 66, squadSize: 5,
       hp: 210, armor: 10, shield: 0.14, speed: 152,
       attack: 36, damageType: 'arcane', cooldown: 1.12, range: 26,
       radius: 12, scale: 1.26, mass: 2.1, morale: 100,
@@ -1166,7 +1166,7 @@
       id: 'grl_longbow', faction: 'grail', name: 'Realm Longbowman',
       role: 'ranged', cost: 15, squadSize: 22,
       hp: 60, armor: 4, shield: 0.0, speed: 70,
-      attack: 23, damageType: 'pierce', cooldown: 1.5, range: 410,
+      attack: 26, damageType: 'pierce', cooldown: 1.5, range: 410,
       projType: 'arrow', projSpeed: 540,
       radius: 7, scale: 0.95, mass: 0.82, morale: 80,
       resists: {},
@@ -1249,7 +1249,7 @@
     },
     vam_noble: {
       id: 'vam_noble', faction: 'vampires', name: 'Vampire Duelist',
-      role: 'infantry', cost: 39, squadSize: 12,
+      role: 'infantry', cost: 44, squadSize: 12,
       hp: 155, armor: 11, shield: 0.16, speed: 94,
       attack: 38, damageType: 'slash', cooldown: 0.88, range: 24,
       radius: 8.5, scale: 1.06, mass: 1.35, morale: 100,
@@ -1364,7 +1364,7 @@
       id: 'nap_fusilier', faction: 'napoleonic', name: 'Line Fusilier',
       role: 'ranged', cost: 15, squadSize: 22,
       hp: 62, armor: 4, shield: 0.0, speed: 66,
-      attack: 23, damageType: 'pierce', cooldown: 1.66, range: 430,
+      attack: 26, damageType: 'pierce', cooldown: 1.66, range: 430,
       projType: 'bolt_round', projSpeed: 640,
       radius: 7.2, scale: 0.96, mass: 0.88, morale: 86,
       resists: {},
@@ -1376,7 +1376,7 @@
       id: 'nap_voltigeur', faction: 'napoleonic', name: 'Voltigeur Skirmisher',
       role: 'ranged', cost: 21, squadSize: 16,
       hp: 68, armor: 5, shield: 0.08, speed: 86,
-      attack: 26, damageType: 'pierce', cooldown: 1.48, range: 455,
+      attack: 29, damageType: 'pierce', cooldown: 1.48, range: 455,
       projType: 'bolt_round', projSpeed: 680,
       radius: 7.2, scale: 0.96, mass: 0.85, morale: 88,
       resists: {},

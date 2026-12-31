@@ -8,6 +8,24 @@
 
   const BEST_KEY = 'stratrealm_gauntlet_best_v1';
   const DAILY_BEST_KEY = 'stratrealm_daily_best_v1';
+  const HISTORY_KEY = 'stratrealm_gauntlet_history_v1';
+
+  function loadRunHistory() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      return Array.isArray(arr) ? arr.slice(0, 20) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveRunHistory(entry) {
+    try {
+      const list = loadRunHistory();
+      list.unshift(entry);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 20)));
+    } catch (_) {}
+  }
 
   const RELIC_SYNERGIES = [
     {
@@ -155,6 +173,30 @@
       desc: 'A war banner that grants +30 Energy Shield and makes every unit fearless.',
       stat: '+30 E-SHD · FEARLESS',
       apply(stats) { stats.shieldAdd += 30; stats.fearless = true; }
+    },
+    {
+      id: 'rel_glass_cannon', name: 'Glass Cannon', tier: 'cursed', cursed: true, icon: '☠',
+      desc: 'CURSED: +32% Attack damage across your army, at the cost of -20% Max HP.',
+      stat: '+32% ATK · -20% HP',
+      apply(stats) { stats.atkMult *= 1.32; stats.hpMult *= 0.80; }
+    },
+    {
+      id: 'rel_berserk_blood', name: 'Blood Oath', tier: 'cursed', cursed: true, icon: '🩸',
+      desc: 'CURSED: +22% faster Attack Speed, but every unit sacrifices -4 Armor.',
+      stat: '+22% SPD · -4 ARM',
+      apply(stats) { stats.cdMult *= 0.82; stats.armorAdd -= 4; }
+    },
+    {
+      id: 'rel_zealot_march', name: 'Reckless Haste', tier: 'cursed', cursed: true, icon: '⚡',
+      desc: 'CURSED: +24% Movement Speed to overrun lines, but -12% Max HP.',
+      stat: '+24% MOVE · -12% HP',
+      apply(stats) { stats.speedMult *= 1.24; stats.hpMult *= 0.88; }
+    },
+    {
+      id: 'rel_void_pact', name: 'Void Pact', tier: 'cursed', cursed: true, icon: '✧',
+      desc: 'CURSED: +55% Mana & +15% ATK for dark casters and blades, -10% Max HP.',
+      stat: '+55% MANA · +15% ATK · -10% HP',
+      apply(stats) { stats.manaMult *= 1.55; stats.atkMult *= 1.15; stats.hpMult *= 0.90; }
     }
   ];
 
@@ -722,17 +764,21 @@
         desc: pickU.desc
       });
 
-      // Card 2: Relic / Army Boon
+      // Card 2: Relic / Army Boon (35% chance on Wave 2+ to offer a risk-reward Cursed Relic!)
       const relPool = RELICS.filter(r => !this.relics.includes(r.id));
+      const cursedPool = relPool.filter(r => r.cursed);
+      const stdPool = relPool.filter(r => !r.cursed);
       if (relPool.length > 0) {
-        const rel = relPool[Math.floor(Math.random() * relPool.length)];
+        const pickCursed = this.wave >= 2 && cursedPool.length > 0 && Math.random() < 0.35;
+        const pool = pickCursed ? cursedPool : (stdPool.length ? stdPool : relPool);
+        const rel = pool[Math.floor(Math.random() * pool.length)];
         const synergy = this.getRelicSynergy(rel);
         cards.push({
           id: 'rew_rel_' + rel.id + '_' + Math.floor(Math.random() * 9999),
           kind: 'relic',
           relic: rel,
           title: rel.name,
-          sub: 'RELIC · ' + rel.stat,
+          sub: (rel.cursed ? 'CURSED RELIC · ' : 'RELIC · ') + rel.stat,
           desc: rel.desc + (synergy ? ' ' + synergy : '')
         });
       } else {
@@ -985,6 +1031,22 @@
       if (this.dailyMode) saveDailyBest(Math.max(1, this.wave), this.factionId, this.totalSlain);
     }
 
+    recordRunHistory(outcome) {
+      if (this._historySavedForWave === this.wave && outcome === this._lastHistoryOutcome) return;
+      this._historySavedForWave = this.wave;
+      this._lastHistoryOutcome = outcome;
+      saveRunHistory({
+        date: todayLabel(),
+        factionId: this.factionId,
+        path: this.path || 'vanguard',
+        wave: this.wave,
+        slain: this.totalSlain || 0,
+        relics: this.relics.length,
+        dailyMode: !!this.dailyMode,
+        outcome: outcome || 'defeat'
+      });
+    }
+
     getShareSummary() {
       const fac = M.data.FACTIONS[this.factionId];
       const syns = this.getActiveSynergies().map(s => s.name).join(', ');
@@ -1016,6 +1078,8 @@
     loadBestWave,
     loadDailyBest,
     saveDailyBest,
+    loadRunHistory,
+    saveRunHistory,
     getWaveBudget,
     buildStarterWarband,
     todaySeed,
