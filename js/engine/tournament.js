@@ -42,6 +42,7 @@
       this.champion = null;
       this.runnerUp = null;
       this.activeRef = null;
+      this.lastRef = null;
       this.scale = 'skirmish';
       this.history = loadHistory();
     }
@@ -52,8 +53,9 @@
       this.champion = null;
       this.runnerUp = null;
       this.activeRef = null;
+      this.lastRef = null;
       const D = M.data;
-      const pool = shuffle(D.FACTION_ORDER).slice(0, this.size);
+      const pool = shuffle(D.FACTION_ORDER.filter(f => f !== 'temporal')).slice(0, this.size);
       const biomes = D.BIOME_ORDER || ['steppe'];
       const r0 = [];
       for (let i = 0; i < this.size; i += 2) {

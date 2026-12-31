@@ -307,6 +307,8 @@
       this.objective = null;
       this.objectiveReward = null;
       this.moraleBoostWaves = 0;
+      this._historySavedForWave = -1;
+      this._lastHistoryOutcome = null;
       this.wave = 1;
       this.maxMilestone = 8;
       this.endless = false;
@@ -343,6 +345,8 @@
       this.objective = null;
       this.objectiveReward = null;
       this.moraleBoostWaves = 0;
+      this._historySavedForWave = -1;
+      this._lastHistoryOutcome = null;
       if (dailySeed) {
         this.dailyMode = true;
         this.runSeed = dailySeed | 0;

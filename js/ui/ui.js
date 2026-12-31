@@ -560,6 +560,7 @@
       el('btn-battle-rematch').addEventListener('click', () => { app.sound.unlock(); app.rematch(); });
       el('btn-battle-setup').addEventListener('click', () => {
         if (app.gameMode === 'duel') app.openDuelSetup();
+        else if (app.gameMode === 'tournament') app.openTournamentSetup();
         else if (app.gameMode === 'gauntlet') app.openTitle();
         else app.openSetup();
       });
@@ -724,7 +725,7 @@
         this.syncControls();
         const setupBtn = el('btn-battle-setup');
         if (setupBtn) {
-          setupBtn.textContent = this.app.gameMode === 'duel' ? '👑 Arena' : this.app.gameMode === 'gauntlet' ? '⌂ Menu' : '⚙ Setup';
+          setupBtn.textContent = this.app.gameMode === 'duel' ? '👑 Arena' : this.app.gameMode === 'tournament' ? '🏆 Bracket' : this.app.gameMode === 'gauntlet' ? '⌂ Menu' : '⚙ Setup';
         }
         const gBadge = el('gauntlet-hud-badge');
         if (gBadge && this.app.gameMode === 'gauntlet') {
@@ -1681,7 +1682,7 @@
                     '<div class="saved-card-head">' +
                       '<span class="side-emblem" style="' + emblemStyle(fac.colors) + '">' + (EMBLEM_GLYPHS[fac.emblem] || '⚔') + '</span>' +
                       '<div style="min-width:0;flex:1">' +
-                        '<div class="saved-name">' + entry.name.replace(/</g, '&lt;') + '</div>' +
+                        '<div class="saved-name">' + String(entry.name || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;') + '</div>' +
                         '<div class="saved-sub">' + fac.name + ' · ' + sum.units + ' units · ' + M.utils.formatNum(sum.pts) + ' pts</div>' +
                       '</div>' +
                       '<button type="button" class="sc-icon-btn del" data-del-sa="' + entry.id + '" title="Delete">✕</button>' +

@@ -385,11 +385,12 @@
       this.ui.setMode('tournament_setup');
     }
 
-    startTournamentMatch(roundIdx, matchIdx) {
+    startTournamentMatch(roundIdx, matchIdx, isRewatch) {
       if (!this.tournament) return;
       const cfg = this.tournament.buildMatchConfig(roundIdx, matchIdx);
       if (!cfg) return;
-      this.tournament.activeRef = { roundIdx, matchIdx };
+      this.tournament.lastRef = { roundIdx, matchIdx };
+      this.tournament.activeRef = isRewatch ? null : { roundIdx, matchIdx };
       this.gameMode = 'tournament';
       this.mode = 'battle';
       this.paused = false;
@@ -748,6 +749,12 @@
         this.launchGauntletWave();
         return;
       }
+      if (this.gameMode === 'tournament' && this.tournament && this.tournament.lastRef) {
+        const ref = this.tournament.lastRef;
+        const m = this.tournament.rounds[ref.roundIdx] && this.tournament.rounds[ref.roundIdx][ref.matchIdx];
+        this.startTournamentMatch(ref.roundIdx, ref.matchIdx, !!(m && m.winner !== null));
+        return;
+      }
       // Preserve the seed so Rematch is a reproducible replay of the same setup.
       this.config.seed = this.config.seed || Math.floor(Math.random() * 99999);
       this.startConfiguredBattle();
@@ -1040,6 +1047,12 @@
 
     openReplayScrubber() {
       if (!this.sim.replayFrames || this.sim.replayFrames.length < 2) return;
+      // Preserve exact end-of-battle stats & unit states so closing Replay never corrupts Victory Summary!
+      this._replayRestore = {
+        time: this.sim.time,
+        stats: JSON.parse(JSON.stringify(this.sim.stats)),
+        units: this.sim.units.map(u => [u.x, u.y, u.hp, u.alive, u.facing, u.angle, u.transformed, u.routing, u.hitFlash])
+      };
       this.replayActive = true;
       this.paused = true;
       this.mode = 'replay';
@@ -1056,6 +1069,18 @@
 
     closeReplayScrubber() {
       this.replayActive = false;
+      if (this._replayRestore) {
+        const snap = this._replayRestore;
+        this._replayRestore = null;
+        this.sim.time = snap.time;
+        for (let i = 0; i < snap.units.length && i < this.sim.units.length; i++) {
+          const u = this.sim.units[i];
+          const r = snap.units[i];
+          u.x = r[0]; u.y = r[1]; u.hp = r[2]; u.alive = r[3];
+          u.facing = r[4]; u.angle = r[5]; u.transformed = r[6]; u.routing = r[7]; u.hitFlash = r[8];
+        }
+        this.sim.stats = snap.stats;
+      }
       this.mode = 'victory';
       this.ui.setMode('victory');
     }

@@ -370,7 +370,8 @@
         maxHp,
         atkVal: def.attack * (mod ? mod.atkMult : 1) * vetAtk,
         baseAtkVal: def.attack * (mod ? mod.atkMult : 1) * vetAtk,
-        armorVal: (def.armor || 0) + (mod ? mod.armorAdd : 0),
+        armorVal: Math.max(0, (def.armor || 0) + (mod ? mod.armorAdd : 0)),
+        baseArmorVal: Math.max(0, (def.armor || 0) + (mod ? mod.armorAdd : 0)),
         cdVal: def.cooldown * (mod ? mod.cdMult : 1),
         spdVal: def.speed * (mod ? mod.speedMult : 1),
         baseSpdVal: def.speed * (mod ? mod.speedMult : 1),
@@ -3128,7 +3129,7 @@
       const resist = clamp((foe.def.resists && foe.def.resists[dmgType] !== undefined) ? foe.def.resists[dmgType] : 1.0, 0.15, 1.75);
       const armorVal = (foe.armorVal !== undefined ? foe.armorVal : (foe.def.armor || 0)) + (foe.armorTimer > 0 ? 10 : 0);
       const isAP = attacker && attacker.def && attacker.def.traits && attacker.def.traits.indexOf('armorPierce') !== -1;
-      let effArmor = isAP ? armorVal * 0.42 : armorVal;
+      let effArmor = Math.max(0, isAP ? armorVal * 0.42 : armorVal);
       if (opts && opts.flankRear) effArmor *= 0.70;
       const armorTypeScale =
         dmgType === 'pierce' ? 0.72 :
@@ -3470,7 +3471,7 @@
           u.def.role === 'unique';
         u.hitRadius = u.radius * (transformedIsLarge ? 1.12 : u.def.role === 'chariot' ? 1.08 : 1.0);
         if (tf.rangeAdd) u.rangeVal = u.baseRange + tf.rangeAdd;
-        if (tf.armorAdd) u.armorVal = (u.def.armor || 0) + tf.armorAdd;
+        if (tf.armorAdd) u.armorVal = Math.max(0, (u.baseArmorVal !== undefined ? u.baseArmorVal : (u.def.armor || 0)) + tf.armorAdd);
         if (tf.addTraits) u.extraTraits = tf.addTraits.slice();
         if (tf.healPct) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * tf.healPct));
         if (tf.mode === 'low_hp') {
@@ -3495,6 +3496,7 @@
         u.radius = u.baseRadius;
         u.hitRadius = u.baseHitRadius;
         u.rangeVal = u.baseRange;
+        u.armorVal = u.baseArmorVal !== undefined ? u.baseArmorVal : (u.def.armor || 0);
         u.extraTraits = [];
         this.shockwaves.push({ x: u.x, y: u.y, r: 4, maxR: 30, color: '#7a1936', life: 0.28, maxLife: 0.28 });
       }
