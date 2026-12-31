@@ -1,33 +1,29 @@
 # StratRealm — Next Steps & Roadmap
 
 ## Recently Completed
-- **Faction Visuals, VFX & Bugfixes (`4c7f256` + follow-up pass)**:
-  - **Custom procedural sprites replacing mismatched placeholders**: dedicated `nap_bearskin` (tall black bearskin caps, scarlet plumes, white X crossbelts, bayonets), `ax_mg` (field-grey tripod Heavy MG soldiers — zero dwarf beards), `ax_faust` (field-grey AT Faust launcher soldiers), `scales_jade` (`alt_jade_drake` emerald-jade scales & golden belly), and `scales_phoenix` (`hel_phoenix` blazing orange-gold wings).
-  - **Cannon audio & black-powder smoke puffs**: added `nap_battery`, `ax_tiger`, and `ax_stuka` to cannon fire SFX plus double black-powder muzzle smoke clouds for `nap_battery`, `ter_culverin`, and `ax_tiger`.
-  - **Dragon transformation VFX fix**: `_setTransformed()` now honors `tf.color` and `tf.icon` so `chi_guandao` and `chi_emperor` ascend in emerald-jade `#4ff5b4` / `🐲` instead of crimson vampire red.
-  - **Exact Victory sparkline end state**: `simulation.js` now appends the final `(time, alive0, alive1)` sample when `phase = 'ended'` so `.timeline-sparkline svg` ends at exact `0` survivors for the defeated side (verified `CELESTIAL 1`, `SURVIVORS OVER TIME (17S)`, `0 HOPLITES`).
-- **Gauntlet Setup & Campaign Depth (Pure Autobattler)**:
-  - **2 new Run Doctrines** (`5` total): **Arcane** (`+40% mana, +4% ATK, -6% HP`) and **Iron Siege** (`+6 armor, +12% ATK, -12% spd`) alongside Vanguard, Rapid Swarm, and Champions.
-  - **4 Relic Synergy Combos**: *Forge Master* (`Steel + Plate`: `+10% HP`), *Arcane Barrier* (`Arcane + Aegis`: `+15% ATK`), *Blitz Tempo* (`Boots + Mercury`: `+12% ATK SPD`), and *Imperial Sovereign* (`Crown + Resolve`: `+15% HP · +12% ATK`) — applied in `getPlayerMods()` and surfaced in the HUD badge and Reward header.
-  - **Daily Challenge UTC Leaderboard**: persists best wave & slain count per UTC date in `localStorage` (`stratrealm_daily_best_v1`), displayed inside `.gauntlet-daily-bar`, plus copyable run summary text on `#btn-vic-share`.
-  - **Above-the-fold Gauntlet Setup**: tightened `.realm-pick-grid` to 4 columns (`23` realms) and `.gauntlet-path-grid` to 5 columns (preserving 3-column `.gauntlet-encounter-grid`) so `BEGIN GAUNTLET` fits cleanly above the fold at `1280×800` (`bottom y=692 <= 800`).
-- **22-Realm Equal-Budget Balance Pass (`21/22` in `33–67%` band across 110 battles @ 2,500 pts)**:
-  - `eldritch 68%`, `celestial 65%`, `dragons 63%`, `marines 61%`, `highelves 59%`, `undead 56%`, `lizardmen 55%`, `vampires 55%`, `mechs 52%`, `tercios 52%`, `elves 49%`, `samurai 49%`, `napoleonic 48%`, `dwarves 46%`, `jedi 45%`, `hoplites 44%`, `angels 44%`, `cyberpunk 44%`, `giants 40%`, `axis 36%`, `xenos 35%`, `grail 34%`.
-  - Key duels: `drg_elder` vs 30 Hoplites `4/5 (37%)`, `hel_dragonmage` vs 30 Hoplites `3/5 (28%)`, `cyb_smashborg` vs 25 Hoplites `4/5 (45%)`, `ax_tiger` (`460g`) vs 25 Hoplites (`325g`) `5/5` (`avgRem` trimmed `96% → 74%`).
-- **Prior Verified Milestones**:
-  - 5 new realms (`napoleonic`, `cyberpunk`, `axis`, `celestial`, `highelves`), `23` factions, `133` units, `23` biomes, `19` presets, 6 packed centerpiece PNG sprites (`ax_tiger_0`, `ax_stuka_0`, `cyb_mantis_0`, `cyb_smashborg_0`, `alt_jade_dragon_0`, `hel_dragonmage_0`).
-  - 8-wave Gauntlet WebGL2 VRAM soak test (`0` leaks across Waves 1–8 up to `130` units), `file://` 2D Safe Mode fallback (`0` errors), `&sq=` custom URL sharing, `844×390` mobile landscape & `360×640` portrait HUD verification.
+- **Terrain & Simulation Realism + Fairness Pass**:
+  - **Directional ranged shield block**: projectiles now check the frontal 140° shield arc (both on-arrival and swept-segment hits), so flanking/rear shots bypass shields instead of bouncing off a target's back (`frontDmg=0.0`, `rearDmg=72.0`).
+  - **Flanking & rear melee bonuses**: side flanks deal `+12%` damage + morale shock (`FLANK!`), rear strikes deal `+22%` damage with `30%` armor bypass (`REAR!`, `38.7 → 44.9` vs heavy armor), both throttled cleanly in `_spawnFloatText()`.
+  - **Splash projectile radial falloff**: replaced flat 100% edge blast damage with radial falloff (`100%` center → `52%` outer rim; verified `center=72.0`, `edge=39.2`, ratio `0.54`).
+  - **Heavy-vehicle mud & ford bogging**: fixed the inverted `MUD` multiplier so heavy constructs (`mass >= 10`) bog down to `0.58×` speed in `MUD` and `0.68×` in `SHALLOW` (`mud=31.9`, `open=55.0`, `road=62.7`).
+  - **Shallow-water wetness & weather fire extinguishing**: standing in `SHALLOW` water cuts incoming fire damage `-20%`, conducts lightning `+18%`, and decays burns `2.25×` faster; `neon_rain`, `snow`, and `steam` accelerate burn decay `1.35×` (`clear=3.00s`, `neon_rain=2.65s`).
+  - **Land-safe bridge collapse evacuation**: `_damageStructuresAt()` evacuates units off ruined spans onto dry land via `_findOpenPos()` (`blocked=false`).
+  - **Tactical Terrain Inspection Overlay (`T` key / `🗺 Grid` button)**: toggleable color-coded grid (`High Ground`, `Cover`, `Mud`, `Ford`, `Road`, `Impassable`) with bottom-left legend in both 3D WebGL and 2D Safe Mode; fixed slanted red riverbank cells beside bridges to sample flat water height.
+- **Post-Realism 22-Realm Balance Verification (`110`-battle sweep + `30`-battle follow-up)**:
+  - 110-battle sweep (`2,500` pts): `19/22` in `33–67%` (`giants 62%`, `celestial 61%`, `marines 60%`, `dragons 58%`, `elves 57%`, `samurai 57%`, `undead 56%`, `lizardmen 54%`, `mechs 53%`, `xenos 53%`, `eldritch 52%`, `cyberpunk 50%`, `grail 49%`, `highelves 47%`, `hoplites 45%`, `napoleonic 44%`, `angels 42%`, `jedi 42%`, `dwarves 35%`, `axis 33%`).
+  - Targeted follow-up (`10` matches each vs `10` opponents) after nudging `ter_pikeman`/`ter_arquebus`/`ter_culverin`, `vam_noble`, and `ax_trooper`: **`tercios` `20% → 59%`**, **`vampires` `70% → 60%`**, **`axis` `33% → 48%`**.
+  - Key duels: `drg_elder` vs 30 Hoplites `4/5 (37%)`, `hel_dragonmage` vs 30 Hoplites `2/5 (31%)`, `cyb_smashborg` vs 25 Hoplites `3/5 (31%)`, `ax_tiger` vs 25 Hoplites `5/5 (64%, down from 96%)`.
+- **Prior Verified Milestones (`4c7f256`, `f327e06`)**:
+  - 5 new realms (`napoleonic`, `cyberpunk`, `axis`, `celestial`, `highelves`), `23` factions, `133` units, `23` biomes, `19` presets, 6 packed centerpiece PNG sprites + custom procedural `nap_bearskin`/`ax_mg`/`ax_faust`/`scales_jade`/`scales_phoenix` sprites.
+  - 5 Gauntlet Run Doctrines, 4 Relic Synergy Combos, Daily Challenge UTC `localStorage` leaderboard, 4 encounter modifiers, Boss Phase II, Reward Skip, `&sq=` URL sharing, SVG sparkline with exact end-of-battle `0`, 8-wave VRAM soak (`0` leaks), and `file://` 2D Safe Mode fallback.
 
 ---
 
 ## 1. Custom Pixel Art Completion (New Realms)
 - Generate remaining 3-pose custom PNG sprite sheets for the **26** new units + **`alt_jade_drake`** + poses `1,2` of the 6 centerpiece sprites (`ax_tiger`, `ax_stuka`, `cyb_mantis`, `cyb_smashborg`, `alt_jade_dragon`, `hel_dragonmage`) once image-generation quota resets.
 
-## 2. Minor Balance & Polish Follow-Ups
-- Keep an eye on `eldritch` (`68%`, `1%` above band) and `xen_drone` (`8g`) vs `hop_hoplite` (`13g`) (`2/5` — light trim if swarms feel too strong early in Gauntlet).
-- Consider slightly reducing `axis` cost penalty or lifting `ax_trooper` HP slightly (`axis 36%`) if `ax_tiger` feels pricey in equal-budget matches.
-
-## 3. Technical & Future Roadmap
+## 2. Optional Future Gameplay & Technical Roadmap
 - **Full seeded replay scrubber**: Optional lightweight keyframe snapshots (every `1s`) for scrubbing backward through finished battles without RAM bloat.
-- **Terrain inspection overlay**: Optional dev/balance hotkey showing elevation levels, cover %, and impassable cells in 3D.
+- **Line-of-sight / barricade volley arc polish**: Visual indicator arcs showing when ranged squads are firing over friendly pike lines or taking cover penalties from barricades.
+- **Dynamic fresh 110+ battle sweep**: Periodically re-run the full round-robin sweep covering the `tercios`/`vampires`/`axis` follow-up adjustments together with the rest of the roster.
 - **Future backend option**: Re-evaluate migrating `js/render/renderer3d.js` internally from `WebGLRenderer` (WebGL 2) to `WebGPURenderer` + TSL once browser/mobile WebGPU support matures (keeping simulation, data, and UI untouched).

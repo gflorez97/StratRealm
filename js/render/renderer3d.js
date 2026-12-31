@@ -2419,11 +2419,81 @@ class BattleRenderer3D {
       ctx.fillRect(0, 0, vw, vh);
     }
 
+    // 6b. Optional Tactical Terrain Inspection Overlay (T key)
+    if (state.showTerrainOverlay && terrain) {
+      this._drawTerrainOverlay2D(ctx, terrain, vw, vh);
+    }
+
     // 7. Interactive minimap (matching 2D bounds!)
     if (state.showMinimap) {
       this._drawMinimap2D(ctx, sim, cam, vw, vh);
     }
 
+    ctx.restore();
+  }
+
+  _drawTerrainOverlay2D(ctx, terrain, vw, vh) {
+    const C = M.const;
+    const tCell = terrain.tCell || 24;
+    const step = 2;
+    const half = tCell * step * 0.5;
+    ctx.save();
+    for (let gy = 0; gy < terrain.tRows; gy += step) {
+      const wz = gy * tCell + half;
+      for (let gx = 0; gx < terrain.tCols; gx += step) {
+        const wx = gx * tCell + half;
+        const gi = gy * terrain.tCols + gx;
+        const t = terrain.terrainGrid[gi];
+        const elev = terrain.elevLevelGrid ? terrain.elevLevelGrid[gi] : 0;
+        const cov = terrain.coverGrid ? terrain.coverGrid[gi] : 0;
+        let col = null;
+        if (t === C.TERRAIN.WATER || t === C.TERRAIN.LAVA) col = 'rgba(255, 72, 72, 0.32)';
+        else if (t === C.TERRAIN.BLOCKED) col = 'rgba(255, 110, 64, 0.38)';
+        else if (t === C.TERRAIN.SHALLOW) col = 'rgba(84, 224, 255, 0.28)';
+        else if (t === C.TERRAIN.MUD) col = 'rgba(176, 122, 62, 0.32)';
+        else if (t === C.TERRAIN.ROAD) col = 'rgba(255, 240, 178, 0.22)';
+        else if (cov >= 12 || t === C.TERRAIN.FOREST || t === C.TERRAIN.RUBBLE) col = 'rgba(92, 238, 128, 0.26)';
+        else if (elev >= 2) col = 'rgba(255, 212, 82, 0.24)';
+        if (!col) continue;
+        const useWaterH = t === C.TERRAIN.WATER || t === C.TERRAIN.LAVA || t === C.TERRAIN.SHALLOW;
+        const hAt = (px, pz) => (useWaterH && terrain.getWorldHeightAt ? Math.max(this.waterY, terrain.getWorldHeightAt(px, pz)) : this._walkH(terrain, px, pz)) + 3;
+        const p0 = this._projectToScreen(wx - half, hAt(wx - half, wz - half), wz - half);
+        const p1 = this._projectToScreen(wx + half, hAt(wx + half, wz - half), wz - half);
+        const p2 = this._projectToScreen(wx + half, hAt(wx + half, wz + half), wz + half);
+        const p3 = this._projectToScreen(wx - half, hAt(wx - half, wz + half), wz + half);
+        if (!p0 || !p1 || !p2 || !p3) continue;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    // Crisp bottom-left tactical legend pill
+    const ly = vh - 110;
+    ctx.fillStyle = 'rgba(10, 14, 22, 0.84)';
+    ctx.strokeStyle = 'rgba(214, 174, 88, 0.65)';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(14, ly, 168, 92);
+    ctx.strokeRect(14, ly, 168, 92);
+    ctx.font = 'bold 9px monospace';
+    ctx.fillStyle = '#ffe599';
+    ctx.fillText('TERRAIN GRID [T]', 22, ly + 14);
+    const items = [
+      ['#ffd452', 'High Ground (+10%)'],
+      ['#5cee80', 'Cover (-12–20% Rng)'],
+      ['#b07a3e', 'Mud (Slow / Bog)'],
+      ['#54e0ff', 'Ford (Wet / -Fire)'],
+      ['#fff0b2', 'Road (+14% Spd)'],
+      ['#ff4848', 'Impassable']
+    ];
+    items.forEach(([c, lbl], idx) => {
+      const yy = ly + 28 + idx * 10.5;
+      ctx.fillStyle = c;
+      ctx.fillRect(22, yy - 6, 8, 7);
+      ctx.fillStyle = '#e6eaf0';
+      ctx.fillText(lbl, 34, yy);
+    });
     ctx.restore();
   }
 

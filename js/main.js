@@ -26,6 +26,7 @@
       };
       this.paused = false;
       this.speed = 1;
+      this.showTerrainOverlay = false;
       this.selectedUnitId = -1;
       this.selectedSquadUid = null;
       this.draggingSquadUid = null;
@@ -253,6 +254,7 @@
       this.gameMode = 'custom';
       this.paused = false;
       this.speed = 1;
+      this.showTerrainOverlay = false;
       this.selectedUnitId = -1;
       this.cam.followUnitId = -1;
       this.config.leftFaction = 'marines';
@@ -313,6 +315,7 @@
       this.gameMode = 'gauntlet';
       this.paused = false;
       this.speed = 1;
+      this.showTerrainOverlay = false;
       this.selectedUnitId = -1;
       this.selectedSquadUid = null;
       this.cam.followUnitId = -1;
@@ -374,6 +377,7 @@
       this.mode = 'battle';
       this.paused = false;
       this.speed = 1;
+      this.showTerrainOverlay = false;
       this.selectedUnitId = -1;
       this.selectedSquadUid = null;
       this.cam.followUnitId = -1;
@@ -576,6 +580,7 @@
       this.mode = 'battle';
       this.paused = false;
       this.speed = 1;
+      this.showTerrainOverlay = false;
       this.selectedUnitId = -1;
       this.selectedSquadUid = null;
       this.config.seed = this.config.seed || Math.floor(Math.random() * 99999);
@@ -836,6 +841,9 @@
         } else if (e.code === 'KeyM') {
           this.sound.toggleMute();
           this.ui.syncControls();
+        } else if (e.code === 'KeyT' && (this.mode === 'battle' || this.mode === 'setup')) {
+          this.showTerrainOverlay = !this.showTerrainOverlay;
+          this.ui.syncControls();
         } else if (e.code === 'Digit1' && this.mode === 'battle') {
           this.setSpeed(0.25);
         } else if (e.code === 'Digit2' && this.mode === 'battle') {
@@ -932,6 +940,7 @@
       this.renderer.render(this.sim, this.cam, {
         showSetupOverlay: this.mode === 'setup',
         showMinimap: this.mode === 'battle',
+        showTerrainOverlay: !!this.showTerrainOverlay,
         selectedSquadUid: this.selectedSquadUid,
         selectedUnitId: this.selectedUnitId
       });

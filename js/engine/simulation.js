@@ -797,9 +797,15 @@
           u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.018 * dt);
         }
 
-        // Burn & Poison DoT
+        // Burn & Poison DoT (wet weather & shallow water extinguish fire faster!)
         if (u.burnTimer > 0) {
-          u.burnTimer -= dt;
+          const wIdNow = this.weatherFx && this.weatherFx.id;
+          const wetDecay = (!u.flying && u.terrainType === C.TERRAIN.SHALLOW)
+            ? 2.25
+            : (wIdNow === 'neon_rain' || wIdNow === 'snow' || wIdNow === 'steam')
+              ? 1.35
+              : 1.0;
+          u.burnTimer -= dt * wetDecay;
           u.burnTickTimer -= dt;
           if (u.burnTickTimer <= 0) {
             u.burnTickTimer = 0.25;
@@ -841,6 +847,7 @@
             u.elevation = elevNow;
             u.coverPct = terrain.getCoverAt ? terrain.getCoverAt(u.x, u.y) : (terr === C.TERRAIN.FOREST ? 18 : 0);
             const isCav = def.role === 'cavalry' || def.role === 'chariot';
+            const isHeavyConstruct = (u.weight || def.mass || 1) >= 10 && def.traits && def.traits.indexOf('construct') !== -1;
             if (terr === C.TERRAIN.ROAD) {
               terrainSpeed *= 1.14;
             } else if (terr === C.TERRAIN.ICE) {
@@ -849,9 +856,9 @@
             } else if (terr === C.TERRAIN.FOREST) {
               terrainSpeed *= isCav ? 0.68 : 0.86;
             } else if (terr === C.TERRAIN.MUD) {
-              terrainSpeed *= isCav ? 0.62 : (this._isLarge(u) ? 0.82 : 0.76);
+              terrainSpeed *= isHeavyConstruct ? 0.58 : (isCav ? 0.62 : 0.76);
             } else if (terr === C.TERRAIN.SHALLOW) {
-              terrainSpeed *= isCav ? 0.70 : 0.82;
+              terrainSpeed *= isHeavyConstruct ? 0.68 : (isCav ? 0.70 : 0.82);
             } else if (terr === C.TERRAIN.RUBBLE) {
               terrainSpeed *= isCav ? 0.75 : 0.88;
             } else if (terr === C.TERRAIN.LAVA) {
@@ -1818,9 +1825,12 @@
           dmg *= 1.85;
           if (this.rng() < 0.45) this._spawnFloatText(foe.x, foe.y - 26, 'SKEWER!', '#ffb566', 0.78);
         }
-        // Directional shield block (only frontal 130° arc!)
+        // Directional shield block (only frontal 130° arc!) + realistic flanking / rear strikes!
         const hitAngle = Math.atan2(attacker.y - foe.y, attacker.x - foe.x);
-        const isFront = Math.abs(angleDiff(hitAngle, foe.angle)) < 1.15;
+        const angDelta = Math.abs(angleDiff(hitAngle, foe.angle));
+        const isFront = angDelta < 1.15;
+        const isRear = angDelta >= 2.15;
+        const isSideFlank = !isFront && !isRear;
         let shieldChance = isFront ? foe.def.shield : 0;
         if (foe.shieldTimer > 0) shieldChance += 0.32;
         if (this.rng() < shieldChance) {
@@ -1833,12 +1843,18 @@
           return;
         }
 
-        // Flanking morale shock (disciplined troops hold steadier)
-        if (!isFront && !foe.fearless) {
-          foe.morale -= foeTraits.indexOf('disciplined') !== -1 ? 2.9 : 4.5;
+        // Flanking & Rear damage + morale shock (disciplined troops hold morale steadier)
+        if (isRear) {
+          dmg *= 1.22;
+          if (!foe.fearless) foe.morale -= foeTraits.indexOf('disciplined') !== -1 ? 4.2 : 6.5;
+          if (this.rng() < 0.28) this._spawnFloatText(foe.x, foe.y - 26, 'REAR!', '#ff9d5c', 0.65);
+        } else if (isSideFlank) {
+          dmg *= 1.12;
+          if (!foe.fearless) foe.morale -= foeTraits.indexOf('disciplined') !== -1 ? 2.9 : 4.5;
+          if (this.rng() < 0.18) this._spawnFloatText(foe.x, foe.y - 24, 'FLANK!', '#ffd966', 0.56);
         }
 
-        this._applyAttackDamage(attacker, foe, dmg, def.damageType);
+        this._applyAttackDamage(attacker, foe, dmg, def.damageType, false, isRear ? { flankRear: true } : null);
 
         // Real momentum knockback & airborne THROW physics (m₁v₁ / m₂)!
         const baseImpactMom = didCharge ? attackerMom : (atkWt >= 4.0 ? atkWt * 52 : 0);
@@ -2380,8 +2396,10 @@
             this.grid.queryRadius(p.tx, p.ty, p.splash, (idx) => {
               const foe = units[idx];
               if (!foe.alive || foe.side === p.side) return;
-              if (Math.hypot(foe.x - p.tx, foe.y - p.ty) <= p.splash) {
-                this._applyAttackDamage(p.attackerRef || { id: p.attackerId, side: p.side, def: p.attackerDef, kills: 0 }, foe, p.damage, p.damageType, true);
+              const dist = Math.hypot(foe.x - p.tx, foe.y - p.ty);
+              if (dist <= p.splash) {
+                const falloff = 1.0 - (dist / Math.max(1, p.splash)) * 0.48;
+                this._applyAttackDamage(p.attackerRef || { id: p.attackerId, side: p.side, def: p.attackerDef, kills: 0 }, foe, p.damage * falloff, p.damageType, true);
                 if (p.damageType === 'fire') this._applyStatusEffect(foe, 'burn', 2.2, 1, p.attackerRef || null);
               }
             });
@@ -2396,8 +2414,10 @@
                 hit = true;
                 // Agile dodge vs non-splash projectiles
                 if (foe.def.traits && foe.def.traits.indexOf('agile') !== -1 && this.rng() < 0.10) return;
-                // Shield block chance against arrows/bolts
-                const shieldChance = foe.def.shield * 0.75 + (foe.shieldTimer > 0 ? 0.25 : 0);
+                // Directional shield block against arrows/bolts (frontal arc only!)
+                const hitA = Math.atan2(p.sy - foe.y, p.sx - foe.x);
+                const isProjFront = Math.abs(angleDiff(hitA, foe.angle)) < 1.22;
+                const shieldChance = (isProjFront ? foe.def.shield * 0.75 : 0) + (foe.shieldTimer > 0 ? 0.25 : 0);
                 if (this.rng() < shieldChance) {
                   this._spawnParticle(foe.x, foe.y - 8, (this.rng() - 0.5) * 40, -25, '#e8e8e8', 2.0, 0.2);
                   return;
@@ -2431,7 +2451,9 @@
               let hit = true;
               if (target.def.traits && target.def.traits.indexOf('agile') !== -1 && this.rng() < 0.10) hit = false;
               if (hit) {
-                const shieldChance = target.def.shield * 0.75 + (target.shieldTimer > 0 ? 0.25 : 0);
+                const hitA = Math.atan2(p.sy - target.y, p.sx - target.x);
+                const isProjFront = Math.abs(angleDiff(hitA, target.angle)) < 1.22;
+                const shieldChance = (isProjFront ? target.def.shield * 0.75 : 0) + (target.shieldTimer > 0 ? 0.25 : 0);
                 if (this.rng() < shieldChance) {
                   this._spawnParticle(target.x, target.y - 8, (this.rng() - 0.5) * 40, -25, '#e8e8e8', 2.0, 0.2);
                   hit = false;
@@ -2580,12 +2602,13 @@
       }
     }
 
-    _applyAttackDamage(attacker, foe, rawDmg, dmgType, isProjectile) {
+    _applyAttackDamage(attacker, foe, rawDmg, dmgType, isProjectile, opts) {
       if (!foe.alive) return;
       const resist = clamp((foe.def.resists && foe.def.resists[dmgType] !== undefined) ? foe.def.resists[dmgType] : 1.0, 0.15, 1.75);
       const armorVal = (foe.armorVal !== undefined ? foe.armorVal : (foe.def.armor || 0)) + (foe.armorTimer > 0 ? 10 : 0);
       const isAP = attacker && attacker.def && attacker.def.traits && attacker.def.traits.indexOf('armorPierce') !== -1;
-      const effArmor = isAP ? armorVal * 0.42 : armorVal;
+      let effArmor = isAP ? armorVal * 0.42 : armorVal;
+      if (opts && opts.flankRear) effArmor *= 0.70;
       const armorTypeScale =
         dmgType === 'pierce' ? 0.72 :
         dmgType === 'slash' ? 0.86 :
@@ -2610,10 +2633,15 @@
         else if (aElev < fElev) elevMult = isProjectile ? 0.92 : 0.94;
       }
 
-      // Weather elemental multiplier (blizzard chills fire, rain empowers lightning, blood mist empowers arcane, etc.)
+      // Weather & shallow-water elemental multipliers (wetness cools fire & conducts lightning!)
       const wDmgMult = (this.weatherFx && this.weatherFx.dmg && this.weatherFx.dmg[dmgType]) ? this.weatherFx.dmg[dmgType] : 1.0;
+      let wetDmgMult = 1.0;
+      if (!foe.flying && foe.terrainType === M.const.TERRAIN.SHALLOW) {
+        if (dmgType === 'fire') wetDmgMult = 0.80;
+        else if (dmgType === 'lightning') wetDmgMult = 1.18;
+      }
 
-      let finalDmg = Math.max(1, rawDmg * resist * armorMit * 0.72 * coverMult * elevMult * wDmgMult);
+      let finalDmg = Math.max(1, rawDmg * resist * armorMit * 0.72 * coverMult * elevMult * wDmgMult * wetDmgMult);
       if (coverPct >= 12 && this.rng() < 0.08) {
         this._spawnFloatText(foe.x, foe.y - 22, 'COVER!', '#7ef0a2', 0.56);
       } else if (elevMult > 1.05 && this.rng() < 0.05) {
@@ -3079,7 +3107,9 @@
               const u = this.units[ui];
               if (!u.alive || u.flying) continue;
               if (Math.abs(u.y - st.y) <= st.halfH + 8 && Math.abs(u.x - st.x) <= st.halfW * 0.85) {
-                u.x = u.x < st.x ? st.startX - 28 : st.endX + 28;
+                const bankX = u.x < st.x ? st.startX - 34 : st.endX + 34;
+                const safe = this._findOpenPos(bankX, u.y, 160);
+                u.x = safe.x; u.y = safe.y;
               }
             }
             this._spawnFloatText(st.x, st.y - 34, 'SPAN RUINED!', '#ff8040', 1.25);
@@ -3139,7 +3169,7 @@
 
     _spawnFloatText(x, y, text, color, life) {
       if (this.floatingTexts.length >= 42) return;
-      const isCallout = text === 'COVER!' || text === 'HIGH!' || text === 'BLOCK!' || text === 'CHARGE!';
+      const isCallout = text === 'COVER!' || text === 'HIGH!' || text === 'BLOCK!' || text === 'CHARGE!' || text === 'FLANK!' || text === 'REAR!';
       if (isCallout && this._calloutCooldowns) {
         const bx = Math.floor(x / 140);
         const by = Math.floor(y / 140);

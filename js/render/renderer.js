@@ -594,11 +594,43 @@
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, vw, vh);
 
+      if (state.showTerrainOverlay && sim.terrain) {
+        this._drawTerrainOverlay(ctx, sim.terrain, vw, vh);
+      }
+
       // 17. Crisp tactical minimap (hidden during title attract screen if desired)
       if (state.showMinimap) {
         this._drawMinimap(ctx, sim, cam, vw, vh);
       }
 
+      ctx.restore();
+    }
+
+    _drawTerrainOverlay(ctx, terrain, vw, vh) {
+      const C = M.const;
+      const tCell = terrain.tCell || 24;
+      const step = 2;
+      const sz = tCell * step;
+      ctx.save();
+      for (let gy = 0; gy < terrain.tRows; gy += step) {
+        for (let gx = 0; gx < terrain.tCols; gx += step) {
+          const gi = gy * terrain.tCols + gx;
+          const t = terrain.terrainGrid[gi];
+          const elev = terrain.elevLevelGrid ? terrain.elevLevelGrid[gi] : 0;
+          const cov = terrain.coverGrid ? terrain.coverGrid[gi] : 0;
+          let col = null;
+          if (t === C.TERRAIN.WATER || t === C.TERRAIN.LAVA) col = 'rgba(255, 72, 72, 0.30)';
+          else if (t === C.TERRAIN.BLOCKED) col = 'rgba(255, 110, 64, 0.36)';
+          else if (t === C.TERRAIN.SHALLOW) col = 'rgba(84, 224, 255, 0.28)';
+          else if (t === C.TERRAIN.MUD) col = 'rgba(176, 122, 62, 0.30)';
+          else if (t === C.TERRAIN.ROAD) col = 'rgba(255, 240, 178, 0.20)';
+          else if (cov >= 12 || t === C.TERRAIN.FOREST || t === C.TERRAIN.RUBBLE) col = 'rgba(92, 238, 128, 0.24)';
+          else if (elev >= 2) col = 'rgba(255, 212, 82, 0.22)';
+          if (!col) continue;
+          ctx.fillStyle = col;
+          ctx.fillRect(gx * tCell, gy * tCell, sz, sz);
+        }
+      }
       ctx.restore();
     }
 

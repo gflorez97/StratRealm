@@ -493,6 +493,14 @@
         app.cam.fitWorld(app.renderer.viewW, app.renderer.viewH);
         this.syncControls();
       });
+      const toggleGrid = () => {
+        app.showTerrainOverlay = !app.showTerrainOverlay;
+        this.syncControls();
+      };
+      for (const gid of ['btn-terrain-grid', 'btn-setup-grid']) {
+        const gb = el(gid);
+        if (gb) gb.addEventListener('click', toggleGrid);
+      }
       el('btn-audio').addEventListener('click', () => {
         app.sound.unlock();
         app.sound.toggleMute();
@@ -725,6 +733,10 @@
       el('btn-pause').textContent = this.app.paused ? '▶' : '⏸';
       el('btn-pause').classList.toggle('active', this.app.paused);
       el('btn-cam-cinematic').classList.toggle('active', this.app.cam.cinematic);
+      const gb = el('btn-terrain-grid');
+      if (gb) gb.classList.toggle('active', !!this.app.showTerrainOverlay);
+      const sgb = el('btn-setup-grid');
+      if (sgb) sgb.classList.toggle('active', !!this.app.showTerrainOverlay);
       el('btn-audio').textContent = this.app.sound.muted ? '🔇' : '🔊';
       el('speed-buttons').querySelectorAll('button').forEach(btn => {
         btn.classList.toggle('active', parseFloat(btn.dataset.speed) === this.app.speed);
