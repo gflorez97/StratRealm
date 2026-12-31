@@ -2419,9 +2419,40 @@ class BattleRenderer3D {
       ctx.fillRect(0, 0, vw, vh);
     }
 
+    // 4b. Subtle unit status icon pips (wet / fatigued / bogged / routing) — zero text clutter!
+    if (sim.units && sim.units.length > 0 && cam.zoom >= 0.48) {
+      let pipBudget = 0;
+      const maxPips = this.perfMode ? 24 : 70;
+      for (let i = 0; i < sim.units.length && pipBudget < maxPips; i++) {
+        const u = sim.units[i];
+        if (!u.alive) continue;
+        const isSel = u.id === selectedId;
+        const isWet = !u.flying && u.terrainType === M.const.TERRAIN.SHALLOW;
+        const isBog = !u.flying && u.terrainType === M.const.TERRAIN.MUD;
+        const isFat = !!u.fatigued;
+        const isRte = !!u.routing;
+        if (!isSel && !isWet && !isBog && !isFat && !isRte) continue;
+        if (!isSel && (i & 3) !== 0 && !isRte) continue; // sample dense crowds lightly
+        const gy = this._walkH(terrain, u.x, u.y) + (u.flying ? 26 : 18) * ((u.def.scale || 1) > 1.8 ? 1.55 : 1);
+        const pt = this._projectToScreen(u.x, gy, u.y);
+        if (!pt || pt.x < -10 || pt.x > vw + 10 || pt.y < -10 || pt.y > vh + 10) continue;
+        let pCol = null;
+        if (isRte) pCol = '#ff4d5a';
+        else if (isFat) pCol = '#ffb347';
+        else if (isWet) pCol = '#5ce6ff';
+        else if (isBog) pCol = '#b88248';
+        if (!pCol) continue;
+        ctx.fillStyle = '#090b10';
+        ctx.fillRect(pt.x - 3, pt.y - 3, 6, 6);
+        ctx.fillStyle = pCol;
+        ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+        pipBudget++;
+      }
+    }
+
     // 6b. Optional Tactical Terrain Inspection Overlay (T key)
     if (state.showTerrainOverlay && terrain) {
-      this._drawTerrainOverlay2D(ctx, terrain, vw, vh);
+      this._drawTerrainOverlay2D(ctx, terrain, vw, vh, !!state.cbGrid);
     }
 
     // 7. Interactive minimap (matching 2D bounds!)
@@ -2432,8 +2463,43 @@ class BattleRenderer3D {
     ctx.restore();
   }
 
-  _drawTerrainOverlay2D(ctx, terrain, vw, vh) {
+  _drawTerrainOverlay2D(ctx, terrain, vw, vh, cbMode) {
     const C = M.const;
+    const pal = cbMode
+      ? {
+          water: 'rgba(213, 94, 0, 0.36)',
+          blocked: 'rgba(204, 121, 167, 0.42)',
+          shallow: 'rgba(86, 180, 233, 0.34)',
+          mud: 'rgba(153, 112, 40, 0.34)',
+          road: 'rgba(240, 228, 66, 0.22)',
+          cover: 'rgba(0, 158, 115, 0.32)',
+          high: 'rgba(230, 159, 0, 0.28)',
+          leg: [
+            ['#e69f00', 'High Ground (+10%)'],
+            ['#009e73', 'Cover (-12–20% Rng)'],
+            ['#997028', 'Mud (Slow / Bog)'],
+            ['#56b4e9', 'Ford (Wet / -Fire)'],
+            ['#f0e442', 'Road (+14% Spd)'],
+            ['#d55e00', 'Impassable']
+          ]
+        }
+      : {
+          water: 'rgba(255, 72, 72, 0.32)',
+          blocked: 'rgba(255, 110, 64, 0.38)',
+          shallow: 'rgba(84, 224, 255, 0.28)',
+          mud: 'rgba(176, 122, 62, 0.32)',
+          road: 'rgba(255, 240, 178, 0.22)',
+          cover: 'rgba(92, 238, 128, 0.26)',
+          high: 'rgba(255, 212, 82, 0.24)',
+          leg: [
+            ['#ffd452', 'High Ground (+10%)'],
+            ['#5cee80', 'Cover (-12–20% Rng)'],
+            ['#b07a3e', 'Mud (Slow / Bog)'],
+            ['#54e0ff', 'Ford (Wet / -Fire)'],
+            ['#fff0b2', 'Road (+14% Spd)'],
+            ['#ff4848', 'Impassable']
+          ]
+        };
     const tCell = terrain.tCell || 24;
     const step = 2;
     const half = tCell * step * 0.5;
@@ -2447,13 +2513,13 @@ class BattleRenderer3D {
         const elev = terrain.elevLevelGrid ? terrain.elevLevelGrid[gi] : 0;
         const cov = terrain.coverGrid ? terrain.coverGrid[gi] : 0;
         let col = null;
-        if (t === C.TERRAIN.WATER || t === C.TERRAIN.LAVA) col = 'rgba(255, 72, 72, 0.32)';
-        else if (t === C.TERRAIN.BLOCKED) col = 'rgba(255, 110, 64, 0.38)';
-        else if (t === C.TERRAIN.SHALLOW) col = 'rgba(84, 224, 255, 0.28)';
-        else if (t === C.TERRAIN.MUD) col = 'rgba(176, 122, 62, 0.32)';
-        else if (t === C.TERRAIN.ROAD) col = 'rgba(255, 240, 178, 0.22)';
-        else if (cov >= 12 || t === C.TERRAIN.FOREST || t === C.TERRAIN.RUBBLE) col = 'rgba(92, 238, 128, 0.26)';
-        else if (elev >= 2) col = 'rgba(255, 212, 82, 0.24)';
+        if (t === C.TERRAIN.WATER || t === C.TERRAIN.LAVA) col = pal.water;
+        else if (t === C.TERRAIN.BLOCKED) col = pal.blocked;
+        else if (t === C.TERRAIN.SHALLOW) col = pal.shallow;
+        else if (t === C.TERRAIN.MUD) col = pal.mud;
+        else if (t === C.TERRAIN.ROAD) col = pal.road;
+        else if (cov >= 12 || t === C.TERRAIN.FOREST || t === C.TERRAIN.RUBBLE) col = pal.cover;
+        else if (elev >= 2) col = pal.high;
         if (!col) continue;
         const useWaterH = t === C.TERRAIN.WATER || t === C.TERRAIN.LAVA || t === C.TERRAIN.SHALLOW;
         const hAt = (px, pz) => (useWaterH && terrain.getWorldHeightAt ? Math.max(this.waterY, terrain.getWorldHeightAt(px, pz)) : this._walkH(terrain, px, pz)) + 3;
@@ -2478,16 +2544,8 @@ class BattleRenderer3D {
     ctx.strokeRect(14, ly, 168, 92);
     ctx.font = 'bold 9px monospace';
     ctx.fillStyle = '#ffe599';
-    ctx.fillText('TERRAIN GRID [T]', 22, ly + 14);
-    const items = [
-      ['#ffd452', 'High Ground (+10%)'],
-      ['#5cee80', 'Cover (-12–20% Rng)'],
-      ['#b07a3e', 'Mud (Slow / Bog)'],
-      ['#54e0ff', 'Ford (Wet / -Fire)'],
-      ['#fff0b2', 'Road (+14% Spd)'],
-      ['#ff4848', 'Impassable']
-    ];
-    items.forEach(([c, lbl], idx) => {
+    ctx.fillText(cbMode ? 'TERRAIN [T] · CB-SAFE' : 'TERRAIN GRID [T]', 22, ly + 14);
+    pal.leg.forEach(([c, lbl], idx) => {
       const yy = ly + 28 + idx * 10.5;
       ctx.fillStyle = c;
       ctx.fillRect(22, yy - 6, 8, 7);

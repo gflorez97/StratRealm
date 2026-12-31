@@ -25,9 +25,38 @@
       this.cinematicTimer = 0;
       this.minZoom = 0.28;
       this.pitchDeg = (C.RENDER_3D && C.RENDER_3D.DEFAULT_PITCH_DEG) || 46;
+      this.anglePreset = 1; // 0 = Top-Down (68°), 1 = Diorama (46°), 2 = Heroic (32°)
       this.fov = (C.RENDER_3D && C.RENDER_3D.FOV) || 36;
       this.groundProjector = null;
       this.reducedMotion = false;
+      this.eventFocus = null; // { x, y, zoomMult, timer, priority }
+    }
+
+    setAnglePreset(idx) {
+      const presets = [68, 46, 32];
+      this.anglePreset = ((idx | 0) + 3) % 3;
+      this.pitchDeg = presets[this.anglePreset];
+      return this.pitchDeg;
+    }
+
+    cycleAnglePreset() {
+      return this.setAnglePreset(this.anglePreset + 1);
+    }
+
+    getAngleLabel() {
+      return this.anglePreset === 0 ? 'F1 68°' : this.anglePreset === 2 ? 'F3 32°' : 'F2 46°';
+    }
+
+    notifyEvent(ev) {
+      if (!this.cinematic || !ev || ev.x === undefined || ev.y === undefined) return;
+      let priority = 0, duration = 0, zoomMult = 1.85;
+      if (ev.type === 'bridge_collapse') { priority = 4; duration = 3.2; zoomMult = 1.75; }
+      else if (ev.type === 'boss_phase2') { priority = 4; duration = 3.0; zoomMult = 2.05; }
+      else if (ev.type === 'transform') { priority = 3; duration = 2.6; zoomMult = 2.15; }
+      else if (ev.type === 'heavy_slam') { priority = 2; duration = 1.6; zoomMult = 1.95; }
+      if (!priority) return;
+      if (this.eventFocus && this.eventFocus.timer > 0 && this.eventFocus.priority > priority) return;
+      this.eventFocus = { x: ev.x, y: ev.y, timer: duration, priority, zoomMult };
     }
 
     _computeMinZoom(viewW, viewH) {
@@ -123,14 +152,22 @@
         }
       } else if (this.cinematic && sim.phase === 'running') {
         this.cinematicTimer += dt;
-        // Track the hottest clash, with a slow restrained drift instead of
-        // orbiting a stale or empty battlefield point.
-        const driftX = Math.sin(this.cinematicTimer * 0.22) * 38;
-        const driftY = Math.cos(this.cinematicTimer * 0.18) * 24;
-        this.targetX = sim.hotspot.x + driftX;
-        this.targetY = sim.hotspot.y + driftY;
         const baseZ = this._computeMinZoom(viewW, viewH);
-        this.targetZoom = clamp(baseZ * (1.55 + sim.hotspot.intensity * 0.34), Math.max(0.18, baseZ * 1.15), 1.18);
+        if (this.eventFocus && this.eventFocus.timer > 0) {
+          this.eventFocus.timer -= dt;
+          this.targetX = this.eventFocus.x;
+          this.targetY = this.eventFocus.y;
+          this.targetZoom = clamp(baseZ * this.eventFocus.zoomMult, Math.max(0.22, baseZ * 1.25), 1.32);
+          if (this.eventFocus.timer <= 0) this.eventFocus = null;
+        } else {
+          // Track the hottest clash, with a slow restrained drift instead of
+          // orbiting a stale or empty battlefield point.
+          const driftX = Math.sin(this.cinematicTimer * 0.22) * 38;
+          const driftY = Math.cos(this.cinematicTimer * 0.18) * 24;
+          this.targetX = sim.hotspot.x + driftX;
+          this.targetY = sim.hotspot.y + driftY;
+          this.targetZoom = clamp(baseZ * (1.55 + sim.hotspot.intensity * 0.34), Math.max(0.18, baseZ * 1.15), 1.18);
+        }
         this._clampTargets(viewW, viewH);
       }
 

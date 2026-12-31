@@ -2701,3 +2701,45 @@ body.large-hud .btn {
   .control-dock .btn { font-size: 8px; padding: 4px 5px; }
   .side-name { font-size: 9px; }
 }
+
+/* ---- Replay Scrubber Dock & Low-FPS Hint ---- */
+.replay-dock {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  min-width: min(520px, 92vw);
+  background: rgba(10, 14, 24, 0.92);
+  border: 2px solid var(--border-gold);
+}
+.replay-dock input[type="range"] {
+  flex: 1;
+  accent-color: var(--gold-hi);
+  cursor: pointer;
+}
+.replay-tag, .replay-time-lbl {
+  font-family: var(--font-pixel);
+  font-size: 8.5px;
+  color: #ffe599;
+  white-space: nowrap;
+}
+.low-fps-toast {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  font-family: var(--font-pixel-body);
+  font-size: 15px;
+  background: rgba(18, 22, 34, 0.94);
+  border: 2px solid #ffb347;
+}

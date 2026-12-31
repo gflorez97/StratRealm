@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261231d" />
+  <link rel="stylesheet" href="css/style.css?v=20261231g" />
   <script type="importmap">
     {
       "imports": {
@@ -32,7 +32,7 @@
       </div>
       <div class="title-sub">Autonomous Pixel-Art Battle Simulator</div>
       <p class="title-tagline">
-        23 Fantasy, Historical, Sci-Fi &amp; Gothic realms — <strong>133 units</strong>, <strong>31 active spells</strong>, 23 battlefields &amp; tiered retro cards!
+        23 Fantasy, Historical, Sci-Fi &amp; Gothic realms — <strong>133 units</strong>, <strong>32 active spells</strong>, 23 battlefields &amp; tiered retro cards!
       </p>
       <div class="mode-grid">
         <button type="button" id="btn-mode-gauntlet" class="mode-card featured">
@@ -69,8 +69,9 @@
         <button type="button" id="btn-pref-perf" class="btn btn-xs btn-dark" title="Reduce particles, trails &amp; resolution for smoother FPS">⚡ Perf: Off</button>
         <button type="button" id="btn-pref-motion" class="btn btn-xs btn-dark" title="Disable camera shake">◎ Shake: On</button>
         <button type="button" id="btn-pref-hud" class="btn btn-xs btn-dark" title="Scale HUD text larger for readability">Aa HUD: Normal</button>
+        <button type="button" id="btn-pref-cbgrid" class="btn btn-xs btn-dark" title="Colorblind-safe Okabe-Ito palette for Terrain Grid [T]">◈ CB Grid: Off</button>
       </div>
-      <div class="title-hint">Drag to pan · Pinch/scroll to zoom · Tap any unit to inspect · Space pause · . step · T grid</div>
+      <div class="title-hint">Drag to pan · Pinch/scroll to zoom · Space pause · . step · T grid · F1–F3 angle</div>
     </div>
   </div>
 
@@ -190,6 +191,7 @@
     <span class="divider"></span>
     <button id="btn-cam-cinematic" class="btn btn-dark" title="Auto-track battle hotspots (C)">🎬 Director</button>
     <button id="btn-cam-fit" class="btn btn-dark" title="Fit Entire Battlefield (F)">⊞ Fit</button>
+    <button id="btn-cam-angle" class="btn btn-dark" title="Cycle Camera Angle (F1 68° / F2 46° / F3 32°)">∠ F2 46°</button>
     <button id="btn-terrain-grid" class="btn btn-dark" title="Toggle Tactical Terrain Grid (T)">🗺 Grid</button>
     <button id="btn-audio" class="btn btn-dark" title="Toggle Sound (M)">🔊</button>
     <button id="btn-share-battle" class="btn btn-dark" title="Copy Shareable Seeded Battle URL">🔗</button>
@@ -220,11 +222,27 @@
       <div class="vic-mvp-list" id="vic-mvps"></div>
       <div class="vic-actions">
         <button id="btn-vic-rematch" class="btn btn-dark btn-lg">↻ Rematch</button>
+        <button id="btn-vic-replay" class="btn btn-dark btn-lg hidden">⏪ Replay</button>
         <button id="btn-vic-share" class="btn btn-dark btn-lg">🔗 Share</button>
         <button id="btn-vic-random" class="btn btn-dark btn-lg">🎲 Random Clash</button>
         <button id="btn-vic-setup" class="btn btn-gold btn-lg">⚔ Army Setup</button>
       </div>
     </div>
+  </div>
+
+  <!-- REPLAY SCRUBBER DOCK (visible when reviewing a finished battle) -->
+  <div id="replay-scrubber-bar" class="hud-panel replay-dock hidden">
+    <span class="replay-tag">⏪ REPLAY</span>
+    <input type="range" id="replay-range" min="0" max="0" value="0" aria-label="Battle replay timeline scrubber" />
+    <span id="replay-time-lbl" class="replay-time-lbl">00s</span>
+    <button type="button" id="btn-replay-close" class="btn btn-xs btn-gold">✕ Summary</button>
+  </div>
+
+  <!-- GENTLE LOW-FPS MOBILE PERF HINT -->
+  <div id="low-fps-toast" class="hud-panel low-fps-toast hidden">
+    <span>Low FPS detected — switch on Performance Mode?</span>
+    <button type="button" id="btn-lowfps-enable" class="btn btn-xs btn-gold">⚡ Perf: On</button>
+    <button type="button" id="btn-lowfps-dismiss" class="btn btn-xs btn-dark">✕</button>
   </div>
 
   <!-- Ordered scripts (works over both http:// and direct file:// double-click!) -->
@@ -235,24 +253,24 @@
   <script src="js/data/units.js?v=20261231f"></script>
   <script src="js/data/biomes.js?v=20261231c"></script>
   <script src="js/data/presets.js?v=20261231c"></script>
-  <script src="js/audio/sound.js?v=20261230m"></script>
+  <script src="js/audio/sound.js?v=20261231g"></script>
   <script src="assets/sprites/manifest.js?v=20261231c"></script>
   <script src="js/render/sprites.js?v=20261231d"></script>
   <script src="js/render/terrain.js?v=20261231a"></script>
-  <script src="js/render/renderer.js?v=20261231e"></script>
-  <script src="js/engine/simulation.js?v=20261231e"></script>
+  <script src="js/render/renderer.js?v=20261231g"></script>
+  <script src="js/engine/simulation.js?v=20261231h"></script>
   <script src="js/engine/gauntlet.js?v=20261231d"></script>
-  <script src="js/engine/director.js?v=20261230m"></script>
+  <script src="js/engine/director.js?v=20261231g"></script>
   <script src="js/ui/storage.js?v=20261227a"></script>
-  <script src="js/ui/ui.js?v=20261231e"></script>
+  <script src="js/ui/ui.js?v=20261231g"></script>
   <script>
     if (window.location.protocol !== 'file:') {
       const m = document.createElement('script');
       m.type = 'module';
-      m.src = 'js/render/renderer3d.js?v=20261231f';
+      m.src = 'js/render/renderer3d.js?v=20261231g';
       document.body.appendChild(m);
     }
   </script>
-  <script src="js/main.js?v=20261231e"></script>
+  <script src="js/main.js?v=20261231g"></script>
 </body>
 </html>

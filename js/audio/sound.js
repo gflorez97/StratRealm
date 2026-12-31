@@ -133,6 +133,10 @@
       else if (ev.type === 'clang') this.playClang();
       else if (ev.type === 'bow') this.playBow();
       else if (ev.type === 'gunshot') this.playGunshot();
+      else if (ev.type === 'volley') this.playVolley();
+      else if (ev.type === 'mg_burst') this.playMgBurst();
+      else if (ev.type === 'dive_whistle') this.playDiveWhistle();
+      else if (ev.type === 'gong') this.playGong();
       else if (ev.type === 'cannon') this.playCannon();
       else if (ev.type === 'saber') this.playSaber();
       else if (ev.type === 'roar') this.playRoar();
@@ -245,6 +249,76 @@
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
       src.connect(bp); bp.connect(gain); gain.connect(ctx.destination);
       src.start(t); src.stop(t + 0.095);
+    }
+
+    playVolley() {
+      if (!this._canPlay('volley', 260) || !this.noiseBuf) return;
+      const ctx = this.ctx, t = ctx.currentTime;
+      for (let i = 0; i < 3; i++) {
+        const dt = i * 0.028 + Math.random() * 0.014;
+        const src = ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(780 + Math.random() * 340, t + dt);
+        bp.Q.value = 1.4;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.08 * this.volume, t + dt);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dt + 0.14);
+        src.connect(bp); bp.connect(gain); gain.connect(ctx.destination);
+        src.start(t + dt); src.stop(t + dt + 0.16);
+      }
+    }
+
+    playMgBurst() {
+      if (!this._canPlay('mg', 180) || !this.noiseBuf) return;
+      const ctx = this.ctx, t = ctx.currentTime;
+      for (let i = 0; i < 3; i++) {
+        const dt = i * 0.055;
+        const src = ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1250 + Math.random() * 200, t + dt);
+        bp.Q.value = 2.4;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.065 * this.volume, t + dt);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dt + 0.042);
+        src.connect(bp); bp.connect(gain); gain.connect(ctx.destination);
+        src.start(t + dt); src.stop(t + dt + 0.05);
+      }
+    }
+
+    playDiveWhistle() {
+      if (!this._canPlay('whistle', 1800)) return;
+      const ctx = this.ctx, t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1180, t);
+      osc.frequency.exponentialRampToValueAtTime(460, t + 0.65);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.05 * this.volume, t + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.68);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.72);
+    }
+
+    playGong() {
+      if (!this._canPlay('gong', 1400)) return;
+      const ctx = this.ctx, t = ctx.currentTime;
+      for (const [f, amp] of [[116, 0.14], [174, 0.08], [248, 0.05]]) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, t);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.96, t + 1.5);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(amp * this.volume, t + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 1.65);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 1.75);
+      }
     }
 
     playCannon() {

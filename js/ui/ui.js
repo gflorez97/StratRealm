@@ -426,6 +426,8 @@
       if (pMot) pMot.addEventListener('click', () => app.togglePref('reducedMotion'));
       const pHud = el('btn-pref-hud');
       if (pHud) pHud.addEventListener('click', () => app.togglePref('largeHud'));
+      const pCb = el('btn-pref-cbgrid');
+      if (pCb) pCb.addEventListener('click', () => app.togglePref('cbGrid'));
       this.syncPrefButtons();
       el('btn-launch-battle').addEventListener('click', () => { app.sound.unlock(); app.startConfiguredBattle(); });
       el('btn-toggle-drawers').addEventListener('click', () => {
@@ -501,6 +503,28 @@
         const gb = el(gid);
         if (gb) gb.addEventListener('click', toggleGrid);
       }
+      const btnAng = el('btn-cam-angle');
+      if (btnAng) {
+        btnAng.addEventListener('click', () => {
+          app.cam.cycleAnglePreset();
+          this.syncControls();
+        });
+      }
+      const btnVicRep = el('btn-vic-replay');
+      if (btnVicRep) btnVicRep.addEventListener('click', () => app.openReplayScrubber());
+      const repRange = el('replay-range');
+      if (repRange) repRange.addEventListener('input', (e) => app.scrubReplay(parseInt(e.target.value, 10)));
+      const repClose = el('btn-replay-close');
+      if (repClose) repClose.addEventListener('click', () => app.closeReplayScrubber());
+      const lfEnable = el('btn-lowfps-enable');
+      if (lfEnable) lfEnable.addEventListener('click', () => {
+        if (!app.prefs.perfMode) app.togglePref('perfMode');
+        const t = el('low-fps-toast'); if (t) t.classList.add('hidden');
+      });
+      const lfDismiss = el('btn-lowfps-dismiss');
+      if (lfDismiss) lfDismiss.addEventListener('click', () => {
+        const t = el('low-fps-toast'); if (t) t.classList.add('hidden');
+      });
       el('btn-audio').addEventListener('click', () => {
         app.sound.unlock();
         app.sound.toggleMute();
@@ -610,8 +634,19 @@
       el('mobile-drawer-tabs').classList.toggle('hidden', mode !== 'setup');
       el('army-drawer-0').classList.toggle('hidden', mode !== 'setup');
       el('army-drawer-1').classList.toggle('hidden', mode !== 'setup');
-      el('battle-topbar').classList.toggle('hidden', mode !== 'battle');
+      el('battle-topbar').classList.toggle('hidden', mode !== 'battle' && mode !== 'replay');
       el('battle-controls').classList.toggle('hidden', mode !== 'battle');
+      const rBar = el('replay-scrubber-bar');
+      if (rBar) {
+        rBar.classList.toggle('hidden', mode !== 'replay');
+        if (mode === 'replay' && this.app.sim.replayFrames) {
+          const rg = el('replay-range');
+          if (rg) {
+            rg.max = String(Math.max(0, this.app.sim.replayFrames.length - 1));
+            rg.value = rg.max;
+          }
+        }
+      }
       el('gauntlet-hud-badge').classList.toggle('hidden', mode !== 'battle' || this.app.gameMode !== 'gauntlet');
       el('kill-feed').classList.toggle('hidden', mode !== 'battle');
       el('legendary-banner').classList.toggle('hidden', mode !== 'battle');
@@ -727,12 +762,23 @@
       if (pMot) { pMot.textContent = '◎ Shake: ' + (p.reducedMotion ? 'Off' : 'On'); pMot.classList.toggle('active', !!p.reducedMotion); }
       const pHud = el('btn-pref-hud');
       if (pHud) { pHud.textContent = 'Aa HUD: ' + (p.largeHud ? 'Large' : 'Normal'); pHud.classList.toggle('active', !!p.largeHud); }
+      const pCb = el('btn-pref-cbgrid');
+      if (pCb) { pCb.textContent = '◈ CB Grid: ' + (p.cbGrid ? 'On' : 'Off'); pCb.classList.toggle('active', !!p.cbGrid); }
+    }
+
+    syncReplayLabel(idx, fr) {
+      const lbl = el('replay-time-lbl');
+      if (lbl && fr) lbl.textContent = String(fr.time).padStart(2, '0') + 's · ' + fr.alive0 + ' vs ' + fr.alive1;
+      const rg = el('replay-range');
+      if (rg) rg.value = String(idx);
     }
 
     syncControls() {
       el('btn-pause').textContent = this.app.paused ? '▶' : '⏸';
       el('btn-pause').classList.toggle('active', this.app.paused);
       el('btn-cam-cinematic').classList.toggle('active', this.app.cam.cinematic);
+      const ab = el('btn-cam-angle');
+      if (ab && this.app.cam.getAngleLabel) ab.textContent = '∠ ' + this.app.cam.getAngleLabel();
       const gb = el('btn-terrain-grid');
       if (gb) gb.classList.toggle('active', !!this.app.showTerrainOverlay);
       const sgb = el('btn-setup-grid');
@@ -1199,6 +1245,13 @@
       el('hud-timer').textContent = mm + ':' + ss;
       el('hud-kills').textContent = M.utils.formatNum(sim.stats.totalKills) + ' slain';
       el('hud-fps').textContent = Math.round(fps) + ' fps';
+      const hwLive = el('hud-weather');
+      if (hwLive && sim.weatherFx) {
+        const lt = sim.lightingOverride;
+        const ltTag = lt === 'night' ? ' · 🌙 Night' : lt === 'blood_moon' ? ' · 🩸 Blood Moon' : lt === 'eclipse' ? ' · ◉ Eclipse' : '';
+        const eMod = sim.encounterMod && M.gauntlet && M.gauntlet.ENCOUNTER_MODS ? M.gauntlet.ENCOUNTER_MODS[sim.encounterMod] : null;
+        hwLive.textContent = sim.weatherFx.icon + ' ' + sim.weatherFx.label + ltTag + (eMod ? (' · ' + eMod.icon + ' ' + eMod.label) : '');
+      }
 
       // Refresh kill feed, legendary banner & selected unit inspector live
       const kf = el('kill-feed');
@@ -1310,6 +1363,11 @@
             '<div class="bar-label"><span>Mana</span><span>' + Math.round(u.mana) + ' / ' + u.maxMana + '</span></div>' +
             '<div class="bar-bg"><div class="bar-fill" style="width:' + (u.mana / u.maxMana * 100) + '%;background:#b08aff"></div></div>' +
           '</div>' : '') +
+        (!(def.traits && (def.traits.indexOf('construct') !== -1 || def.traits.indexOf('undead') !== -1)) ?
+          '<div class="bar-row">' +
+            '<div class="bar-label"><span>Stamina' + (u.fatigued ? ' · TIRED' : '') + '</span><span>' + Math.round(u.stamina !== undefined ? u.stamina : 100) + '%</span></div>' +
+            '<div class="bar-bg"><div class="bar-fill" style="width:' + Math.max(0, Math.min(100, u.stamina !== undefined ? u.stamina : 100)) + '%;background:' + (u.fatigued ? '#ff9f43' : '#7ae89b') + '"></div></div>' +
+          '</div>' : '') +
         '<div class="ins-stats">' +
           '<div><div class="ins-stat-val">' + Math.round(u.atkVal || def.attack) + '</div><div class="ins-stat-lbl">' + def.damageType + '</div></div>' +
           '<div><div class="ins-stat-val">' + (u.armorVal !== undefined ? u.armorVal : def.armor) + '</div><div class="ins-stat-lbl">Armor</div></div>' +
@@ -1414,6 +1472,9 @@
           '<div class="vc-bar"><div style="width:' + p0.toFixed(1) + '%;background:' + f0.colors.secondary + '"></div><div style="width:' + (100 - p0).toFixed(1) + '%;background:' + f1.colors.secondary + '"></div></div>' +
           '<div class="vc-roles"><span>' + (topRoles(s0) || '—') + '</span><span>' + (topRoles(s1) || '—') + '</span></div>';
       }
+
+      const vicRep = el('btn-vic-replay');
+      if (vicRep) vicRep.classList.toggle('hidden', !(sim.replayFrames && sim.replayFrames.length >= 2));
 
       const mvps = sim.getTopUnits(6);
       el('vic-mvps').innerHTML = mvps.length

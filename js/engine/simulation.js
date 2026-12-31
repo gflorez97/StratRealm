@@ -39,6 +39,10 @@
       this.slowMoTimer = 0;
       this.battleTimeline = [];
       this.timelineTimer = 0;
+      this.replayFrames = [];
+      this.replayTimer = 0;
+      this.weatherShifted = false;
+      this.weatherShiftTime = 42;
       this.sideMods = [null, null];
 
       this.terrain = null;
@@ -78,6 +82,10 @@
       this.terrain = M.terrain.buildTerrain(this.biomeId, seed);
       const wId = (this.terrain && this.terrain.biome && this.terrain.biome.weather) || 'pollen';
       this.weatherFx = Object.assign({}, (M.const.WEATHER_EFFECTS && M.const.WEATHER_EFFECTS[wId]) || { id: 'pollen', icon: '☀', label: 'Clear', speedMult: 1, rangeMult: 1, manaMult: 1, dmg: {}, summary: 'Clear sightlines' });
+      this.weatherShifted = false;
+      this.weatherShiftTime = 38 + this.rng() * 14;
+      this.replayFrames = [];
+      this.replayTimer = 0;
       this.encounterMod = config.encounterMod || null;
       this.dailyMode = !!config.dailyMode;
       this.isGauntlet = !!config.gauntlet;
@@ -153,6 +161,10 @@
       this._uniqueUnitIdsBySide = [new Set(), new Set()];
       this.battleTimeline = [];
       this.timelineTimer = 0;
+      this.replayFrames = [];
+      this.replayTimer = 0;
+      this.weatherShifted = false;
+      this.weatherShiftTime = 42;
 
       const rawSquads = (config.squads || []);
       for (let i = 0; i < rawSquads.length; i++) {
@@ -355,6 +367,8 @@
         shieldHitFlash: 0,
         morale: def.morale || 80,
         maxMorale: def.morale || 80,
+        stamina: 100,
+        maxStamina: 100,
         mana: maxMana,
         maxMana,
         alive: true,
@@ -553,6 +567,43 @@
             damage1: Math.round(this.stats.sides[1].dmgDealt)
           });
         }
+      }
+
+      // Dynamic mid-battle weather evolution (once per longer battle!)
+      if (!this.weatherShifted && this.time >= (this.weatherShiftTime || 42)) {
+        this.weatherShifted = true;
+        if (this.rng() < 0.65 && M.const.WEATHER_EFFECTS) {
+          const curId = this.weatherFx && this.weatherFx.id;
+          const shiftMap = {
+            pollen: 'neon_rain',
+            fireflies: 'snow',
+            petals: 'gunpowder',
+            heat_motes: 'embers',
+            embers: 'sand',
+            stars: 'aurora'
+          };
+          const nextId = shiftMap[curId];
+          if (nextId && M.const.WEATHER_EFFECTS[nextId]) {
+            this.weatherFx = Object.assign({}, M.const.WEATHER_EFFECTS[nextId]);
+            if (this.encounterMod === 'fog_of_war') {
+              this.weatherFx.rangeMult = (this.weatherFx.rangeMult || 1) * 0.78;
+            }
+            this.legendaryBanner = {
+              title: this.weatherFx.icon + ' WEATHER SHIFT!',
+              sub: this.weatherFx.label.toUpperCase() + ' — ' + this.weatherFx.summary.toUpperCase(),
+              color: '#88d8ff',
+              life: 2.3,
+              maxLife: 2.3
+            };
+          }
+        }
+      }
+
+      // Lightweight 1s Replay Scrubber snapshots (capped at 180 frames = 3 min)
+      this.replayTimer -= dt;
+      if (this.replayTimer <= 0) {
+        this.replayTimer = 1.0;
+        this._recordReplayFrame();
       }
       const C = M.const;
       const units = this.units;
@@ -756,6 +807,7 @@
           if (!this.lightingOverride) this.lightingOverride = 'blood_moon';
           this.shockwaves.push({ x: u.x, y: u.y, r: 12, maxR: 130, color: '#ff4f5e', life: 0.72, maxLife: 0.72 });
           this.events.push({ type: 'spell', sound: 'meteor', shake: 0.7 });
+          this.events.push({ type: 'boss_phase2', x: u.x, y: u.y });
           this.legendaryBanner = { title: 'PHASE II: ' + def.name.toUpperCase() + '!', sub: 'ENRAGE · +10% HP · +20% SHIELD · +12% ATK', color: '#ff4f5e', life: 2.8, maxLife: 2.8 };
         }
 
@@ -832,7 +884,7 @@
         //   Shallow Ford (-18% / -30% cav), Rubble (-12% + 12% cover)
         // - Elevation slope: uphill drags (-12%), downhill accelerates (+10%) & boosts charge!
         const wSpeed = (this.weatherFx && this.weatherFx.speedMult) || 1.0;
-        let terrainSpeed = wSpeed;
+        let terrainSpeed = wSpeed * (u.fatigued ? 0.86 : 1.0);
         let moveBlend = 0.24;
         let inHazardNow = false;
         let elevNow = u.flying ? 2 : 0;
@@ -1240,7 +1292,7 @@
               u.facing = (d < 460 && Math.abs(dx) > 12) ? (dx >= 0 ? 1 : -1) : forwardFacing;
               u.angle = u.facing >= 0 ? 0 : Math.PI;
             } else {
-              // Clean bridge crossing state machine (no corner bounce!)
+              // Clean bridge crossing state machine with lane staggering so squads queue smoothly across narrow spans!
               if (hasActiveRiver) {
                 const rXHere = terrain.getRiverXAt(u.y);
                 const rXGoal = terrain.getRiverXAt(goalY);
@@ -1249,23 +1301,24 @@
                   (u.x - rXHere) * (goalX - rXGoal) < 0;
                 const ford = terrain.getNearestFord(u.x, u.y);
                 if (ford) {
-                  // Generous crossing margins so shallow fords (halfH=38) never bottleneck to a 20px needle!
                   const safeHalfH = Math.max(18, ford.halfH - (ford.shallow ? 10 : 18));
+                  const laneOff = (((u.id % 5) - 2) / 2.2) * safeHalfH * 0.78;
+                  const laneY = ford.y + laneOff;
                   const onBridgeSpanX = Math.abs(u.x - ford.x) < ford.halfW + 34;
                   if (crossing) {
                     if (onBridgeSpanX && Math.abs(u.y - ford.y) <= safeHalfH) {
                       goalX = ford.x + (goalX > ford.x ? ford.halfW + 64 : -(ford.halfW + 64));
-                      goalY = clamp(goalY, ford.y - safeHalfH, ford.y + safeHalfH);
+                      goalY = clamp(laneY, ford.y - safeHalfH, ford.y + safeHalfH);
                     } else if (Math.abs(u.y - ford.y) > safeHalfH) {
                       const bankSign = u.x < ford.x ? -1 : 1;
-                      goalX = ford.x + bankSign * (ford.halfW + 26);
-                      goalY = ford.y;
+                      goalX = ford.x + bankSign * (ford.halfW + 26 + ((u.id % 3) * 14));
+                      goalY = laneY;
                     } else {
                       goalX = ford.x + (goalX > ford.x ? ford.halfW + 56 : -(ford.halfW + 56));
-                      goalY = ford.y;
+                      goalY = laneY;
                     }
                   } else if (onBridgeSpanX && Math.abs(u.y - ford.y) > safeHalfH && Math.abs(u.y - ford.y) < ford.halfH + 14) {
-                    goalY = ford.y;
+                    goalY = laneY;
                   }
                 }
               }
@@ -1396,6 +1449,20 @@
               slopeChargeMult = 1.32;
             }
           }
+          // Stamina / Fatigue system (living organic units tire from sprinting, mud, or uphill pushes; constructs/undead stay tireless!)
+          const tireless = def.traits && (def.traits.indexOf('construct') !== -1 || def.traits.indexOf('undead') !== -1);
+          if (!tireless) {
+            let drain = -8.0;
+            if (!u.flying && u.terrainType === C.TERRAIN.ROAD) drain = -11.5;
+            if (curSpd > (u.spdVal || def.speed) * 0.72) drain += 15.0;
+            if (!u.flying && (u.terrainType === C.TERRAIN.MUD || u.terrainType === C.TERRAIN.SHALLOW)) drain += 7.5;
+            if (slopeChargeMult < 0.85) drain += 5.5;
+            u.stamina = clamp((u.stamina === undefined ? 100 : u.stamina) - drain * dt, 0, 100);
+          } else {
+            u.stamina = 100;
+          }
+          u.fatigued = (u.stamina !== undefined && u.stamina < 35);
+
           if (u.chargeCooldown <= 0 && !inRange && curSpd >= Math.max(30, topSpd * 0.52)) {
             u.chargeMeter = Math.min(1, u.chargeMeter + dt * 1.15 * slopeChargeMult);
           } else {
@@ -1430,7 +1497,8 @@
             const ds = ox * ox + oy * oy;
             if (ds > 0.001 && ds < minD * minD) {
               const d = Math.sqrt(ds);
-              const overlap = (minD - d) * 0.38;
+              const isBracedWall = o.side === u.side && def.traits && def.traits.indexOf('brace') !== -1 && (u.vx * u.vx + u.vy * u.vy) < 625;
+              const overlap = (minD - d) * (isBracedWall ? 0.22 : 0.38);
               const nx = clamp(u.x + (ox / d) * overlap, 24, C.WORLD_W - 24);
               const ny = clamp(u.y + (oy / d) * overlap, 28, C.WORLD_H - 28);
               if (u.flying || !terrain || !terrain.isBlocked(nx, ny)) {
@@ -1445,7 +1513,7 @@
         // Perform attack when in range & cooldown ready
         if (inRange && target && u.attackTimer <= 0) {
           const frenzyMult = (def.traits && def.traits.indexOf('frenzy') !== -1 && u.hp < u.maxHp * 0.65) ? 0.78 : 1.0;
-          u.attackTimer = (u.cdVal || def.cooldown) * frenzyMult * (u.slowTimer > 0 ? 1.38 : 1.0) * (0.9 + this.rng() * 0.2);
+          u.attackTimer = (u.cdVal || def.cooldown) * frenzyMult * (u.slowTimer > 0 ? 1.38 : 1.0) * (u.fatigued ? 1.12 : 1.0) * (0.9 + this.rng() * 0.2);
           u.attackPoseTimer = 0.26;
           if (def.range > 80) {
             this._fireProjectile(u, target);
@@ -1489,6 +1557,7 @@
               damage1: Math.round(this.stats.sides[1].dmgDealt)
             });
           }
+          this._recordReplayFrame();
           this.events.push({ type: 'victory', winner: this.winner, factionId: this.winner === 0 ? this.leftFaction : this.winner === 1 ? this.rightFaction : null });
         }
       }
@@ -1636,14 +1705,23 @@
         if (foe.incomingDmg >= foe.hp * 1.15) score *= 2.85;
         else if (foe.hp < foe.maxHp * 0.55) score *= 0.78;
 
+        // Smart Anti-Air & Counter-Artillery prioritization!
+        const uDef = u.def;
+        if (foe.flying && (uDef.id === 'ax_mgteam' || uDef.id === 'cyb_smartgun' || uDef.id === 'hel_archer' || uDef.id === 'ax_stuka' || uDef.range >= 340)) {
+          score *= 0.76;
+        }
+        if (foeRole === 'ranged' && (foe.def.id === 'nap_battery' || foe.def.id === 'ter_culverin' || foe.def.id === 'hop_ballista')) {
+          score *= 0.74;
+        }
         // Threat awareness: if an enemy rushes close to us, react immediately!
         if (dRaw < 180 && foeRole !== 'ranged' && foeRole !== 'mage') score *= 0.62;
         // Soft cover & elevation awareness for ranged focus
         if (!foe.flying && (foe.coverPct || 0) >= 12) score *= 1.18;
         if ((u.elevation || 0) > (foe.elevation || 0)) score *= 0.90;
       } else if (huntBackline) {
-        // Cavalry, chariots & flyers sweep around frontlines onto exposed mages/archers
+        // Cavalry, chariots & flyers sweep around frontlines onto exposed mages/archers & artillery!
         if (foeRole === 'mage') score *= 0.30;
+        else if (foe.def.id === 'nap_battery' || foe.def.id === 'ter_culverin' || foe.def.id === 'hop_ballista') score *= 0.28;
         else if (foeRole === 'ranged') score *= 0.36;
         // Avoid suiciding into braced anti-large spear walls when softer prey exists!
         const foeBraced = foeTraits.indexOf('antiLarge') !== -1 && foeTraits.indexOf('brace') !== -1 && Math.hypot(foe.vx, foe.vy) < (foe.spdVal || foe.def.speed) * 0.45;
@@ -1808,6 +1886,7 @@
             const traitBonus = isCharge ? 0.34 : 0.08;
             chargeMult = clamp(1.0 + momFactor * 0.36 * wtAdv + traitBonus, 1.18, 2.25);
             this.shockwaves.push({ x: foe.x, y: foe.y, r: 4, maxR: Math.min(62, 24 + atkWt * 2.2), color: '#ffe59c', life: 0.30, maxLife: 0.30 });
+            if (atkWt >= 8.0 && this.rng() < 0.35) this.events.push({ type: 'heavy_slam', x: foe.x, y: foe.y });
             if (this.rng() < (atkWt >= 2.2 ? 0.55 : 0.28)) {
               this._spawnFloatText(foe.x, foe.y - 24, atkWt >= 10 ? 'SLAM!' : 'CHARGE!', '#ffd966', 0.78);
             }
@@ -2029,19 +2108,25 @@
       });
 
       if (def.projType === 'firebomb' && (def.id === 'ter_culverin' || def.id === 'dwf_gyro' || def.id === 'nap_battery' || def.id === 'ax_tiger' || def.id === 'ax_stuka')) {
-        if (this.rng() < 0.65) this.events.push({ type: 'cannon' });
+        if (def.id === 'ax_stuka' && this.rng() < 0.35) this.events.push({ type: 'dive_whistle' });
+        else if (this.rng() < 0.65) this.events.push({ type: 'cannon' });
       } else if (def.projType === 'bolt_round') {
-        if (this.rng() < 0.28) this.events.push({ type: 'gunshot' });
+        if (def.id === 'ax_mgteam' && this.rng() < 0.35) this.events.push({ type: 'mg_burst' });
+        else if ((def.id === 'nap_fusilier' || def.id === 'ter_arquebus') && this.rng() < 0.24) this.events.push({ type: 'volley' });
+        else if (this.rng() < 0.28) this.events.push({ type: 'gunshot' });
       } else if (this.rng() < 0.2) {
         this.events.push({ type: def.projType === 'arc_bolt' ? 'zap' : 'bow' });
       }
 
-      // Crisp muzzle flashes & launch smoke puffs!
+      // Crisp muzzle flashes & launch smoke puffs (+ drifting gunsmoke banks in gunpowder weather!)
       const mx = attacker.x + Math.cos(attacker.angle) * (def.radius + 5);
       const my = attacker.y - 10 + Math.sin(attacker.angle) * 4;
       if (def.projType === 'bolt_round') {
         this._spawnParticle(mx, my, Math.cos(attacker.angle) * 40, Math.sin(attacker.angle) * 20, '#ffe388', 4.6, 0.14);
         this._spawnParticle(mx, my, Math.cos(attacker.angle) * 18, -14, '#cfc9be', 3.4, 0.32, true);
+        if (this.weatherFx && this.weatherFx.id === 'gunpowder' && this.rng() < 0.45) {
+          this._spawnParticle(mx, my - 4, (this.rng() - 0.5) * 12 + 8, -10, '#c8c3b8', 6.5, 1.35, true);
+        }
       } else if (def.projType === 'firebomb') {
         this._spawnParticle(mx, my, Math.cos(attacker.angle) * 55, Math.sin(attacker.angle) * 30, '#ff8e24', 7.2, 0.22);
         this._spawnParticle(mx, my, (this.rng() - 0.5) * 20, -24, '#3a3532', 6.0, 0.52, true);
@@ -2443,6 +2528,25 @@
         }
         p.x = p.sx + (p.tx - p.sx) * p.t;
         p.y = p.sy + (p.ty - p.sy) * p.t;
+        // Barricade line-of-sight occlusion for low flat-trajectory gunfire/bolts (high arcing shots lob cleanly over cover!)
+        const isFlatShot = p.type === 'bolt_round' || p.type === 'plasma_bolt' || p.type === 'laser_orb';
+        if (isFlatShot && this.barricadeStates && this.barricadeStates.length > 0 && p.t > 0.08 && p.t < 0.96) {
+          let blockedWall = null;
+          for (let bi = 0; bi < this.barricadeStates.length; bi++) {
+            const st = this.barricadeStates[bi];
+            if (st.state >= 2) continue;
+            if (this._segmentCircleHit(previousX, previousY, p.x, p.y, st.x, st.y, Math.max(14, st.len * 0.30))) {
+              blockedWall = st;
+              break;
+            }
+          }
+          if (blockedWall) {
+            this._damageStructuresAt(p.x, p.y, 18, Math.max(4, p.damage * 0.35));
+            this._spawnParticle(p.x, p.y - 8, (this.rng() - 0.5) * 48, -28, '#bfb5a2', 2.8, 0.28, true);
+            this.projectiles.splice(i, 1);
+            continue;
+          }
+        }
         if (!p.splash && p.t < 1) {
           const target = this._idMap.get(p.targetId);
           if (target && target.alive && target.side !== p.side) {
@@ -2941,7 +3045,8 @@
           this.shockwaves.push({ x: u.x, y: u.y, r: 8, maxR: 92, color: tfCol, life: 0.65, maxLife: 0.65 });
           this.flashColor = tfCol;
           this.flashAlpha = Math.max(this.flashAlpha, 0.22);
-          this.events.push({ type: 'roar' });
+          this.events.push({ type: tf.color === '#4ff5b4' ? 'gong' : 'roar' });
+          this.events.push({ type: 'transform', x: u.x, y: u.y });
           this._pushFeed(tfIcon + ' ' + u.def.name + ' unleashed ' + (tf.label || 'Dread Form') + '!', tfCol, 'legendary');
           this._spawnFloatText(u.x, u.y - (u.radius || u.def.radius) - 14, tf.callout || 'AWAKEN!', tfCol, 1.05);
         } else {
@@ -3114,6 +3219,7 @@
             }
             this._spawnFloatText(st.x, st.y - 34, 'SPAN RUINED!', '#ff8040', 1.25);
             this.events.push({ type: 'boom', shake: 12 });
+            this.events.push({ type: 'bridge_collapse', x: st.x, y: st.y });
             this.shockwaves.push({ x: st.x, y: st.y, r: 10, maxR: st.halfW * 1.4, color: '#a89a84', life: 0.7, maxLife: 0.7 });
             for (let k = 0; k < 20; k++) {
               const a = this.rng() * Math.PI * 2;
@@ -3165,6 +3271,60 @@
           }
         }
       }
+    }
+
+    _recordReplayFrame() {
+      if (this.replayFrames.length >= 180) return;
+      const snap = [];
+      for (let i = 0; i < this.units.length; i++) {
+        const u = this.units[i];
+        snap.push([
+          u.id,
+          Math.round(u.x),
+          Math.round(u.y),
+          Math.round(Math.max(0, u.hp)),
+          u.alive ? 1 : 0,
+          u.facing >= 0 ? 1 : -1,
+          u.transformed ? 1 : 0,
+          u.routing ? 1 : 0
+        ]);
+      }
+      this.replayFrames.push({
+        time: Math.floor(this.time),
+        alive0: this.stats.sides[0].alive,
+        alive1: this.stats.sides[1].alive,
+        units: snap
+      });
+    }
+
+    applyReplayFrame(frameIdx) {
+      if (!this.replayFrames || !this.replayFrames.length) return null;
+      const idx = clamp(frameIdx | 0, 0, this.replayFrames.length - 1);
+      const fr = this.replayFrames[idx];
+      const byId = new Map();
+      for (let i = 0; i < this.units.length; i++) byId.set(this.units[i].id, this.units[i]);
+      let deadCount = 0;
+      for (let k = 0; k < fr.units.length; k++) {
+        const row = fr.units[k];
+        const u = byId.get(row[0]);
+        if (!u) continue;
+        u.x = row[1];
+        u.y = row[2];
+        u.hp = row[3];
+        u.alive = row[4] === 1;
+        if (!u.alive) deadCount++;
+        u.facing = row[5];
+        u.angle = u.facing >= 0 ? 0 : Math.PI;
+        u.transformed = row[6] === 1;
+        u.routing = row[7] === 1;
+        u.vx = 0;
+        u.vy = 0;
+        if (u.alive) u.hitFlash = 0;
+      }
+      this.time = fr.time;
+      this.stats.totalKills = deadCount;
+      this._recomputeStats();
+      return fr;
     }
 
     _spawnFloatText(x, y, text, color, life) {

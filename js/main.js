@@ -27,6 +27,9 @@
       this.paused = false;
       this.speed = 1;
       this.showTerrainOverlay = false;
+      this.replayActive = false;
+      this._lowFpsTimer = 0;
+      this._lowFpsShown = false;
       this.selectedUnitId = -1;
       this.selectedSquadUid = null;
       this.draggingSquadUid = null;
@@ -98,9 +101,9 @@
     _loadPrefs() {
       try {
         const raw = localStorage.getItem('stratrealm_prefs_v1');
-        return raw ? Object.assign({ perfMode: false, reducedMotion: false, largeHud: false }, JSON.parse(raw)) : { perfMode: false, reducedMotion: false, largeHud: false };
+        return raw ? Object.assign({ perfMode: false, reducedMotion: false, largeHud: false, cbGrid: false }, JSON.parse(raw)) : { perfMode: false, reducedMotion: false, largeHud: false, cbGrid: false };
       } catch (_) {
-        return { perfMode: false, reducedMotion: false, largeHud: false };
+        return { perfMode: false, reducedMotion: false, largeHud: false, cbGrid: false };
       }
     }
 
@@ -255,6 +258,9 @@
       this.paused = false;
       this.speed = 1;
       this.showTerrainOverlay = false;
+      this.replayActive = false;
+      this._lowFpsTimer = 0;
+      this._lowFpsShown = false;
       this.selectedUnitId = -1;
       this.cam.followUnitId = -1;
       this.config.leftFaction = 'marines';
@@ -283,6 +289,7 @@
       if (this.sound && this.sound.stopAmbient) this.sound.stopAmbient();
       this.gameMode = 'custom';
       this.mode = 'setup';
+      this.replayActive = false;
       this.paused = false;
       this.selectedUnitId = -1;
       this.cam.followUnitId = -1;
@@ -316,6 +323,9 @@
       this.paused = false;
       this.speed = 1;
       this.showTerrainOverlay = false;
+      this.replayActive = false;
+      this._lowFpsTimer = 0;
+      this._lowFpsShown = false;
       this.selectedUnitId = -1;
       this.selectedSquadUid = null;
       this.cam.followUnitId = -1;
@@ -378,6 +388,9 @@
       this.paused = false;
       this.speed = 1;
       this.showTerrainOverlay = false;
+      this.replayActive = false;
+      this._lowFpsTimer = 0;
+      this._lowFpsShown = false;
       this.selectedUnitId = -1;
       this.selectedSquadUid = null;
       this.cam.followUnitId = -1;
@@ -578,9 +591,13 @@
       if (!hasLeft || !hasRight) return;
       this.gameMode = 'custom';
       this.mode = 'battle';
+      this.replayActive = false;
       this.paused = false;
       this.speed = 1;
       this.showTerrainOverlay = false;
+      this.replayActive = false;
+      this._lowFpsTimer = 0;
+      this._lowFpsShown = false;
       this.selectedUnitId = -1;
       this.selectedSquadUid = null;
       this.config.seed = this.config.seed || Math.floor(Math.random() * 99999);
@@ -844,6 +861,18 @@
         } else if (e.code === 'KeyT' && (this.mode === 'battle' || this.mode === 'setup')) {
           this.showTerrainOverlay = !this.showTerrainOverlay;
           this.ui.syncControls();
+        } else if (e.code === 'F1' && (this.mode === 'battle' || this.mode === 'setup')) {
+          e.preventDefault();
+          this.cam.setAnglePreset(0);
+          this.ui.syncControls();
+        } else if (e.code === 'F2' && (this.mode === 'battle' || this.mode === 'setup')) {
+          e.preventDefault();
+          this.cam.setAnglePreset(1);
+          this.ui.syncControls();
+        } else if (e.code === 'F3' && (this.mode === 'battle' || this.mode === 'setup')) {
+          e.preventDefault();
+          this.cam.setAnglePreset(2);
+          this.ui.syncControls();
         } else if (e.code === 'Digit1' && this.mode === 'battle') {
           this.setSpeed(0.25);
         } else if (e.code === 'Digit2' && this.mode === 'battle') {
@@ -883,11 +912,34 @@
       }
     }
 
+    openReplayScrubber() {
+      if (!this.sim.replayFrames || this.sim.replayFrames.length < 2) return;
+      this.replayActive = true;
+      this.paused = true;
+      this.mode = 'replay';
+      this.ui.setMode('replay');
+      this.scrubReplay(this.sim.replayFrames.length - 1);
+    }
+
+    scrubReplay(idx) {
+      if (!this.replayActive) return;
+      const fr = this.sim.applyReplayFrame(idx);
+      if (fr && this.ui && this.ui.syncReplayLabel) this.ui.syncReplayLabel(idx, fr);
+      if (this.ui && this.ui.updateBattleHUD) this.ui.updateBattleHUD(this._fpsSmooth);
+    }
+
+    closeReplayScrubber() {
+      this.replayActive = false;
+      this.mode = 'victory';
+      this.ui.setMode('victory');
+    }
+
     _processSimEvents() {
       const evs = this.sim.events;
       for (let i = 0; i < evs.length; i++) {
         const ev = evs[i];
         if (ev.shake) this.cam.addShake(ev.shake);
+        if (this.cam.notifyEvent) this.cam.notifyEvent(ev);
         if (this.mode !== 'title') this.sound.playEvent(ev);
       }
       evs.length = 0;
@@ -939,8 +991,9 @@
 
       this.renderer.render(this.sim, this.cam, {
         showSetupOverlay: this.mode === 'setup',
-        showMinimap: this.mode === 'battle',
+        showMinimap: this.mode === 'battle' || this.mode === 'replay',
         showTerrainOverlay: !!this.showTerrainOverlay,
+        cbGrid: !!(this.prefs && this.prefs.cbGrid),
         selectedSquadUid: this.selectedSquadUid,
         selectedUnitId: this.selectedUnitId
       });
@@ -949,6 +1002,17 @@
       if (this.mode === 'battle' && this._hudTimer >= 0.14) {
         this._hudTimer = 0;
         this.ui.updateBattleHUD(this._fpsSmooth);
+        // Gentle one-time low-FPS mobile Perf Mode prompt
+        if (!this._lowFpsShown && !(this.prefs && this.prefs.perfMode) && window.innerWidth <= 900 && this._fpsSmooth < 22) {
+          this._lowFpsTimer += 0.14;
+          if (this._lowFpsTimer >= 4.0) {
+            this._lowFpsShown = true;
+            const toast = document.getElementById('low-fps-toast');
+            if (toast) toast.classList.remove('hidden');
+          }
+        } else {
+          this._lowFpsTimer = 0;
+        }
       }
 
       requestAnimationFrame((t) => this._loop(t));
