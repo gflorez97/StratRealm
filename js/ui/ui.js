@@ -408,16 +408,20 @@
       el('btn-setup-home').addEventListener('click', () => app.openTitle());
       el('btn-open-presets').addEventListener('click', () => this.openPresetsModal());
       el('btn-setup-random').addEventListener('click', () => app.randomizeSetup());
-      const btn3d = el('btn-toggle-3d');
-      if (btn3d) {
-        btn3d.textContent = app.is3D ? '🧊 3D' : '🗺 2D';
-        btn3d.addEventListener('click', () => {
-          const url = new URL(window.location.href);
-          if (app.is3D) url.searchParams.set('renderer', '2d');
-          else url.searchParams.delete('renderer');
-          window.location.href = url.toString();
-        });
+      const toggle3d = () => app.toggleRendererMode();
+      for (const tid of ['btn-toggle-3d', 'btn-title-3d', 'btn-mob-3d']) {
+        const b = el(tid);
+        if (!b) continue;
+        b.textContent = tid === 'btn-mob-3d' ? (app.is3D ? '3D' : '2D') : (app.is3D ? '🧊 3D' : '🗺 2D');
+        b.addEventListener('click', toggle3d);
       }
+      const pPerf = el('btn-pref-perf');
+      if (pPerf) pPerf.addEventListener('click', () => app.togglePref('perfMode'));
+      const pMot = el('btn-pref-motion');
+      if (pMot) pMot.addEventListener('click', () => app.togglePref('reducedMotion'));
+      const pHud = el('btn-pref-hud');
+      if (pHud) pHud.addEventListener('click', () => app.togglePref('largeHud'));
+      this.syncPrefButtons();
       el('btn-launch-battle').addEventListener('click', () => { app.sound.unlock(); app.startConfiguredBattle(); });
       el('btn-toggle-drawers').addEventListener('click', () => {
         this.drawersHidden = !this.drawersHidden;
@@ -432,6 +436,16 @@
         app.rebuildSetupPreview();
         this.syncSetupWeatherBadge();
       });
+      const selLight = el('sel-lighting');
+      if (selLight) {
+        selLight.addEventListener('change', (e) => {
+          app.config.lighting = e.target.value || '';
+          app.sim.lightingOverride = app.config.lighting || null;
+          if (app.renderer && app.renderer.setLightingOverride) {
+            app.renderer.setLightingOverride(app.config.lighting || null);
+          }
+        });
+      }
       el('sel-scale').addEventListener('change', (e) => {
         app.config.scale = e.target.value;
         el('sel-preset').value = '';
@@ -443,6 +457,19 @@
 
       // Live Battle Controls
       el('btn-pause').addEventListener('click', () => app.togglePause());
+      const btnStep = el('btn-step');
+      if (btnStep) btnStep.addEventListener('click', () => app.stepOneFrame());
+      const btnShare = el('btn-share-battle');
+      if (btnShare) {
+        btnShare.addEventListener('click', () => {
+          const url = app.getShareUrl();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).catch(() => {});
+          }
+          btnShare.textContent = '✓';
+          setTimeout(() => { btnShare.textContent = '🔗'; }, 1400);
+        });
+      }
       el('speed-buttons').querySelectorAll('button').forEach(btn => {
         btn.addEventListener('click', () => {
           app.setSpeed(parseFloat(btn.dataset.speed));
@@ -591,6 +618,8 @@
       if (mode === 'setup') {
         el('sel-biome').value = this.app.config.biomeId;
         el('sel-scale').value = this.app.config.scale;
+        const sl = el('sel-lighting');
+        if (sl) sl.value = this.app.config.lighting || '';
         this.renderArmyDrawer(0);
         this.renderArmyDrawer(1);
         requestAnimationFrame(() => this.syncSetupDrawerOffset());
@@ -653,6 +682,16 @@
 
       el('power-fill-0').style.background = 'linear-gradient(90deg,' + f0.colors.primary + ',' + f0.colors.secondary + ')';
       el('power-fill-1').style.background = 'linear-gradient(90deg,' + f1.colors.secondary + ',' + f1.colors.primary + ')';
+    }
+
+    syncPrefButtons() {
+      const p = this.app.prefs || {};
+      const pPerf = el('btn-pref-perf');
+      if (pPerf) { pPerf.textContent = '⚡ Perf: ' + (p.perfMode ? 'On' : 'Off'); pPerf.classList.toggle('active', !!p.perfMode); }
+      const pMot = el('btn-pref-motion');
+      if (pMot) { pMot.textContent = '◎ Shake: ' + (p.reducedMotion ? 'Off' : 'On'); pMot.classList.toggle('active', !!p.reducedMotion); }
+      const pHud = el('btn-pref-hud');
+      if (pHud) { pHud.textContent = 'Aa HUD: ' + (p.largeHud ? 'Large' : 'Normal'); pHud.classList.toggle('active', !!p.largeHud); }
     }
 
     syncControls() {
@@ -1319,6 +1358,22 @@
       };
       el('vic-stats').innerHTML = boxHtml(f0, s0, s1) + boxHtml(f1, s1, s0);
 
+      // Post-battle per-side damage share horizontal mini bar chart + role breakdown
+      const vc = el('vic-chart');
+      if (vc) {
+        const d0 = Math.max(0, Math.round(s0.dmgDealt || 0));
+        const d1 = Math.max(0, Math.round(s1.dmgDealt || 0));
+        const dtot = Math.max(1, d0 + d1);
+        const p0 = (d0 / dtot) * 100;
+        const topRoles = (s) => Object.entries(s.roleDmg || {})
+          .sort((a, b) => b[1] - a[1]).slice(0, 3)
+          .map(([r, v]) => r.toUpperCase() + ' ' + Math.round((v / Math.max(1, s.dmgDealt)) * 100) + '%').join(' · ');
+        vc.innerHTML =
+          '<div class="vc-label"><span>' + f0.shortName + ' ' + M.utils.formatNum(d0) + ' dmg</span><span>DAMAGE SHARE</span><span>' + M.utils.formatNum(d1) + ' dmg ' + f1.shortName + '</span></div>' +
+          '<div class="vc-bar"><div style="width:' + p0.toFixed(1) + '%;background:' + f0.colors.secondary + '"></div><div style="width:' + (100 - p0).toFixed(1) + '%;background:' + f1.colors.secondary + '"></div></div>' +
+          '<div class="vc-roles"><span>' + (topRoles(s0) || '—') + '</span><span>' + (topRoles(s1) || '—') + '</span></div>';
+      }
+
       const mvps = sim.getTopUnits(6);
       el('vic-mvps').innerHTML = mvps.length
         ? mvps.map(u => {
@@ -1494,11 +1549,12 @@
             g.encounterChoices.map(choice => {
               const fac = D.FACTIONS[choice.faction];
               const biome = D.BIOMES[choice.biome];
+              const lightTag = choice.lighting === 'night' ? ' · 🌙 NIGHT' : choice.lighting === 'blood_moon' ? ' · 🩸 BLOOD MOON' : choice.lighting === 'eclipse' ? ' · ◉ ECLIPSE' : '';
               return '<button type="button" class="realm-pick-card encounter-choice" data-gauntlet-encounter="' + choice.id + '">' +
                 '<span class="encounter-icon">' + choice.icon + '</span>' +
                 '<div class="rpc-info">' +
                   '<div class="rpc-name">' + choice.name + '</div>' +
-                  '<div class="rpc-title" style="color:' + fac.colors.glow + '">' + fac.name + ' · ' + (biome ? biome.name : 'Unknown Battlefield') + '</div>' +
+                  '<div class="rpc-title" style="color:' + fac.colors.glow + '">' + fac.name + ' · ' + (biome ? biome.name : 'Unknown Battlefield') + lightTag + '</div>' +
                   '<div class="encounter-desc">' + choice.desc + '</div>' +
                   '<div class="encounter-hint">' + choice.rewardHint + '</div>' +
                 '</div>' +

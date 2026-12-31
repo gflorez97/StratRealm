@@ -117,85 +117,85 @@ This document scopes migrating StratRealm's battlefield renderer from flat 2D Ca
 ## 4. Exact Task Checklist
 
 ### Phase 0 — Modern Three.js r188 Groundwork & Safety Net
-- [ ] Download `three@0.188.0` `build/three.module.js` and `build/three.core.js` into `js/vendor/three/` and record the exact version in `js/vendor/three/VERSION.txt` (verify zero CDN calls via `play.bat`).
-- [ ] Add `<script type="importmap">`, `<canvas id="battle-hud-canvas">`, and `<script type="module" src="js/render/renderer3d.js">` in `index.html`; position `#battle-hud-canvas` cleanly in `css/style.css`.
-- [ ] Add `M.const.RENDER_3D` constants in `js/core/constants.js`.
-- [ ] Wire renderer selection + fallback in `js/main.js`:
+- [x] Download `three@0.188.0` `build/three.module.js` and `build/three.core.js` into `js/vendor/three/` and record the exact version in `js/vendor/three/VERSION.txt` (verify zero CDN calls via `play.bat`).
+- [x] Add `<script type="importmap">`, `<canvas id="battle-hud-canvas">`, and `<script type="module" src="js/render/renderer3d.js">` in `index.html`; position `#battle-hud-canvas` cleanly in `css/style.css`.
+- [x] Add `M.const.RENDER_3D` constants in `js/core/constants.js`.
+- [x] Wire renderer selection + fallback in `js/main.js`:
   * Use `BattleRenderer3D` when `location.protocol !== 'file:'`, `?renderer=2d` is absent, and WebGL 2 context succeeds.
   * Catch initialization errors and `webglcontextlost` gracefully and degrade cleanly to 2D `BattleRenderer`.
-- [ ] **Done when:** App boots on `http://localhost:8080`, clears to a verified Three.js r188 scene, falls back cleanly with `?renderer=2d`, and logs zero console errors or deprecation warnings.
+- [x] **Done when:** App boots on `http://localhost:8080`, clears to a verified Three.js r188 scene, falls back cleanly with `?renderer=2d`, and logs zero console errors or deprecation warnings.
 
 ### Phase 1 — Export Rich, Smooth Terrain Descriptors (`terrain.js` & `biomes.js`)
-- [ ] Add `theme3d` color/water/lighting defaults and biome overrides in `js/data/biomes.js`.
-- [ ] Export `props`, `riverPts`, `oasis`, `patches`, `barricades`, `fords`, and `bridges` (including exact bank-to-bank `{ x, y, halfW, halfH, startY, endY, deckY }`) from `M.terrain.buildTerrain(biomeId, seed)`.
-- [ ] Add bilinear `getSmoothElevationAt(wx, wy)` sampling `elevationGrid`, with smooth **30–40 world-unit riverbank slopes** carving cleanly below `WATER_Y` so the `120×70` heightmap avoids sawtoothed banks.
-- [ ] Separate **base ground albedo** painting (grass/sand/snow/road/mud/rubble/oasis banks) from **flat 2D hill-ring overlays** so 3D geometry and slope shading convey elevation natively.
-- [ ] **Done when:** All 18 biomes return complete geometry descriptors, `verify_terrain.mjs` passes with zero regressions, and any hypothetical 19th biome using only defaults builds cleanly.
+- [x] Add `theme3d` color/water/lighting defaults and biome overrides in `js/data/biomes.js`.
+- [x] Export `props`, `riverPts`, `oasis`, `patches`, `barricades`, `fords`, and `bridges` (including exact bank-to-bank `{ x, y, halfW, halfH, startY, endY, deckY }`) from `M.terrain.buildTerrain(biomeId, seed)`.
+- [x] Add bilinear `getSmoothElevationAt(wx, wy)` sampling `elevationGrid`, with smooth **30–40 world-unit riverbank slopes** carving cleanly below `WATER_Y` so the `120×70` heightmap avoids sawtoothed banks.
+- [x] Separate **base ground albedo** painting (grass/sand/snow/road/mud/rubble/oasis banks) from **flat 2D hill-ring overlays** so 3D geometry and slope shading convey elevation natively.
+- [x] **Done when:** All 18 biomes return complete geometry descriptors, `verify_terrain.mjs` passes with zero regressions, and any hypothetical 19th biome using only defaults builds cleanly.
 
 ### Phase 2 — 3D Heightmap Terrain, Water, Bridges, Barricades & Diorama Slab
-- [ ] Build displaced terrain `PlaneGeometry(WORLD_W, WORLD_H, 120, 70)` (`~16,800` triangles) rotated onto XZ and displaced along Y via `getSmoothElevationAt`, computing vertex normals cleanly.
-- [ ] Apply a composite ground material/shader blending:
+- [x] Build displaced terrain `PlaneGeometry(WORLD_W, WORLD_H, 120, 70)` (`~16,800` triangles) rotated onto XZ and displaced along Y via `getSmoothElevationAt`, computing vertex normals cleanly.
+- [x] Apply a composite ground material/shader blending:
   * Baked biome ground albedo texture (`SRGBColorSpace`).
   * **Slope-based cliff/strata shading** in the fragment shader so steep inclines show biome cliff stone/earth/ice/basalt instead of stretched grass.
   * **Half-res persistent decal texture** (`1200×700` RGBA `CanvasTexture`, throttled to `~10 Hz` upload only when `sim.decalQueue.length > 0`) draping blood, corpses, craters, scorch, frost, and arrows smoothly across hillsides.
-- [ ] Add recessed animated **water / lava / plasma** plane at `y = WATER_Y` with shoreline foam/edge darkening; keep frozen rivers (`TERRAIN.ICE`) solid and specular.
-- [ ] Build keyed extruded **3D bridges** (anchored to bank endpoint heights with side parapets), stepping-stone **shallow fords**, and **3D biome-themed barricades** with soft terrain-conforming emerald cover strips.
-- [ ] Add directional top-left sunlight + cool hemisphere fill + biome `ambientTint` + clean dark **diorama skirt/slab** around `[0..2400, 0..1400]`.
-- [ ] **Done when:** All 18 biomes render unmistakable 3D hills, cliffs, roads, rivers, bridges, fords, barricades, and tabletop edges at 60+ fps.
+- [x] Add recessed animated **water / lava / plasma** plane at `y = WATER_Y` with shoreline foam/edge darkening; keep frozen rivers (`TERRAIN.ICE`) solid and specular.
+- [x] Build keyed extruded **3D bridges** (anchored to bank endpoint heights with side parapets), stepping-stone **shallow fords**, and **3D biome-themed barricades** with soft terrain-conforming emerald cover strips.
+- [x] Add directional top-left sunlight + cool hemisphere fill + biome `ambientTint` + clean dark **diorama skirt/slab** around `[0..2400, 0..1400]`.
+- [x] **Done when:** All 18 biomes render unmistakable 3D hills, cliffs, roads, rivers, bridges, fords, barricades, and tabletop edges at 60+ fps.
 
 ### Phase 3 — 3D Tactical Camera & Exact Picking / Raycasting
-- [ ] Update `Camera` in `js/engine/director.js` to drive `THREE.PerspectiveCamera` with fixed `~46°` pitch, smooth pan/zoom/cinematic follow/screen shake, and perspective-trapezoid edge clamping.
-- [ ] Implement `renderer.screenToWorld(sx, sy)` (fast terrain-height raycast) for setup squad dragging, ground panning, and cursor/pinch-anchored zoom.
-- [ ] Implement **screen-space-first `pickUnitAt(sx, sy, sim)`** comparing pointer `(sx, sy)` against each living unit's projected 2D sprite box (resolving overlaps by closest camera depth) so clicking units on steep ridges never misses.
-- [ ] Verify `cam.fitWorld(viewW, viewH)` on both desktop (`1280×720+`) and mobile portrait (`390×844`), plus minimap click-to-pan.
-- [ ] **Done when:** Selecting elevated units, dragging setup squads, zooming into corners, and mobile pinch-zoom hit exact world coordinates with zero drift.
+- [x] Update `Camera` in `js/engine/director.js` to drive `THREE.PerspectiveCamera` with fixed `~46°` pitch, smooth pan/zoom/cinematic follow/screen shake, and perspective-trapezoid edge clamping.
+- [x] Implement `renderer.screenToWorld(sx, sy)` (fast terrain-height raycast) for setup squad dragging, ground panning, and cursor/pinch-anchored zoom.
+- [x] Implement **screen-space-first `pickUnitAt(sx, sy, sim)`** comparing pointer `(sx, sy)` against each living unit's projected 2D sprite box (resolving overlaps by closest camera depth) so clicking units on steep ridges never misses.
+- [x] Verify `cam.fitWorld(viewW, viewH)` on both desktop (`1280×720+`) and mobile portrait (`390×844`), plus minimap click-to-pan.
+- [x] **Done when:** Selecting elevated units, dragging setup squads, zooming into corners, and mobile pinch-zoom hit exact world coordinates with zero drift.
 
 ### Phase 4 — Per-Battle Pixel-Art Atlas & Unlit Anti-Shimmer Billboards
-- [ ] Implement `buildBattleAtlas(unitIds)` in `js/render/sprites.js`:
+- [x] Implement `buildBattleAtlas(unitIds)` in `js/render/sprites.js`:
   * Pack active match units + linked `altForms` + procedural fallback units (including `applyPose2Fx` padded attack frames) into a power-of-two atlas (`1024×1024`, expanding to `2048×2048` only if needed) with **2 px extruded edge padding**.
   * Index UVs dynamically by `(unitId, poseIndex)` and support mid-battle atlas expansion (summons/Gauntlet waves) and async PNG tile patching.
-- [ ] Render all living units in a **single batched `THREE.InstancedMesh`** (sized up to `M.const.MAX_UNITS`) with a custom unlit `THREE.ShaderMaterial` (`toneMapped: false`):
+- [x] Render all living units in a **single batched `THREE.InstancedMesh`** (sized up to `M.const.MAX_UNITS`) with a custom unlit `THREE.ShaderMaterial` (`toneMapped: false`):
   * Bottom-anchored billboard quads pinned to `(u.x, groundY + flyY + bob, u.y)` with foreshortening compensation and a small view-space Z push to stop hillside clipping.
   * Negative-U horizontal flip for `u.facing < 0`.
   * `THREE.LinearFilter` (`generateMipmaps = false`) + **`fwidth()` texel-snapped AA** + `alphaTest: 0.5`.
   * Per-instance attributes for hit-flash, transform-flash, `u.bloodLevel`/`u.stainColor` flecks, subtle biome ambient tint, and manual distance-falloff lighting from the pooled spell-light uniform array.
-- [ ] Render terrain-slope-aligned elliptical **contact shadows** via a second `InstancedMesh` slightly offset above ground.
-- [ ] Render terrain-conforming **legendary/unique crest rings**, **selected unit halo**, **casting rune circles**, and **status markers**.
-- [ ] **Milestone Checkpoint:** Run a live battle featuring both PNG units and procedural fallbacks (**Xenomorphs + Superman vs. Hoplites/Dragons**) to tune `ELEV_SCALE`, camera pitch, billboard proportions, and outline crispness before building props/spells.
+- [x] Render terrain-slope-aligned elliptical **contact shadows** via a second `InstancedMesh` slightly offset above ground.
+- [x] Render terrain-conforming **legendary/unique crest rings**, **selected unit halo**, **casting rune circles**, and **status markers**.
+- [x] **Milestone Checkpoint:** Run a live battle featuring both PNG units and procedural fallbacks (**Xenomorphs + Superman vs. Hoplites/Dragons**) to tune `ELEV_SCALE`, camera pitch, billboard proportions, and outline crispness before building props/spells.
 
 ### Phase 5 — Data-Driven 3D Props & Zero-Cost Static Shadows
-- [ ] Build a reusable low-poly 3D mesh factory keyed by semantic prop archetype (`tree_broadleaf`, `tree_pine`, `tree_cherry`, `pillar`, `obelisk`, `torii`, `pylon`, `ruin_arch`, `crypt`, `crystal_spire`, etc.) and batched via `InstancedMesh` per geometry type so prop draw calls stay under `~4–6` per biome.
-- [ ] Ground every prop at `getSmoothElevationAt(p.x, p.y)` and keep props strictly outside army spawn bands (preserving commit `bd39d26`).
-- [ ] Add **zero-per-frame-cost static shadows** for props and barricades: either bake soft directional shadow footprints directly onto the terrain albedo canvas once at battle build time, or render a single one-shot `PCFShadowMap` pass (`renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true` on terrain rebuild).
-- [ ] Add gentle canopy fade/transparency if a selected or hovered unit sits directly behind a tall tree.
-- [ ] **Done when:** Units cleanly walk behind hills, barricades, pillars, and trees with crisp static shadows at 0 ms/frame shadow overhead.
+- [x] Build a reusable low-poly 3D mesh factory keyed by semantic prop archetype (`tree_broadleaf`, `tree_pine`, `tree_cherry`, `pillar`, `obelisk`, `torii`, `pylon`, `ruin_arch`, `crypt`, `crystal_spire`, etc.) and batched via `InstancedMesh` per geometry type so prop draw calls stay under `~4–6` per biome.
+- [x] Ground every prop at `getSmoothElevationAt(p.x, p.y)` and keep props strictly outside army spawn bands (preserving commit `bd39d26`).
+- [x] Add **zero-per-frame-cost static shadows** for props and barricades: either bake soft directional shadow footprints directly onto the terrain albedo canvas once at battle build time, or render a single one-shot `PCFShadowMap` pass (`renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true` on terrain rebuild).
+- [x] Add gentle canopy fade/transparency if a selected or hovered unit sits directly behind a tall tree.
+- [x] **Done when:** Units cleanly walk behind hills, barricades, pillars, and trees with crisp static shadows at 0 ms/frame shadow overhead.
 
 ### Phase 6 — 3D Projectiles, Beams, Meteors & Pooled Spell Lighting
-- [ ] Render **projectiles** in 3D `(x, terrainY + arcHeight, y)` oriented along velocity vectors with ribbon/sprite trails.
-- [ ] Render **meteors** descending diagonally with growing terrain-hugging impact shadows.
-- [ ] Render **beams & lightning chains** as additive 3D ribbons/tubes between caster and target chest heights.
-- [ ] Render **shockwaves, zones & light pools** as terrain-conformed meshes sampling `getSmoothElevationAt` at ring vertices so AoE visuals hug hills cleanly.
-- [ ] Render **particles** (blood, dust, smoke, embers, bone chips, sparks) via batched `InstancedMesh` / `THREE.Points` bouncing off `getSmoothElevationAt`.
-- [ ] Maintain a **6-slot spell-light pool** feeding both Three.js terrain/prop `PointLight`s and the billboard shader's `uSpellLights[6]` uniform array so spells illuminate hillsides and nearby sprites together.
-- [ ] **Done when:** All 31 active spells and projectile families match simulation timings and visually illuminate 3D terrain without blowing out readability.
+- [x] Render **projectiles** in 3D `(x, terrainY + arcHeight, y)` oriented along velocity vectors with ribbon/sprite trails.
+- [x] Render **meteors** descending diagonally with growing terrain-hugging impact shadows.
+- [x] Render **beams & lightning chains** as additive 3D ribbons/tubes between caster and target chest heights.
+- [x] Render **shockwaves, zones & light pools** as terrain-conformed meshes sampling `getSmoothElevationAt` at ring vertices so AoE visuals hug hills cleanly.
+- [x] Render **particles** (blood, dust, smoke, embers, bone chips, sparks) via batched `InstancedMesh` / `THREE.Points` bouncing off `getSmoothElevationAt`.
+- [x] Maintain a **6-slot spell-light pool** feeding both Three.js terrain/prop `PointLight`s and the billboard shader's `uSpellLights[6]` uniform array so spells illuminate hillsides and nearby sprites together.
+- [x] **Done when:** All 31 active spells and projectile families match simulation timings and visually illuminate 3D terrain without blowing out readability.
 
 ### Phase 7 — Crisp 2D Overlay HUD Canvas (`#battle-hud-canvas`)
-- [ ] Project 3D unit/squad anchors (`vec.project(camera)`) to 2D canvas coordinates and render with existing crisp pixel styling:
+- [x] Project 3D unit/squad anchors (`vec.project(camera)`) to 2D canvas coordinates and render with existing crisp pixel styling:
   * Squad banners anchored to live `sq.bearerId` (preserving commit `5d68928`).
   * Legendary/Unique/Hero/Selected mini HP bars, golden crowns, Unique crests, and `★` / `★★` veteran badges.
   * Floating combat callouts (`CHARGE!`, `COVER!`, `HIGH!`, `BLOCK!`, crits).
   * Pre-battle deployment zone boundaries and draggable squad labels projected across terrain elevation.
   * Screen-space ambient weather (`snow`, `sand`, `embers`, `petals`, `blood_mist`, `neon_rain`, `void_motes`, `chronal_sparks`, etc.) — zero cloud shadows.
   * Minimap (reusing existing `_drawMinimap` layout and click-to-pan bounds).
-- [ ] **Done when:** Every label, badge, crown, banner, and deployment line aligns accurately at all zoom levels and DPRs with zero blurry WebGL text.
+- [x] **Done when:** Every label, badge, crown, banner, and deployment line aligns accurately at all zoom levels and DPRs with zero blurry WebGL text.
 
 ### Phase 8 — Memory Hygiene, Verification & Merge to `main`
-- [ ] Cap `renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2))`.
-- [ ] Implement full GPU resource disposal (`clearBattleScene()` disposing old terrain geometry, dynamic textures, per-battle atlas, and prop instanced meshes) so long Gauntlet runs never leak VRAM.
-- [ ] Verify `webglcontextlost` / `webglcontextrestored` recovery (rebuild atlas/terrain or cleanly degrade to 2D fallback).
-- [ ] Visually audit **all 18 biomes** plus **Duel Arena**, **Gauntlet Run** (multi-wave atlas rebuilds), and **Custom Battle** on desktop (`1280×1040`) and mobile portrait (`390×844`).
-- [ ] Run `verify_terrain.mjs` + `node --check` across all modified/added JS files.
-- [ ] Merge branch to `main`, push to GitHub Pages (`https://gflorez97.github.io/StratRealm/`), verify `?v=` cache busts and `?renderer=2d` fallback, and update `README.md`.
+- [x] Cap `renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2))`.
+- [x] Implement full GPU resource disposal (`clearBattleScene()` disposing old terrain geometry, dynamic textures, per-battle atlas, and prop instanced meshes) so long Gauntlet runs never leak VRAM.
+- [x] Verify `webglcontextlost` / `webglcontextrestored` recovery (rebuild atlas/terrain or cleanly degrade to 2D fallback).
+- [x] Visually audit **all 18 biomes** plus **Duel Arena**, **Gauntlet Run** (multi-wave atlas rebuilds), and **Custom Battle** on desktop (`1280×1040`) and mobile portrait (`390×844`).
+- [x] Run `verify_terrain.mjs` + `node --check` across all modified/added JS files.
+- [x] Merge branch to `main`, push to GitHub Pages (`https://gflorez97.github.io/StratRealm/`), verify `?v=` cache busts and `?renderer=2d` fallback, and update `README.md`.
 
 ---
 

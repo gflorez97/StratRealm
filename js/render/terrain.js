@@ -835,7 +835,7 @@
             const blend = smoothstep(hw * 0.72, hw + 10, d);
             hy = (waterY + 1.8) * (1 - blend) + hy * blend;
           } else {
-            const blend = smoothstep(hw * 0.42, hw + 4, d);
+            const blend = smoothstep(hw * 0.36, hw * 0.94, d);
             hy = riverBedY * (1 - blend) + hy * blend;
           }
         }
@@ -845,6 +845,10 @@
             const blend = smoothstep(0.68, 1.24, nd);
             hy = (riverBedY + 4) * (1 - blend) + hy * blend;
           }
+        }
+        const cellT = terrainGrid[gi];
+        if (cellT !== C.TERRAIN.WATER && cellT !== C.TERRAIN.LAVA && cellT !== C.TERRAIN.ICE && cellT !== C.TERRAIN.SHALLOW) {
+          hy = Math.max(hy, waterY + 2.5);
         }
         worldHeightGrid[gi] = hy;
       }

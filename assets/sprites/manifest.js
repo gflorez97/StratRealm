@@ -947,6 +947,17 @@
       "2": "assets/sprites/tercios/ter_rodelero_2.png"
     }
   },
+  "tmp_superman": {
+    "scale": 1,
+    "width": 96,
+    "height": 96,
+    "anchorY": 93,
+    "poses": {
+      "0": "assets/sprites/temporal/tmp_superman_0.png",
+      "1": "assets/sprites/temporal/tmp_superman_1.png",
+      "2": "assets/sprites/temporal/tmp_superman_2.png"
+    }
+  },
   "und_archer": {
     "scale": 1,
     "width": 48,
@@ -1090,6 +1101,37 @@
       "2": "assets/sprites/xenos/xen_drone_2.png"
     }
   },
+  "xen_matriarch": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 61,
+    "poses": {
+      "0": "assets/sprites/xenos/xen_matriarch_0.png",
+      "1": "assets/sprites/xenos/xen_matriarch_1.png"
+    }
+  },
+  "xen_queen": {
+    "scale": 1,
+    "width": 128,
+    "height": 128,
+    "anchorY": 125,
+    "poses": {
+      "0": "assets/sprites/xenos/xen_queen_0.png",
+      "1": "assets/sprites/xenos/xen_queen_1.png"
+    }
+  },
+  "xen_ravager": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 61,
+    "poses": {
+      "0": "assets/sprites/xenos/xen_ravager_0.png",
+      "1": "assets/sprites/xenos/xen_ravager_1.png",
+      "2": "assets/sprites/xenos/xen_ravager_2.png"
+    }
+  },
   "xen_spitter": {
     "scale": 1,
     "width": 48,
@@ -1099,6 +1141,16 @@
       "0": "assets/sprites/xenos/xen_spitter_0.png",
       "1": "assets/sprites/xenos/xen_spitter_1.png",
       "2": "assets/sprites/xenos/xen_spitter_2.png"
+    }
+  },
+  "xen_stalker": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 61,
+    "poses": {
+      "0": "assets/sprites/xenos/xen_stalker_0.png",
+      "1": "assets/sprites/xenos/xen_stalker_1.png"
     }
   }
 };

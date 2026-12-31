@@ -23,6 +23,11 @@
       this.shockwaves = [];
       this.slashes = [];
       this.floatingTexts = [];
+      this._calloutCooldowns = new Map();
+      this.barricadeStates = [];
+      this.bridgeStates = [];
+      this.shrines = [];
+      this.lightingOverride = null;
       this.smoulders = [];
       this.flashAlpha = 0;
       this.flashColor = '#fff2cc';
@@ -56,8 +61,8 @@
     _emptyStats() {
       return {
         sides: [
-          { startCount: 0, alive: 0, killed: 0, lost: 0, routed: 0, summoned: 0, startPower: 0, alivePower: 0, dmgDealt: 0, spellsCast: 0 },
-          { startCount: 0, alive: 0, killed: 0, lost: 0, routed: 0, summoned: 0, startPower: 0, alivePower: 0, dmgDealt: 0, spellsCast: 0 }
+          { startCount: 0, alive: 0, killed: 0, lost: 0, routed: 0, summoned: 0, startPower: 0, alivePower: 0, dmgDealt: 0, spellsCast: 0, roleDmg: {} },
+          { startCount: 0, alive: 0, killed: 0, lost: 0, routed: 0, summoned: 0, startPower: 0, alivePower: 0, dmgDealt: 0, spellsCast: 0, roleDmg: {} }
         ],
         totalKills: 0,
         byTypeKills: {}
@@ -85,7 +90,11 @@
       this.shockwaves = [];
       this.slashes = [];
       this.floatingTexts = [];
+      this._calloutCooldowns = new Map();
+      this.lightingOverride = config.lighting || null;
+      this.seed = seed;
       this.smoulders = [];
+      this._initInteractiveTerrain();
       this.flashAlpha = 0;
       this.flashColor = '#fff2cc';
       this.decalQueue = [];
@@ -1359,10 +1368,11 @@
         this.hotspot.intensity = Math.min(1, hotWeight / 120);
       }
 
-      // 6. Update projectiles, zones, meteors
+      // 6. Update projectiles, zones, meteors & passive shrines
       this._updateProjectiles(dt);
       this._updateMeteors(dt);
       this._updateZones(dt);
+      this._updateShrines(dt);
 
       // 7. Recompute army stats & check victory every 12 ticks
       if (this.frameCounter % 12 === 0) {
@@ -1372,7 +1382,7 @@
         if (a0 === 0 || a1 === 0) {
           this.phase = 'ended';
           this.winner = a0 > 0 ? 0 : a1 > 0 ? 1 : 2;
-          this.events.push({ type: 'victory', winner: this.winner });
+          this.events.push({ type: 'victory', winner: this.winner, factionId: this.winner === 0 ? this.leftFaction : this.winner === 1 ? this.rightFaction : null });
         }
       }
     }
@@ -2261,6 +2271,9 @@
               this._spawnParticle(p.tx, p.ty, Math.cos(a) * (40 + this.rng() * 90), Math.sin(a) * (40 + this.rng() * 90) - 30, p.damageType === 'arcane' ? '#b08aff' : '#ff8c2b', 4 + this.rng() * 3, 0.45);
             }
             this.events.push({ type: 'boom', shake: p.splash > 55 ? 5 : 2 });
+            if (p.splash >= 42 || p.type === 'boulder_lava' || p.type === 'firebomb') {
+              this._damageStructuresAt(p.tx, p.ty, p.splash + 26, Math.max(22, p.damage * 1.15));
+            }
             this.grid.queryRadius(p.tx, p.ty, p.splash, (idx) => {
               const foe = units[idx];
               if (!foe.alive || foe.side === p.side) return;
@@ -2368,6 +2381,7 @@
             this._spawnParticle(m.x, m.y, Math.cos(a) * s, Math.sin(a) * s - 65, k % 2 ? sp.color : (sp.secondary || '#fff'), 5 + this.rng() * 7, 0.65 + this.rng() * 0.45);
           }
           this.events.push({ type: 'meteor', shake: sp.shake || 14 });
+          this._damageStructuresAt(m.x, m.y, sp.radius + 34, Math.max(120, sp.damage * 1.8));
           this.grid.queryRadius(m.x, m.y, sp.radius, (idx) => {
             const foe = this.units[idx];
             if (!foe.alive || foe.side === m.caster.side) return;
@@ -2510,7 +2524,12 @@
         foe.energyShield -= absorbed;
         foe.shieldDelay = 4.0;
         foe.shieldHitFlash = 0.22;
-        if (attacker && attacker.side !== undefined) this.stats.sides[attacker.side].dmgDealt += absorbed;
+        if (attacker && attacker.side !== undefined) {
+        this.stats.sides[attacker.side].dmgDealt += absorbed;
+        const rKey = (attacker.def && attacker.def.role) || 'infantry';
+        const rMap = this.stats.sides[attacker.side].roleDmg;
+        if (rMap) rMap[rKey] = (rMap[rKey] || 0) + absorbed;
+      }
         if (attacker && attacker.dmgDealt !== undefined) attacker.dmgDealt += absorbed;
         if (foe.energyShield <= 0) {
           this._spawnParticle(foe.x, foe.y - 8, 0, -25, '#5ce6ff', 7, 0.3);
@@ -2529,6 +2548,9 @@
 
       if (attacker && attacker.side !== undefined) {
         this.stats.sides[attacker.side].dmgDealt += finalDmg;
+        const rKey = (attacker.def && attacker.def.role) || 'infantry';
+        const rMap = this.stats.sides[attacker.side].roleDmg;
+        if (rMap) rMap[rKey] = (rMap[rKey] || 0) + finalDmg;
       }
       if (attacker && attacker.dmgDealt !== undefined) {
         attacker.dmgDealt += finalDmg;
@@ -2815,8 +2837,204 @@
       this.particles.push({ x, y, vx, vy, color, size, life, maxLife: life, solid: !!solid });
     }
 
+    _initInteractiveTerrain() {
+      const t = this.terrain;
+      const C = M.const;
+      this.barricadeStates = [];
+      this.bridgeStates = [];
+      this.shrines = [];
+      if (!t) return;
+
+      for (const b of t.barricades || []) {
+        this.barricadeStates.push({ id: b.id, x: b.x, y: b.y, len: b.len, ang: b.ang, hp: 240, maxHp: 240, state: 0 });
+      }
+      for (const br of t.bridges || []) {
+        this.bridgeStates.push({ id: br.id, x: br.x, y: br.y, halfW: br.halfW, halfH: br.halfH, startX: br.startX, endX: br.endX, hp: 460, maxHp: 460, state: 0 });
+      }
+
+      const hasRiver = t.riverPts && t.riverPts.length > 0;
+      const isNearWaterOrBridge = (px, py) => {
+        if (t.isBlocked && t.isBlocked(px, py)) return true;
+        for (const br of t.bridges || []) {
+          if (Math.hypot(px - br.x, py - br.y) < br.halfW + 125) return true;
+        }
+        if (hasRiver && t.getRiverXAt) {
+          const rx = t.getRiverXAt(py);
+          if (rx !== null && Math.abs(px - rx) < 165) return true;
+        }
+        return false;
+      };
+      const spots = [
+        { id: 'shrine_n', type: 'healing_well', x: C.WORLD_W * 0.5, y: C.WORLD_H * (hasRiver ? 0.14 : 0.24), radius: 88, color: '#6effb0', label: 'Healing Well' },
+        { id: 'shrine_s', type: 'mana_nexus', x: C.WORLD_W * 0.5, y: C.WORLD_H * (hasRiver ? 0.86 : 0.76), radius: 88, color: '#68e2ff', label: 'Mana Nexus' }
+      ];
+      for (const s of spots) {
+        let sx = s.x, sy = s.y;
+        if (isNearWaterOrBridge(sx, sy)) {
+          const rx = (hasRiver && t.getRiverXAt) ? t.getRiverXAt(sy) : C.WORLD_W * 0.5;
+          const base = rx !== null ? rx : C.WORLD_W * 0.5;
+          // Place Healing Well slightly West, Mana Nexus slightly East on clear dry ground when river splits center!
+          const sideOff = s.id === 'shrine_n' ? -220 : 220;
+          let found = false;
+          for (const dx of [sideOff, -sideOff, sideOff * 1.35, -sideOff * 1.35]) {
+            const cx = clamp(base + dx, 180, C.WORLD_W - 180);
+            if (!isNearWaterOrBridge(cx, sy)) { sx = cx; found = true; break; }
+          }
+          if (!found) continue;
+        }
+        this.shrines.push({ id: s.id, type: s.type, x: sx, y: sy, radius: s.radius, color: s.color, label: s.label, owner: -1, timer: 2.2, pulse: 0 });
+      }
+    }
+
+    _damageStructuresAt(x, y, radius, dmg) {
+      const t = this.terrain;
+      if (!t || dmg <= 0) return;
+      const C = M.const;
+      const tCell = t.tCell || 24;
+      const tCols = t.tCols, tRows = t.tRows;
+
+      for (let i = 0; i < this.barricadeStates.length; i++) {
+        const st = this.barricadeStates[i];
+        if (st.state >= 2) continue;
+        if (Math.hypot(st.x - x, st.y - y) > radius + st.len * 0.45) continue;
+        st.hp = Math.max(0, st.hp - dmg);
+        if (st.hp <= 0) {
+          st.state = 2;
+          const bCos = Math.cos(-(st.ang + Math.PI * 0.5));
+          const bSin = Math.sin(-(st.ang + Math.PI * 0.5));
+          const gcx = Math.max(0, Math.min(tCols - 1, (st.x / tCell) | 0));
+          const gcy = Math.max(0, Math.min(tRows - 1, (st.y / tCell) | 0));
+          for (let gy = Math.max(0, gcy - 3); gy <= Math.min(tRows - 1, gcy + 3); gy++) {
+            for (let gx = Math.max(0, gcx - 3); gx <= Math.min(tCols - 1, gcx + 3); gx++) {
+              const wx = gx * tCell + tCell * 0.5, wy = gy * tCell + tCell * 0.5;
+              const dx = wx - st.x, dy = wy - st.y;
+              const lx = dx * bCos - dy * bSin, ly = dx * bSin + dy * bCos;
+              const gi = gy * tCols + gx;
+              if (Math.abs(lx) < st.len * 0.52 && Math.abs(ly) < 16 && t.terrainGrid[gi] === C.TERRAIN.BLOCKED) {
+                t.terrainGrid[gi] = C.TERRAIN.RUBBLE;
+                t.coverGrid[gi] = Math.max(t.coverGrid[gi], 12);
+              }
+            }
+          }
+          this.decalQueue.push({ type: 'rubble', x: st.x, y: st.y, r: st.len * 0.55 });
+          this._spawnFloatText(st.x, st.y - 26, 'BREACHED!', '#ffb366', 1.0);
+          for (let k = 0; k < 14; k++) {
+            const a = this.rng() * Math.PI * 2;
+            this._spawnParticle(st.x, st.y, Math.cos(a) * 90, Math.sin(a) * 90 - 40, '#9c9282', 4.5, 0.55, true);
+          }
+        } else if (st.state === 0 && st.hp <= st.maxHp * 0.55) {
+          st.state = 1;
+          this._spawnParticle(st.x, st.y, 0, -35, '#888078', 5, 0.5);
+        }
+      }
+
+      if (this.bridgeStates.length > 0 && t.biome && t.biome.riverType !== 'ice') {
+        const intactCount = this.bridgeStates.filter(b => b.state < 2).length;
+        const hasShallow = (t.fords || []).some(f => f.shallow);
+        for (let i = 0; i < this.bridgeStates.length; i++) {
+          const st = this.bridgeStates[i];
+          if (st.state >= 2) continue;
+          if (Math.hypot(st.x - x, st.y - y) > radius + st.halfW * 0.7) continue;
+          st.hp = Math.max(0, st.hp - dmg * 0.85);
+          if (st.hp <= 0 && (intactCount >= 2 || hasShallow)) {
+            st.state = 2;
+            const hazType = t.biome.riverType === 'lava' ? C.TERRAIN.LAVA : C.TERRAIN.WATER;
+            const gy0 = Math.max(0, Math.floor((st.y - st.halfH) / tCell));
+            const gy1 = Math.min(tRows - 1, Math.ceil((st.y + st.halfH) / tCell));
+            const gx0 = Math.max(0, Math.floor((st.x - st.halfW * 0.75) / tCell));
+            const gx1 = Math.min(tCols - 1, Math.ceil((st.x + st.halfW * 0.75) / tCell));
+            for (let gy = gy0; gy <= gy1; gy++) {
+              for (let gx = gx0; gx <= gx1; gx++) {
+                const gi = gy * tCols + gx;
+                if (t.terrainGrid[gi] === C.TERRAIN.ROAD) t.terrainGrid[gi] = hazType;
+              }
+            }
+            if (t.bridges) {
+              const bi = t.bridges.findIndex(b => b.id === st.id);
+              if (bi >= 0) t.bridges.splice(bi, 1);
+            }
+            if (t.fords) {
+              const fi = t.fords.findIndex(f => !f.shallow && Math.abs(f.y - st.y) < 16);
+              if (fi >= 0) t.fords.splice(fi, 1);
+            }
+            for (let ui = 0; ui < this.units.length; ui++) {
+              const u = this.units[ui];
+              if (!u.alive || u.flying) continue;
+              if (Math.abs(u.y - st.y) <= st.halfH + 8 && Math.abs(u.x - st.x) <= st.halfW * 0.85) {
+                u.x = u.x < st.x ? st.startX - 28 : st.endX + 28;
+              }
+            }
+            this._spawnFloatText(st.x, st.y - 34, 'SPAN RUINED!', '#ff8040', 1.25);
+            this.events.push({ type: 'boom', shake: 12 });
+            this.shockwaves.push({ x: st.x, y: st.y, r: 10, maxR: st.halfW * 1.4, color: '#a89a84', life: 0.7, maxLife: 0.7 });
+            for (let k = 0; k < 20; k++) {
+              const a = this.rng() * Math.PI * 2;
+              this._spawnParticle(st.x, st.y, Math.cos(a) * 140, Math.sin(a) * 110 - 50, k % 2 ? '#8d8470' : '#ff9944', 5.5, 0.65, true);
+            }
+          } else if (st.state === 0 && st.hp <= st.maxHp * 0.55) {
+            st.state = 1;
+            this._spawnFloatText(st.x, st.y - 28, 'CRACKED!', '#ffd27a', 0.9);
+          }
+        }
+      }
+    }
+
+    _updateShrines(dt) {
+      if (!this.shrines || this.shrines.length === 0) return;
+      for (let i = 0; i < this.shrines.length; i++) {
+        const s = this.shrines[i];
+        s.pulse = Math.max(0, s.pulse - dt * 1.8);
+        let c0 = 0, c1 = 0;
+        const nearby = [];
+        this.grid.queryRadius(s.x, s.y, s.radius, (idx) => {
+          const u = this.units[idx];
+          if (!u || !u.alive) return;
+          if (u.side === 0) c0++; else c1++;
+          nearby.push(u);
+        });
+        if (c0 > c1 + 1) s.owner = 0;
+        else if (c1 > c0 + 1) s.owner = 1;
+        else if (c0 === 0 && c1 === 0) s.owner = -1;
+
+        s.timer -= dt;
+        if (s.timer <= 0 && s.owner >= 0) {
+          s.timer = 2.6;
+          s.pulse = 1.0;
+          let triggered = false;
+          for (let k = 0; k < nearby.length; k++) {
+            const u = nearby[k];
+            if (u.side !== s.owner) continue;
+            if (s.type === 'healing_well' && u.hp < u.maxHp) {
+              u.hp = Math.min(u.maxHp, u.hp + 12);
+              triggered = true;
+            } else if (s.type === 'mana_nexus' && u.def.mana > 0 && u.mana < u.maxMana) {
+              u.mana = Math.min(u.maxMana, u.mana + 14);
+              triggered = true;
+            }
+          }
+          if (triggered) {
+            this.shockwaves.push({ x: s.x, y: s.y, r: 8, maxR: s.radius, color: s.color, life: 0.55, maxLife: 0.55 });
+          }
+        }
+      }
+    }
+
     _spawnFloatText(x, y, text, color, life) {
-      if (this.floatingTexts.length > 75) return;
+      if (this.floatingTexts.length >= 42) return;
+      const isCallout = text === 'COVER!' || text === 'HIGH!' || text === 'BLOCK!' || text === 'CHARGE!';
+      if (isCallout && this._calloutCooldowns) {
+        const bx = Math.floor(x / 140);
+        const by = Math.floor(y / 140);
+        const key = text + '|' + bx + '|' + by;
+        const last = this._calloutCooldowns.get(key) || -10;
+        if (this.time - last < 0.55) return;
+        this._calloutCooldowns.set(key, this.time);
+        let sameCount = 0;
+        for (let i = 0; i < this.floatingTexts.length; i++) {
+          if (this.floatingTexts[i].text === text) sameCount++;
+        }
+        if (sameCount >= 3) return;
+      }
       this.floatingTexts.push({ x, y, vy: -34, text, color: color || '#ffe38e', life: life || 0.72, maxLife: life || 0.72 });
     }
 

@@ -27,6 +27,7 @@
       this.pitchDeg = (C.RENDER_3D && C.RENDER_3D.DEFAULT_PITCH_DEG) || 46;
       this.fov = (C.RENDER_3D && C.RENDER_3D.FOV) || 36;
       this.groundProjector = null;
+      this.reducedMotion = false;
     }
 
     _computeMinZoom(viewW, viewH) {
@@ -48,6 +49,7 @@
     }
 
     addShake(mag) {
+      if (this.reducedMotion) return;
       this.shakeMag = Math.min(20, Math.max(this.shakeMag, mag));
     }
 

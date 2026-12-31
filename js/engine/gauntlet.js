@@ -338,6 +338,8 @@
         const pickBiomes = bPool.length ? bPool : D.BIOME_ORDER;
         const biome = pickBiomes[Math.floor(Math.random() * pickBiomes.length)];
         usedBiomes.add(biome);
+        const lightRoll = Math.random();
+        const lighting = lightRoll < 0.14 ? 'night' : lightRoll < 0.24 ? 'blood_moon' : lightRoll < 0.30 ? 'eclipse' : null;
         return {
           id: 'enc_' + this.wave + '_' + idx,
           path: p.id,
@@ -346,6 +348,7 @@
           desc: p.desc,
           faction,
           biome,
+          lighting,
           rewardHint: p.id === 'champions' ? 'Relic quality: rare+' : p.id === 'swarm' ? 'Army Bounty: extra units' : 'Balanced reward'
         };
       });
@@ -474,6 +477,7 @@
 
       return {
         biomeId: this.biomeId,
+        lighting: (this.nextEncounter && this.nextEncounter.lighting) || null,
         scale: 'standard',
         leftFaction: this.factionId,
         rightFaction: this.enemyFaction,

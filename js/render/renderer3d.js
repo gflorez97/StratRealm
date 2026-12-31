@@ -321,6 +321,7 @@ class BattleRenderer3D {
     this.decalW = R3.DECAL_W || 1200;
     this.decalH = R3.DECAL_H || 700;
     this.decalUploadInterval = 1 / (R3.DECAL_UPLOAD_HZ || 10);
+    this.perfMode = false;
 
     // WebGL 2 renderer setup (modern r188 APIs only — no PCFSoftShadowMap, no outputEncoding!)
     this.renderer = new THREE.WebGLRenderer({
@@ -626,9 +627,16 @@ class BattleRenderer3D {
     this._swGeoTemplate.rotateX(-Math.PI * 0.5);
   }
 
+  setPerformanceMode(on) {
+    this.perfMode = !!on;
+    this.decalUploadInterval = this.perfMode ? 0.25 : (1 / ((M.const.RENDER_3D && M.const.RENDER_3D.DECAL_UPLOAD_HZ) || 10));
+    this.resize();
+  }
+
   resize() {
     this.isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth <= 768;
-    this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
+    const maxDpr = this.perfMode ? 1 : (this.isMobile ? 1.5 : 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     this.viewW = window.innerWidth;
     this.viewH = window.innerHeight;
     this.renderer.setPixelRatio(this.dpr);
@@ -1108,6 +1116,31 @@ class BattleRenderer3D {
       deck.position.set(br.x, br.deckY - 5, br.y);
       grp.add(deck);
 
+      // Persistent blood/scorch decal overlay directly on TOP of the bridge deck!
+      const dGeo = new THREE.PlaneGeometry(spanW, spanD);
+      dGeo.rotateX(-Math.PI * 0.5);
+      const u0 = clamp((br.x - spanW * 0.5) / W, 0, 1);
+      const u1 = clamp((br.x + spanW * 0.5) / W, 0, 1);
+      const v0 = clamp(1 - (br.y + spanD * 0.5) / H, 0, 1);
+      const v1 = clamp(1 - (br.y - spanD * 0.5) / H, 0, 1);
+      const dUv = dGeo.attributes.uv;
+      for (let k = 0; k < dUv.count; k++) {
+        const lu = dUv.getX(k), lv = dUv.getY(k);
+        dUv.setXY(k, u0 + (u1 - u0) * lu, v0 + (v1 - v0) * lv);
+      }
+      const dMat = new THREE.MeshBasicMaterial({
+        map: this.decalTex,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2
+      });
+      const deckDecal = new THREE.Mesh(dGeo, dMat);
+      deckDecal.position.set(br.x, br.deckY + 0.35, br.y);
+      deckDecal.renderOrder = 1;
+      grp.add(deckDecal);
+
       // Exact flush wedge approach ramps (zero sharp fins, zero floating corners!)
       for (const sgn of [-1, 1]) {
         const xIn = br.x + sgn * (spanW * 0.5 - 2);
@@ -1486,6 +1519,16 @@ class BattleRenderer3D {
       }
     }
 
+    // Update lighting override if battle config changed
+    if (sim.lightingOverride !== undefined && sim.lightingOverride !== this.lightingOverride) {
+      this.lightingOverride = sim.lightingOverride || null;
+      if (this._activeTerrainRef) this._applyBiomeLighting(this._activeTerrainRef.biome);
+    }
+
+    // Sync destructible barricades & bridges + passive shrine markers!
+    this._syncInteractiveStructures(sim);
+    this._syncShrineMarkers(sim);
+
     // Animate water/lava/plasma/ice shader
     if (this.waterMat) this.waterMat.uniforms.uTime.value = this._elapsed;
 
@@ -1507,6 +1550,54 @@ class BattleRenderer3D {
 
     // Render razor-sharp 2D HUD overlay canvas!
     this._renderHudOverlay(sim, cam, state);
+  }
+
+  _syncInteractiveStructures(sim) {
+    for (const st of sim.barricadeStates || []) {
+      const grp = this.barricadeMeshes.get(st.id);
+      if (!grp || grp.userData.state === st.state) continue;
+      grp.userData.state = st.state;
+      if (st.state === 1) {
+        grp.scale.set(1, 0.72, 1);
+        grp.rotation.z = 0.08;
+        grp.traverse((o) => { if (o.isMesh && o.material && o.material.color) o.material.color.multiplyScalar(0.76); });
+      } else if (st.state >= 2) {
+        grp.scale.set(1, 0.16, 1.25);
+        grp.rotation.z = 0.02;
+        grp.traverse((o) => { if (o.isMesh && o.material && o.material.color) o.material.color.multiplyScalar(0.55); });
+      }
+    }
+    for (const st of sim.bridgeStates || []) {
+      const grp = this.bridgeMeshes.get(st.id);
+      if (!grp || grp.userData.state === st.state) continue;
+      grp.userData.state = st.state;
+      if (st.state === 1) {
+        grp.traverse((o) => { if (o.isMesh && o.material && o.material.color && !o.material.map) o.material.color.multiplyScalar(0.72); });
+      } else if (st.state >= 2) {
+        grp.visible = false;
+      }
+    }
+  }
+
+  _syncShrineMarkers(sim) {
+    const shrines = sim.shrines || [];
+    const seen = new Set();
+    for (const s of shrines) {
+      seen.add(s.id);
+      const col = s.owner === 0 ? '#ffd05c' : s.owner === 1 ? '#ff5e47' : s.color;
+      let m = this.groundMarkers.get(s.id);
+      if (!m) {
+        this.addGroundMarker(s.id, s.x, s.y, s.radius, col);
+        m = this.groundMarkers.get(s.id);
+      }
+      if (m) {
+        m.material.color.set(col);
+        m.material.opacity = 0.42 + Math.sin(this._elapsed * 3.0) * 0.14 + (s.pulse || 0) * 0.4;
+      }
+    }
+    for (const id of [...this.groundMarkers.keys()]) {
+      if (id.indexOf('shrine_') === 0 && !seen.has(id)) this.removeGroundMarker(id);
+    }
   }
 
   _updateSpellLights(sim) {
@@ -1835,7 +1926,7 @@ class BattleRenderer3D {
 
     // 3. Particles in 3D space
     let ptCount = 0;
-    const maxPt = this.partPosArr.length / 3;
+    const maxPt = this.perfMode ? Math.min(600, this.partPosArr.length / 3) : (this.partPosArr.length / 3);
     for (let i = 0; i < sim.particles.length && ptCount < maxPt; i++) {
       const pt = sim.particles[i];
       const gy = Math.max(this.waterY, this._walkH(terrain, pt.x, pt.y));
@@ -1896,7 +1987,7 @@ class BattleRenderer3D {
       pushRibbon(tx0, ty0, tz0, cx, cy, cz, 6, '#fff4bf');
     }
     // Crisp glowing motion streaks behind high-energy projectiles & artillery!
-    for (let i = 0; i < sim.projectiles.length; i++) {
+    if (!this.perfMode) for (let i = 0; i < sim.projectiles.length; i++) {
       const p = sim.projectiles[i];
       if ((p.t || 0) < 0.04) continue;
       if (p.type !== 'plasma_bolt' && p.type !== 'laser_orb' && p.type !== 'bolt_round' &&
@@ -2214,6 +2305,25 @@ class BattleRenderer3D {
       }
     }
 
+    // 4b. Passive Shrine labels (Healing Well / Mana Nexus)
+    if (sim.shrines && sim.shrines.length > 0 && cam.zoom < 1.15) {
+      for (const s of sim.shrines) {
+        const gy = this._walkH(terrain, s.x, s.y) + 18;
+        const pt = this._projectToScreen(s.x, gy, s.y);
+        if (!pt) continue;
+        ctx.save();
+        ctx.font = 'bold 7.5px Silkscreen, "Courier New", monospace';
+        ctx.textAlign = 'center';
+        const tag = s.type === 'healing_well' ? '♥ WELL' : '✦ NEXUS';
+        ctx.fillStyle = s.owner === 0 ? '#ffd05c' : s.owner === 1 ? '#ff5e47' : s.color;
+        ctx.strokeStyle = '#090a0e';
+        ctx.lineWidth = 2.5;
+        ctx.strokeText(tag, pt.x, pt.y);
+        ctx.fillText(tag, pt.x, pt.y);
+        ctx.restore();
+      }
+    }
+
     // 4. Crisp floating combat callouts (CHARGE!, COVER!, HIGH!, BLOCK!, crits!)
     for (let i = 0; i < sim.floatingTexts.length; i++) {
       const ft = sim.floatingTexts[i];
@@ -2303,8 +2413,10 @@ class BattleRenderer3D {
   _drawWeather2D(ctx, biome, vw, vh, t) {
     const wType = biome.weather;
     if (!wType) return;
+    const maxMotes = this.perfMode ? 28 : this.weatherMotes.length;
     ctx.save();
-    for (const m of this.weatherMotes) {
+    for (let mi = 0; mi < maxMotes; mi++) {
+      const m = this.weatherMotes[mi];
       let sx, sy, col, w = m.s, h = m.s;
       if (wType === 'snow') {
         sx = ((m.x + t * 0.068 * m.v + Math.sin(t * 1.1 + m.p) * 0.025) % 1) * vw;

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261230a" />
+  <link rel="stylesheet" href="css/style.css?v=20261230o" />
   <script type="importmap">
     {
       "imports": {
@@ -20,6 +20,7 @@
   <!-- Full-viewport live battlefield WebGL 3D canvas + crisp 2D HUD overlay canvas -->
   <canvas id="battle-canvas"></canvas>
   <canvas id="battle-hud-canvas"></canvas>
+  <div id="renderer-fallback-banner" class="fallback-banner hidden">🗺 Running in 2D Safe Mode — WebGL2 3D unavailable or opened via file://</div>
 
   <!-- TITLE / MAIN MENU OVERLAY (separated by Game Mode!) -->
   <div id="title-overlay" class="overlay-screen">
@@ -63,7 +64,13 @@
       <div class="title-actions">
         <button type="button" id="btn-title-quick" class="btn btn-gold btn-lg">⚡ Random Spectacle</button>
       </div>
-      <div class="title-hint">Drag to pan · Pinch/scroll to zoom · Tap any unit to inspect · Space to pause</div>
+      <div class="title-prefs-row">
+        <button type="button" id="btn-title-3d" class="btn btn-xs btn-dark" title="Switch 3D WebGL / 2D Safe Mode">🧊 3D</button>
+        <button type="button" id="btn-pref-perf" class="btn btn-xs btn-dark" title="Reduce particles, trails &amp; resolution for smoother FPS">⚡ Perf: Off</button>
+        <button type="button" id="btn-pref-motion" class="btn btn-xs btn-dark" title="Disable camera shake">◎ Shake: On</button>
+        <button type="button" id="btn-pref-hud" class="btn btn-xs btn-dark" title="Scale HUD text larger for readability">Aa HUD: Normal</button>
+      </div>
+      <div class="title-hint">Drag to pan · Pinch/scroll to zoom · Tap any unit to inspect · Space pause · . step</div>
     </div>
   </div>
 
@@ -91,6 +98,15 @@
         <select id="sel-biome"></select>
       </label>
       <label class="field-inline">
+        <span>Lighting</span>
+        <select id="sel-lighting">
+          <option value="">Default</option>
+          <option value="night">Night</option>
+          <option value="blood_moon">Blood Moon</option>
+          <option value="eclipse">Eclipse</option>
+        </select>
+      </label>
+      <label class="field-inline">
         <span>Scale</span>
         <select id="sel-scale"></select>
       </label>
@@ -115,6 +131,7 @@
     <button type="button" class="mob-tab active" data-mob-tab="0" id="mob-tab-0">WEST</button>
     <button type="button" class="mob-tab" data-mob-tab="1" id="mob-tab-1">EAST</button>
     <button type="button" class="mob-tab" data-mob-tab="map" id="mob-tab-map">MAP</button>
+    <button type="button" class="mob-tab mob-tab-3d" id="btn-mob-3d" title="Toggle 3D / 2D Safe Mode">3D</button>
   </div>
 
   <!-- SETUP LEFT & RIGHT ARMY DRAWERS -->
@@ -161,6 +178,7 @@
   <!-- LIVE BATTLE BOTTOM CONTROLS -->
   <div id="battle-controls" class="hud-panel control-dock hidden">
     <button id="btn-pause" class="btn btn-dark" title="Pause / Resume (Space)">⏸</button>
+    <button id="btn-step" class="btn btn-dark" title="Step 1 Frame (.)">▸|</button>
     <div class="speed-group" id="speed-buttons">
       <button data-speed="0.25" class="btn btn-xs btn-dark" title="Slow Motion">0.25×</button>
       <button data-speed="0.5" class="btn btn-xs btn-dark">0.5×</button>
@@ -172,6 +190,7 @@
     <button id="btn-cam-cinematic" class="btn btn-dark" title="Auto-track battle hotspots (C)">🎬 Director</button>
     <button id="btn-cam-fit" class="btn btn-dark" title="Fit Entire Battlefield (F)">⊞ Fit</button>
     <button id="btn-audio" class="btn btn-dark" title="Toggle Sound (M)">🔊</button>
+    <button id="btn-share-battle" class="btn btn-dark" title="Copy Shareable Seeded Battle URL">🔗</button>
     <span class="divider"></span>
     <button id="btn-battle-rematch" class="btn btn-dark" title="Restart This Battle">↻</button>
     <button id="btn-battle-setup" class="btn btn-gold" title="Return to Setup">⚙ Setup</button>
@@ -194,6 +213,7 @@
       <div class="victory-label" id="vic-subtitle">VICTORY</div>
       <h2 class="victory-title" id="vic-title">Hellenic Hoplites Prevails!</h2>
       <div class="vic-grid" id="vic-stats"></div>
+      <div class="vic-chart-wrap" id="vic-chart"></div>
       <div class="vic-mvp-title">Champions of the Field</div>
       <div class="vic-mvp-list" id="vic-mvps"></div>
       <div class="vic-actions">
@@ -209,27 +229,27 @@
   <script src="js/core/constants.js?v=20261230e"></script>
   <script src="js/data/factions.js?v=20261227a"></script>
   <script src="js/data/spells.js?v=20261227a"></script>
-  <script src="js/data/units.js?v=20261227a"></script>
-  <script src="js/data/biomes.js?v=20261230b"></script>
+  <script src="js/data/units.js?v=20261230n"></script>
+  <script src="js/data/biomes.js?v=20261230m"></script>
   <script src="js/data/presets.js?v=20261227a"></script>
-  <script src="js/audio/sound.js?v=20261227a"></script>
-  <script src="assets/sprites/manifest.js?v=20261227a"></script>
+  <script src="js/audio/sound.js?v=20261230m"></script>
+  <script src="assets/sprites/manifest.js?v=20261230m"></script>
   <script src="js/render/sprites.js?v=20261230f"></script>
-  <script src="js/render/terrain.js?v=20261230i"></script>
+  <script src="js/render/terrain.js?v=20261230m"></script>
   <script src="js/render/renderer.js?v=20261230b"></script>
-  <script src="js/engine/simulation.js?v=20261230k"></script>
-  <script src="js/engine/gauntlet.js?v=20261227a"></script>
-  <script src="js/engine/director.js?v=20261230a"></script>
+  <script src="js/engine/simulation.js?v=20261230o"></script>
+  <script src="js/engine/gauntlet.js?v=20261230m"></script>
+  <script src="js/engine/director.js?v=20261230m"></script>
   <script src="js/ui/storage.js?v=20261227a"></script>
-  <script src="js/ui/ui.js?v=20261230f"></script>
+  <script src="js/ui/ui.js?v=20261230m"></script>
   <script>
     if (window.location.protocol !== 'file:') {
       const m = document.createElement('script');
       m.type = 'module';
-      m.src = 'js/render/renderer3d.js?v=20261230k';
+      m.src = 'js/render/renderer3d.js?v=20261230m';
       document.body.appendChild(m);
     }
   </script>
-  <script src="js/main.js?v=20261230f"></script>
+  <script src="js/main.js?v=20261230m"></script>
 </body>
 </html>

@@ -40,12 +40,16 @@
 
       this.config = {
         biomeId: 'caldera',
+        lighting: '',
         scale: 'standard',
         leftFaction: 'marines',
         rightFaction: 'dragons',
         squads: [],
         seed: 2026
       };
+
+      this.prefs = this._loadPrefs();
+      this._applyPrefs();
 
       // Eagerly warm all 2D canvases only in 2D safe mode; 3D preloads PNGs asynchronously for unit cards & packs per-battle atlases!
       if (!this.is3D) {
@@ -57,7 +61,9 @@
 
       this.ui = new M.UIController(this);
       this._bindInput();
-      this._loadAttractBattle();
+      if (!this._bootFromUrlParams()) {
+        this._loadAttractBattle();
+      }
 
       this._lastTime = performance.now();
       this._accumulator = 0;
@@ -83,7 +89,86 @@
       }
       this.is3D = false;
       this.cam.groundProjector = null;
+      const fb = document.getElementById('renderer-fallback-banner');
+      if (fb && params.get('renderer') !== '2d') fb.classList.remove('hidden');
       return new M.BattleRenderer(this.canvas);
+    }
+
+    _loadPrefs() {
+      try {
+        const raw = localStorage.getItem('stratrealm_prefs_v1');
+        return raw ? Object.assign({ perfMode: false, reducedMotion: false, largeHud: false }, JSON.parse(raw)) : { perfMode: false, reducedMotion: false, largeHud: false };
+      } catch (_) {
+        return { perfMode: false, reducedMotion: false, largeHud: false };
+      }
+    }
+
+    _savePrefs() {
+      try { localStorage.setItem('stratrealm_prefs_v1', JSON.stringify(this.prefs)); } catch (_) {}
+    }
+
+    _applyPrefs() {
+      this.cam.reducedMotion = !!this.prefs.reducedMotion;
+      if (this.renderer && typeof this.renderer.setPerformanceMode === 'function') {
+        this.renderer.setPerformanceMode(!!this.prefs.perfMode);
+      }
+      document.body.classList.toggle('large-hud', !!this.prefs.largeHud);
+    }
+
+    togglePref(key) {
+      if (!this.prefs) return;
+      this.prefs[key] = !this.prefs[key];
+      this._savePrefs();
+      this._applyPrefs();
+      if (this.ui && this.ui.syncPrefButtons) this.ui.syncPrefButtons();
+    }
+
+    toggleRendererMode() {
+      const url = new URL(window.location.href);
+      if (this.is3D) url.searchParams.set('renderer', '2d');
+      else url.searchParams.delete('renderer');
+      window.location.href = url.toString();
+    }
+
+    _bootFromUrlParams() {
+      const params = new URLSearchParams(window.location.search || '');
+      const l = params.get('l'), r = params.get('r'), biome = params.get('biome'), seed = parseInt(params.get('seed') || '', 10);
+      if (!l || !r || !M.data.FACTIONS[l] || !M.data.FACTIONS[r]) return false;
+      this.config.leftFaction = l;
+      this.config.rightFaction = r;
+      this.config.biomeId = M.data.BIOMES[biome] ? biome : 'steppe';
+      const sc = params.get('scale');
+      this.config.scale = M.const.BATTLE_SCALES[sc] ? sc : 'standard';
+      const lt = params.get('light');
+      this.config.lighting = (lt === 'night' || lt === 'blood_moon' || lt === 'eclipse') ? lt : '';
+      this.config.seed = Number.isFinite(seed) && seed > 0 ? seed : 2026;
+      this.config.squads = [
+        ...M.data.buildDefaultArmy(l, 0, this.config.scale),
+        ...M.data.buildDefaultArmy(r, 1, this.config.scale)
+      ];
+      this.startConfiguredBattle();
+      return true;
+    }
+
+    getShareUrl() {
+      const url = new URL(window.location.href);
+      url.searchParams.set('seed', String(this.config.seed || 2026));
+      url.searchParams.set('biome', this.config.biomeId || 'steppe');
+      url.searchParams.set('l', this.config.leftFaction || 'hoplites');
+      url.searchParams.set('r', this.config.rightFaction || 'dragons');
+      url.searchParams.set('scale', this.config.scale || 'standard');
+      if (this.config.lighting) url.searchParams.set('light', this.config.lighting);
+      else url.searchParams.delete('light');
+      return url.toString();
+    }
+
+    stepOneFrame() {
+      if (this.mode !== 'battle') return;
+      this.paused = true;
+      this.sim.step(M.const.SIM_DT);
+      this._processSimEvents();
+      this.ui.syncControls();
+      this.ui.updateBattleHUD(this._fpsSmooth);
     }
 
     _fallbackTo2D() {
@@ -98,6 +183,8 @@
       M.sprites.warmAllSprites();
       this.renderer = new M.BattleRenderer(this.canvas);
       this.renderer.resize();
+      const fb = document.getElementById('renderer-fallback-banner');
+      if (fb) fb.classList.remove('hidden');
       console.warn('[StratRealm] Degraded cleanly to 2D safe-mode renderer.');
     }
 
@@ -135,10 +222,12 @@
     }
 
     openTitle() {
+      if (this.sound && this.sound.stopAmbient) this.sound.stopAmbient();
       this._loadAttractBattle();
     }
 
     openSetup() {
+      if (this.sound && this.sound.stopAmbient) this.sound.stopAmbient();
       this.gameMode = 'custom';
       this.mode = 'setup';
       this.paused = false;
@@ -176,8 +265,9 @@
       this.renderer.clearDecals();
       this.sim.startBattle(
         'WAVE ' + this.gauntlet.wave + (this.gauntlet.wave % 3 === 0 ? ' · BOSS!' : ''),
-        M.data.FACTIONS[this.gauntlet.factionId].shortName.toUpperCase() + ' VS ' + M.data.FACTIONS[this.gauntlet.enemyFaction].shortName.toUpperCase()
+        M.data.FACTIONS[this.gauntlet.factionId].shortName.toUpperCase() + ' VS ' + M.data.FACTIONS[this.gauntlet.enemyFaction].shortName.toUpperCase() + (cfg.lighting ? ' · ' + cfg.lighting.replace('_', ' ').toUpperCase() : '')
       );
+      if (this.sound && this.sound.setAmbient) this.sound.setAmbient(cfg.biomeId, cfg.lighting);
       this.cam.fitWorld(this.renderer.viewW, this.renderer.viewH);
       this.cam.cinematic = false;
       this.ui.setMode('battle');
@@ -422,8 +512,9 @@
       this.renderer.clearDecals();
       this.sim.startBattle(
         M.data.FACTIONS[this.config.leftFaction].shortName.toUpperCase() + ' VS ' + M.data.FACTIONS[this.config.rightFaction].shortName.toUpperCase(),
-        M.data.BIOMES[this.config.biomeId].name.toUpperCase()
+        M.data.BIOMES[this.config.biomeId].name.toUpperCase() + (this.config.lighting ? ' · ' + this.config.lighting.replace('_', ' ').toUpperCase() : '')
       );
+      if (this.sound && this.sound.setAmbient) this.sound.setAmbient(this.config.biomeId, this.config.lighting);
       this.cam.fitWorld(this.renderer.viewW, this.renderer.viewH);
       this.cam.cinematic = false;
       this.ui.setMode('battle');
@@ -660,6 +751,9 @@
         if (e.code === 'Space' && this.mode === 'battle') {
           e.preventDefault();
           this.togglePause();
+        } else if (e.code === 'Period' && this.mode === 'battle') {
+          e.preventDefault();
+          this.stepOneFrame();
         } else if (e.code === 'KeyC' && this.mode === 'battle') {
           this.cam.setCinematic(!this.cam.cinematic);
           this.ui.syncControls();

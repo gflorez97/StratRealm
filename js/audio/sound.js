@@ -13,6 +13,8 @@
       this.volume = 0.42;
       this.lastPlayed = {};
       this.noiseBuf = null;
+      this.ambNodes = null;
+      this.ambKey = null;
     }
 
     unlock() {
@@ -45,13 +47,88 @@
 
     toggleMute() {
       this.muted = !this.muted;
+      if (this.ambNodes && this.ambNodes.master && this.ctx) {
+        this.ambNodes.master.gain.setTargetAtTime(this.muted ? 0 : 0.045 * this.volume, this.ctx.currentTime, 0.12);
+      }
       return this.muted;
+    }
+
+    stopAmbient() {
+      if (!this.ambNodes) return;
+      try {
+        for (const n of this.ambNodes.stops || []) {
+          try { n.stop(); } catch (_) {}
+          try { n.disconnect(); } catch (_) {}
+        }
+        if (this.ambNodes.master) this.ambNodes.master.disconnect();
+      } catch (_) {}
+      this.ambNodes = null;
+      this.ambKey = null;
+    }
+
+    setAmbient(biomeId, lighting) {
+      const key = (biomeId || 'steppe') + '|' + (lighting || 'default');
+      if (this.ambKey === key && this.ambNodes) {
+        if (this.ctx && this.ambNodes.master) {
+          this.ambNodes.master.gain.setTargetAtTime(this.muted ? 0 : 0.045 * this.volume, this.ctx.currentTime, 0.25);
+        }
+        return;
+      }
+      this.stopAmbient();
+      if (!this.ctx || !this.noiseBuf || this.ctx.state !== 'running') return;
+      const biome = (M.data && M.data.BIOMES && M.data.BIOMES[biomeId]) || null;
+      const w = (biome && biome.weather) || 'pollen';
+      const ctx = this.ctx;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.0001, ctx.currentTime);
+      master.gain.linearRampToValueAtTime(this.muted ? 0.0001 : 0.045 * this.volume, ctx.currentTime + 1.0);
+      master.connect(ctx.destination);
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.noiseBuf;
+      noise.loop = true;
+      const filt = ctx.createBiquadFilter();
+      const lfo = ctx.createOscillator();
+      const lfoG = ctx.createGain();
+      if (w === 'embers' || w === 'steam') {
+        filt.type = 'lowpass'; filt.frequency.value = 180; lfo.frequency.value = 0.22; lfoG.gain.value = 60;
+      } else if (w === 'neon_rain') {
+        filt.type = 'highpass'; filt.frequency.value = 2100; lfo.frequency.value = 0.35; lfoG.gain.value = 350;
+      } else if (w === 'snow' || w === 'sand' || w === 'gunpowder') {
+        filt.type = 'bandpass'; filt.frequency.value = w === 'sand' ? 420 : 680; filt.Q.value = 2.2;
+        lfo.frequency.value = 0.16; lfoG.gain.value = 180;
+      } else {
+        filt.type = 'bandpass'; filt.frequency.value = 320; filt.Q.value = 0.9;
+        lfo.frequency.value = 0.12; lfoG.gain.value = 95;
+      }
+      lfo.connect(lfoG);
+      lfoG.connect(filt.frequency);
+      noise.connect(filt);
+      filt.connect(master);
+      noise.start();
+      lfo.start();
+      const stops = [noise, lfo];
+
+      // Subtle atmospheric harmonic drone for mystical / night / blood_moon / eclipse battles
+      if (w === 'stars' || w === 'aurora' || w === 'void_motes' || w === 'blood_mist' || w === 'chronal_sparks' || lighting === 'night' || lighting === 'blood_moon' || lighting === 'eclipse') {
+        const dr = ctx.createOscillator();
+        const dg = ctx.createGain();
+        dr.type = 'sine';
+        dr.frequency.value = lighting === 'blood_moon' || w === 'blood_mist' ? 58 : lighting === 'eclipse' || w === 'void_motes' ? 52 : 73;
+        dg.gain.value = 0.42;
+        dr.connect(dg);
+        dg.connect(master);
+        dr.start();
+        stops.push(dr);
+      }
+      this.ambNodes = { master, stops };
+      this.ambKey = key;
     }
 
     playEvent(ev) {
       if (!ev) return;
       if (ev.type === 'horn') this.playWarhorn();
-      else if (ev.type === 'victory') this.playVictory();
+      else if (ev.type === 'victory') this.playVictory(ev.winner, ev.factionId);
       else if (ev.type === 'clash') this.playClash();
       else if (ev.type === 'clang') this.playClang();
       else if (ev.type === 'bow') this.playBow();
@@ -87,20 +164,26 @@
       }
     }
 
-    playVictory() {
+    playVictory(winnerSide, factionId) {
       if (!this._canPlay('victory', 2000)) return;
       const ctx = this.ctx, t = ctx.currentTime;
-      const notes = [261.6, 329.6, 392.0, 523.2];
+      // Subtle faction-tuned victory chord flourish!
+      const dark = factionId === 'undead' || factionId === 'vampires' || factionId === 'eldritch' || factionId === 'xenos';
+      const brass = factionId === 'marines' || factionId === 'mechs' || factionId === 'dwarves' || factionId === 'tercios';
+      const notes = dark ? [196.0, 233.1, 293.7, 392.0] : brass ? [220.0, 277.2, 329.6, 440.0] : [261.6, 329.6, 392.0, 523.2];
       notes.forEach((f, i) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(f, t + i * 0.16);
-        gain.gain.setValueAtTime(0.001, t + i * 0.16);
-        gain.gain.linearRampToValueAtTime(0.11 * this.volume, t + i * 0.16 + 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.16 + 1.4);
-        osc.connect(gain); gain.connect(ctx.destination);
-        osc.start(t + i * 0.16); osc.stop(t + i * 0.16 + 1.5);
+        osc.type = brass ? 'sawtooth' : 'triangle';
+        const out = brass ? ctx.createBiquadFilter() : null;
+        if (out) { out.type = 'lowpass'; out.frequency.setValueAtTime(1400, t + i * 0.14); }
+        osc.frequency.setValueAtTime(f, t + i * 0.14);
+        gain.gain.setValueAtTime(0.001, t + i * 0.14);
+        gain.gain.linearRampToValueAtTime((brass ? 0.06 : 0.11) * this.volume, t + i * 0.14 + 0.07);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.14 + 1.45);
+        if (out) { osc.connect(out); out.connect(gain); } else { osc.connect(gain); }
+        gain.connect(ctx.destination);
+        osc.start(t + i * 0.14); osc.stop(t + i * 0.14 + 1.55);
       });
     }
 
