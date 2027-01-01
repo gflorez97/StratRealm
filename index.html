@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261231k" />
+  <link rel="stylesheet" href="css/style.css?v=20270101b" />
   <script type="importmap">
     {
       "imports": {
@@ -96,6 +96,9 @@
   <!-- PRESETS MODAL (opened inside Custom Setup) -->
   <div id="presets-overlay" class="overlay-screen hidden"></div>
 
+  <!-- MATCHUP INTEL & MONTE CARLO SIM LAB MODAL -->
+  <div id="matchup-lab-overlay" class="overlay-screen hidden"></div>
+
   <!-- SAVED ARMIES MODAL -->
   <div id="saved-armies-overlay" class="overlay-screen hidden"></div>
 
@@ -128,6 +131,7 @@
       <button type="button" id="btn-setup-random" class="btn btn-dark" title="Randomize Matchup & Biome">🎲 Random</button>
       <span id="setup-weather-badge" class="weather-badge" title="Active weather modifier">☀ Clear</span>
       <span id="setup-balance-badge" class="balance-badge">⚖ Balanced</span>
+      <button type="button" id="btn-setup-intel" class="btn btn-dark" title="Army Profile Radar, Counter Warnings &amp; 12x Monte Carlo Balance Lab">📊 Intel</button>
       <button type="button" id="btn-setup-grid" class="btn btn-dark" title="Toggle Tactical Terrain Grid (T)">🗺 Grid</button>
       <button type="button" id="btn-export-scenario" class="btn btn-dark" title="Export custom scenario as JSON">📤 JSON</button>
       <button type="button" id="btn-import-scenario" class="btn btn-dark" title="Import custom scenario JSON">📥 Load</button>
@@ -262,7 +266,7 @@
   <script src="js/core/constants.js?v=20261230e"></script>
   <script src="js/data/factions.js?v=20270101a"></script>
   <script src="js/data/spells.js?v=20261227a"></script>
-  <script src="js/data/units.js?v=20270101k"></script>
+  <script src="js/data/units.js?v=20270101l"></script>
   <script src="js/data/biomes.js?v=20270101a"></script>
   <script src="js/data/presets.js?v=20270101f"></script>
   <script src="js/audio/sound.js?v=20261231g"></script>
@@ -275,7 +279,7 @@
   <script src="js/engine/tournament.js?v=20261231l"></script>
   <script src="js/engine/director.js?v=20261231g"></script>
   <script src="js/ui/storage.js?v=20261227a"></script>
-  <script src="js/ui/ui.js?v=20270101a"></script>
+  <script src="js/ui/ui.js?v=20270101c"></script>
   <script>
     if (window.location.protocol !== 'file:') {
       const m = document.createElement('script');

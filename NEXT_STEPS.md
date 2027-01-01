@@ -1,6 +1,13 @@
 # StratRealm — Next Steps & Roadmap
 
 ## Recently Completed
+- **Matchup Intel & 12× Sim Lab + `26/26` `standard` (`5,000 pt`) Band Verification**:
+  - **Custom PNG Art Status**: Re-probed `image-generator` at `18:22Z`; HTTP 429 cooldown dropped to **`35m`** (resets ~`18:57Z` / `19:57 CET`). Remaining **28** pose-0 PNGs stay queued for right after the reset.
+  - **Pre-Battle Matchup Intel & 12× Monte Carlo Balance Lab** (`📊 Intel` in Custom Setup: `index.html`, `css/style.css`, `js/ui/ui.js`):
+    - Side-by-side mirrored Army Profile bars (`EHP MASS`, `RANGED DPS`, `AVG SPEED`, `AIR UNITS`, `ANTI-LARGE`, `CASTERS`), smart terrain/counter warning chips (missing anti-air, mud/river heavy vehicles, rain vs fire, low anti-large, hyper-elite numerical gap), and an async **12-seed headless Monte Carlo simulator** (`80s` cap + power-edge scoring, Win % tug-of-war bar, `3×2` stat grid, Top Unit by kills).
+  - **12-Opponent Deep `standard` (`5,000 pt`) Verification**:
+    - Confirmed 5 of 6 prior edge realms were already inside `33–67%` (`clockwork 66%`, `eldritch 57%`, `napoleonic 66%`, `angels 37%`, `axis 36%`) and pinpointed **`giants` (`21%`, `2.5/12`)** as the sole real underperformer.
+    - Buffed `gia_axeman`, `gia_hunter`, `gia_berserker`, `gia_wolfrider`, and `gia_jotun` (`js/data/units.js`), lifting **`giants` `21% → 43%` (`5.2/12`, `avgRem=18%`)** — **all `26/26` playable realms now sit cleanly inside `33–66%` at both `skirmish` and `standard` scales!**
 - **Battle VFX Overhaul, Alt-Form Sprite Fixes & `standard` (`5,000 pt`) 26-Faction Balance**:
   - **Custom PNG Art Status**: Probed `image-generator` and hit an active HTTP 429 cooldown (`~3h38m` from `2027-01-01T15:18Z`); the remaining **28** pose-0 custom PNGs (`lyc_*` except packed `alt_werewolf_0`, `clk_*`, `sim_*`, `sai_*`, `alt_alpha_lycan`, `alt_super_saiyan`, `alt_great_ape`, `alt_golden_legend`) stay queued for the next quota reset.
   - **Fallback Sprite Bug Fixes (`js/render/sprites.js`)**:
@@ -80,14 +87,14 @@
 - Note: **100% of the original 23 realms now have custom pose-0 PNGs (`348/348` clean manifest).**
 
 ## 2. Deep, Professional Pure-Autobattler Improvements (Roadmap Ideas)
-- **Pre-Battle Intelligence & Matchup Preview**: Compact side-by-side **Army Profile Radar** (Frontline Mass / Ranged Firepower / Mobility / Air Power / Magic / Anti-Large) + warning chips (e.g., *"No Anti-Air vs 6 Flyers"*, *"Heavy Vehicles on Mud Map"*).
-- **Automated Meta & Balance Lab (In-Game Sandbox)**: One-click **"Run 20x Monte Carlo Sim"** button inside Custom Setup that runs 20 fast headless battles across varied seeds and displays exact Win % distribution + average duration + top MVP unit so players can test army builds scientifically!
-- **Battlefield Replay Theater & Highlight Reel**: Upgrade Replay Scrubber with **playable scrub playback**, **auto-bookmarks** (First Blood, First Transform, Bridge Collapse, Boss Phase II), **Picture-in-Picture mini-camera**, and optional WebM clip capture.
-- **Persistent Army Campaigns / Dynasty Ladder**: A persistent multi-battle league table tracking Elo ratings for all 26 realms across your watched battles & Tournaments (plus head-to-head rivalry stats matrix!).
-- **Battle Doctrines & Formation Presets (Zero Manual Micro)**: Let players save/pick high-level **Army Battle Plans** before pressing Horn (e.g., *Refused Flank*, *Hammer & Anvil*, *Double Envelopment*, *Phalanx Box*, *Ambush Line*) that set smart initial orders, delays, and reserves automatically.
-- **Faction Synergy Traits & Counter Clarity**: Crisp subtle overhead formation banners & floating **Counter Tag Tooltips** in Unit Cards (`vs Large`, `vs Air`, `vs Armor`, `Transforms at 68% HP`).
-- **Sound & Polish Layer**: Spatial stereo panning (`StereoPannerNode`) tied to screen X, dynamic battle-intensity music layers (calm drums → clash brass → boss choir), and subtle impact hitstop frames on Legendary kills & transformations.
-- **Custom Scenario Gallery / Share Codes**: Built-in curated community scenario pack JSON files + compact shareable base64 codes.
+- **Playable Replay Theater & Event Bookmarks**: Upgrade `#replay-scrubber-bar` (currently drag-only) with **`▶ Play / ⏸` auto-playback**, speed selector, and clickable timeline pips for **First Blood**, **First Transform**, **Bridge Collapse**, **Boss Phase II**, and **Legendary Falls** (plus optional WebM clip capture).
+- **Spatial Stereo WebAudio & Battle-Intensity Music** (`js/audio/sound.js`): Pass world `x` into `StereoPannerNode` so gunfire, dragon roars, and saber clashes pan across left/right speakers; add a dynamic ambient intensity layer (calm war drums → brass clash → boss choir).
+- **Army Battle Plans / Doctrines (Zero Manual Micro)**: Preset formation + order blueprints (*Phalanx Box*, *Refused Flank*, *Hammer & Anvil*, *Double Envelopment*, *Reserve Counter*) applied with one click in Custom Setup.
+- **Persistent Dynasty Ladder & Rivalry Matrix**: Cross-session Elo leaderboard and head-to-head record matrix across all 26 realms persisted in `localStorage` from watched battles & Tournaments (plus **Auto-Run Full Cup** button inside `tournament.js`).
+- **Counter Tags & Synergies on Unit Cards**: Crisp corner counter badges (`vs Air`, `vs Large`, `vs Armor`, `Transforms`), plus optional faction-wide passive banners (*Phalanx Wall*, *Pack Howl*, *Ki Ascension*).
+- **Automated `10,000 pt` / `epic` Balance Sweep**: Now that `skirmish` and `standard` are both `26/26` in band, run a periodic `epic` (`9,000 pt`) check verifying multi-Legendary synergies (e.g., `sai_prince` + `sai_ozaru` + `sai_sage`).
+- **Camera Hitstop & Micro-Follow**: Brief subtle impact pause (`25–45ms` visual only, never mutating simulation dt) on Legendary deaths, Solar Beams, and Oozaru/Dragon ascensions + optional smooth follow-cam on the selected unit's kills (`F` key).
+- **Shareable Base64 Scenario Codes & Curated Pack**: Short copy-pasteable scenario URL hash / code alongside JSON Export/Import.
 
 ## 4. Technical Horizon
 - **Future backend option**: Re-evaluate migrating `js/render/renderer3d.js` internally from `WebGLRenderer` (WebGL 2) to `WebGPURenderer` + TSL once browser/mobile WebGPU support matures (keeping simulation, data, and UI untouched).

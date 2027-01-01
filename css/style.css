@@ -2929,3 +2929,99 @@ body.large-hud .btn {
     grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
   }
 }
+
+/* ---- Pre-Battle Matchup Intel & 12x Monte Carlo Sim Lab ---- */
+.intel-shell { max-width: 760px; width: 94vw; }
+.intel-head-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: rgba(12, 16, 26, 0.9);
+  border: 2px solid rgba(214, 174, 88, 0.35);
+  margin-bottom: 10px;
+}
+.intel-side { font-family: var(--font-pixel); font-size: 9px; line-height: 1.5; }
+.intel-side.west { color: #ffe28a; text-align: left; }
+.intel-side.east { color: #ff8e78; text-align: right; }
+.intel-vs { font-family: var(--font-pixel); font-size: 10px; color: var(--gold-hi); padding: 0 6px; }
+.intel-bars { display: flex; flex-direction: column; gap: 7px; margin-bottom: 12px; }
+.intel-bar-row {
+  display: grid;
+  grid-template-columns: 58px 1fr 112px 1fr 58px;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-pixel);
+  font-size: 7.5px;
+}
+.intel-lbl { text-align: center; color: #cfd8e8; letter-spacing: 0.4px; }
+.intel-num-w { text-align: right; color: #ffe28a; }
+.intel-num-e { text-align: left; color: #ff8e78; }
+.intel-track {
+  height: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(214, 174, 88, 0.25);
+  display: flex;
+  overflow: hidden;
+}
+.intel-track.w { justify-content: flex-end; }
+.intel-fill-w { height: 100%; background: linear-gradient(90deg, #b88a28, #ffe28a); }
+.intel-fill-e { height: 100%; background: linear-gradient(90deg, #ff7056, #b83224); }
+.intel-warns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.intel-chip {
+  font-family: var(--font-pixel);
+  font-size: 7.5px;
+  padding: 5px 8px;
+  border: 1px solid rgba(255, 198, 92, 0.55);
+  background: rgba(68, 44, 12, 0.65);
+  color: #ffe4a0;
+}
+.intel-chip.ok {
+  border-color: rgba(110, 224, 148, 0.45);
+  background: rgba(18, 52, 34, 0.55);
+  color: #a8f0bc;
+}
+.intel-lab-box {
+  padding: 10px;
+  background: rgba(12, 16, 26, 0.92);
+  border: 2px solid rgba(112, 200, 255, 0.35);
+}
+.intel-lab-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.intel-lab-title { font-family: var(--font-pixel); font-size: 8.5px; color: #90e0ff; }
+.intel-tug {
+  display: flex;
+  height: 16px;
+  border: 2px solid rgba(214, 174, 88, 0.45);
+  background: rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.intel-tug-w { background: linear-gradient(90deg, #c99a2e, #ffe58c); height: 100%; }
+.intel-tug-d { background: #6b7280; height: 100%; }
+.intel-tug-e { background: linear-gradient(90deg, #ff6c54, #b83224); height: 100%; }
+.intel-lab-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  font-family: var(--font-pixel);
+  font-size: 7.5px;
+  color: #dbe4f2;
+}
+.intel-lab-stat {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 5px 6px;
+}
+.intel-lab-stat span { display: block; color: #8fa3bf; font-size: 6.5px; margin-bottom: 3px; }
+@media (max-width: 600px) {
+  .intel-bar-row { grid-template-columns: 44px 1fr 86px 1fr 44px; font-size: 6.5px; }
+  .intel-lab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -443,6 +443,8 @@
 
       el('btn-setup-home').addEventListener('click', () => app.openTitle());
       el('btn-open-presets').addEventListener('click', () => this.openPresetsModal());
+      const btnIntel = el('btn-setup-intel');
+      if (btnIntel) btnIntel.addEventListener('click', () => this.openMatchupLabModal());
       el('btn-setup-random').addEventListener('click', () => app.randomizeSetup());
       const toggle3d = () => app.toggleRendererMode();
       for (const tid of ['btn-toggle-3d', 'btn-title-3d', 'btn-mob-3d']) {
@@ -600,6 +602,7 @@
       window.addEventListener('keydown', (e) => {
         if (e.code === 'Escape') {
           if (this.deckSide !== null) this.closeCardDeck();
+          else if (el('matchup-lab-overlay') && !el('matchup-lab-overlay').classList.contains('hidden')) this.closeMatchupLabModal();
           else if (!el('presets-overlay').classList.contains('hidden')) this.closePresetsModal();
           else if (!el('saved-armies-overlay').classList.contains('hidden')) this.closeSavedArmiesModal();
           else if (el('tournament-overlay') && !el('tournament-overlay').classList.contains('hidden')) app.openTitle();
@@ -1626,6 +1629,208 @@
 
     closePresetsModal() {
       const ov = el('presets-overlay');
+      if (ov) { ov.classList.add('hidden'); ov.innerHTML = ''; }
+    }
+
+    /* ---- Pre-Battle Matchup Intel & 12x Monte Carlo Balance Lab ---- */
+    _computeArmyProfile(side) {
+      const D = M.data;
+      const squads = (this.app.config.squads || []).filter(s => s.side === side && s.count > 0);
+      const prof = { count: 0, pts: 0, hp: 0, rangedDps: 0, avgSpd: 0, flyers: 0, antiAir: 0, antiLarge: 0, large: 0, magic: 0, heavyVehicles: 0, fireUnits: 0 };
+      let spdSum = 0;
+      for (const s of squads) {
+        const u = D.UNITS[s.unitId];
+        if (!u) continue;
+        const n = s.count;
+        const traits = u.traits || [];
+        const isFly = u.role === 'flying' || traits.indexOf('flying') !== -1;
+        const isRng = (u.range || 0) >= 120 || u.role === 'ranged';
+        const isLarge = traits.indexOf('large') !== -1 || (u.mass || 1) >= 6;
+        const isHeavyVeh = traits.indexOf('construct') !== -1 && (u.mass || 1) >= 4 && !isFly;
+        prof.count += n;
+        prof.pts += n * u.cost;
+        prof.hp += n * ((u.hp || 0) + (u.energyShield || 0)) * (1 + Math.max(0, u.armor || 0) * 0.045);
+        if (isRng) {
+          prof.rangedDps += n * ((u.attack || 0) / Math.max(0.2, u.cooldown || 1));
+          prof.antiAir += n;
+        }
+        if (isFly) prof.flyers += n;
+        if (traits.indexOf('antiLarge') !== -1 || (u.role === 'pike')) prof.antiLarge += n;
+        if (isLarge) prof.large += n;
+        if (u.role === 'mage' || (u.spells && u.spells.length > 0)) prof.magic += n;
+        if (isHeavyVeh) prof.heavyVehicles += n;
+        if (u.damageType === 'fire') prof.fireUnits += n;
+        spdSum += n * (u.speed || 60);
+      }
+      prof.avgSpd = prof.count > 0 ? spdSum / prof.count : 0;
+      return prof;
+    }
+
+    openMatchupLabModal() {
+      const ov = el('matchup-lab-overlay');
+      if (!ov) return;
+      const D = M.data;
+      const cfg = this.app.config;
+      const f0 = D.FACTIONS[cfg.leftFaction] || D.FACTIONS.hoplites;
+      const f1 = D.FACTIONS[cfg.rightFaction] || D.FACTIONS.hoplites;
+      const biome = D.BIOMES[cfg.biomeId] || D.BIOMES.steppe;
+      const p0 = this._computeArmyProfile(0);
+      const p1 = this._computeArmyProfile(1);
+      const esc = (str) => String(str || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+      const metrics = [
+        ['EHP MASS', Math.round(p0.hp), Math.round(p1.hp), (v) => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(v)],
+        ['RANGED DPS', Math.round(p0.rangedDps), Math.round(p1.rangedDps), (v) => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(v)],
+        ['AVG SPEED', Math.round(p0.avgSpd), Math.round(p1.avgSpd), (v) => String(v)],
+        ['AIR UNITS', p0.flyers, p1.flyers, (v) => String(v)],
+        ['ANTI-LARGE', p0.antiLarge, p1.antiLarge, (v) => String(v)],
+        ['CASTERS', p0.magic, p1.magic, (v) => String(v)]
+      ];
+
+      const warns = [];
+      if (p1.flyers >= 2 && p0.antiAir === 0 && p0.flyers === 0) warns.push('⚠ West has no ranged or flying answer vs ' + p1.flyers + ' East flyers');
+      if (p0.flyers >= 2 && p1.antiAir === 0 && p1.flyers === 0) warns.push('⚠ East has no ranged or flying answer vs ' + p0.flyers + ' West flyers');
+      if (p1.large >= 2 && p0.antiLarge < 4) warns.push('⚠ West has low anti-large (' + p0.antiLarge + ') vs ' + p1.large + ' heavy foes');
+      if (p0.large >= 2 && p1.antiLarge < 4) warns.push('⚠ East has low anti-large (' + p1.antiLarge + ') vs ' + p0.large + ' heavy foes');
+      const isWetWx = biome.weather === 'rain' || biome.weather === 'neon_rain';
+      if (isWetWx && p0.fireUnits >= 4) warns.push('🌧 Rain reduces West fire damage (' + p0.fireUnits + ' units)');
+      if (isWetWx && p1.fireUnits >= 4) warns.push('🌧 Rain reduces East fire damage (' + p1.fireUnits + ' units)');
+      const isMuddy = !!(biome.hasRiver && biome.riverType === 'water');
+      if (isMuddy && p0.heavyVehicles >= 2) warns.push('🌊 River map slows West heavy vehicles (' + p0.heavyVehicles + ')');
+      if (isMuddy && p1.heavyVehicles >= 2) warns.push('🌊 River map slows East heavy vehicles (' + p1.heavyVehicles + ')');
+      if (p0.count > 0 && p1.count > 0) {
+        const ratio = Math.max(p0.count, p1.count) / Math.min(p0.count, p1.count);
+        if (ratio >= 5) {
+          const big = p0.count > p1.count ? 'East' : 'West';
+          warns.push('⚡ Hyper-elite clash: ' + Math.round(ratio) + ':1 numerical gap (' + big + ' outnumbered)');
+        }
+      }
+      if (warns.length === 0) warns.push('✓ Well-matched combined arms on ' + biome.name);
+
+      this._simLabToken = (this._simLabToken || 0) + 1;
+      ov.classList.remove('hidden');
+      ov.innerHTML =
+        '<div class="card-deck-shell modal-shell intel-shell" role="dialog" aria-label="Matchup Intel and Sim Lab">' +
+          '<div class="deck-header">' +
+            '<div class="deck-title-group"><div>' +
+              '<div class="deck-kicker">PRE-BATTLE INTELLIGENCE · ' + esc(biome.name) + '</div>' +
+              '<h2 class="deck-title">MATCHUP &amp; SIM LAB</h2>' +
+            '</div></div>' +
+            '<button type="button" class="btn-pixel-close" id="btn-intel-close">CLOSE [ESC]</button>' +
+          '</div>' +
+          '<div class="intel-head-row">' +
+            '<div class="intel-side west">' + esc(f0.shortName) + '<br>' + p0.count + ' units · ' + p0.pts.toLocaleString() + 'g</div>' +
+            '<div class="intel-vs">VS</div>' +
+            '<div class="intel-side east">' + esc(f1.shortName) + '<br>' + p1.count + ' units · ' + p1.pts.toLocaleString() + 'g</div>' +
+          '</div>' +
+          '<div class="intel-bars">' +
+            metrics.map(([lbl, a, b, fmt]) => {
+              const mx = Math.max(1, a, b);
+              return '<div class="intel-bar-row">' +
+                '<div class="intel-num-w">' + fmt(a) + '</div>' +
+                '<div class="intel-track w"><div class="intel-fill-w" style="width:' + Math.round((a / mx) * 100) + '%"></div></div>' +
+                '<div class="intel-lbl">' + lbl + '</div>' +
+                '<div class="intel-track e"><div class="intel-fill-e" style="width:' + Math.round((b / mx) * 100) + '%"></div></div>' +
+                '<div class="intel-num-e">' + fmt(b) + '</div>' +
+              '</div>';
+            }).join('') +
+          '</div>' +
+          '<div class="intel-warns">' +
+            warns.map(w => '<span class="intel-chip' + (w.charAt(0) === '✓' ? ' ok' : '') + '">' + esc(w) + '</span>').join('') +
+          '</div>' +
+          '<div class="intel-lab-box">' +
+            '<div class="intel-lab-top">' +
+              '<div class="intel-lab-title">🧪 MONTE CARLO BALANCE LAB (12 SEEDS)</div>' +
+              '<button type="button" class="btn btn-gold btn-xs" id="btn-intel-run">▶ Run 12× Sim</button>' +
+            '</div>' +
+            '<div id="intel-lab-out" style="font-family:var(--font-pixel);font-size:7.5px;color:#b8c7dc;">Runs 12 fast headless battles with the exact current armies, terrain &amp; lighting.</div>' +
+          '</div>' +
+        '</div>';
+
+      ov.onclick = (e) => { if (e.target === ov) this.closeMatchupLabModal(); };
+      ov.querySelector('#btn-intel-close').addEventListener('click', () => this.closeMatchupLabModal());
+      const runBtn = ov.querySelector('#btn-intel-run');
+      if (runBtn) runBtn.addEventListener('click', () => this._runMatchupMonteCarlo(f0, f1, esc));
+    }
+
+    _runMatchupMonteCarlo(f0, f1, esc) {
+      const out = el('intel-lab-out');
+      const runBtn = el('btn-intel-run');
+      if (!out || !this.app.config.squads.length) return;
+      const token = (this._simLabToken = (this._simLabToken || 0) + 1);
+      const total = 12;
+      const cfg = this.app.config;
+      const sim = new M.BattleSimulation();
+      let done = 0, w0 = 0, w1 = 0, dr = 0, durSum = 0, lost0 = 0, lost1 = 0;
+      const mvpKills = {};
+      if (runBtn) { runBtn.disabled = true; runBtn.textContent = 'Running...'; }
+
+      const tickBatch = () => {
+        if (this._simLabToken !== token) return;
+        const batchEnd = Math.min(total, done + 2);
+        for (; done < batchEnd; done++) {
+          sim.loadSetup({
+            biomeId: cfg.biomeId,
+            lighting: cfg.lighting || null,
+            scale: cfg.scale,
+            leftFaction: cfg.leftFaction,
+            rightFaction: cfg.rightFaction,
+            seed: 4200 + done * 97,
+            squads: cfg.squads.map(s => Object.assign({}, s))
+          });
+          sim.startBattle();
+          for (let t = 0; t < 2000 && sim.phase !== 'ended'; t++) sim.step(1 / 25);
+          if (sim.winner === 0) w0++;
+          else if (sim.winner === 1) w1++;
+          else {
+            const p0 = sim.stats.sides[0].alivePower / Math.max(1, sim.stats.sides[0].startPower);
+            const p1 = sim.stats.sides[1].alivePower / Math.max(1, sim.stats.sides[1].startPower);
+            if (p0 > p1 + 0.08) w0++;
+            else if (p1 > p0 + 0.08) w1++;
+            else dr++;
+          }
+          durSum += sim.time || 0;
+          lost0 += sim.stats.sides[0].lost || 0;
+          lost1 += sim.stats.sides[1].lost || 0;
+          for (let i = 0; i < sim.units.length; i++) {
+            const u = sim.units[i];
+            if ((u.kills || 0) > 0) {
+              const nm = u.def ? u.def.name : u.unitId;
+              mvpKills[nm] = (mvpKills[nm] || 0) + u.kills;
+            }
+          }
+        }
+        const pct0 = Math.round((w0 / Math.max(1, done)) * 100);
+        const pctD = Math.round((dr / Math.max(1, done)) * 100);
+        const pct1 = Math.max(0, 100 - pct0 - pctD);
+        const topEntry = Object.entries(mvpKills).sort((a, b) => b[1] - a[1])[0];
+        out.innerHTML =
+          '<div class="intel-tug">' +
+            '<div class="intel-tug-w" style="width:' + pct0 + '%"></div>' +
+            '<div class="intel-tug-d" style="width:' + pctD + '%"></div>' +
+            '<div class="intel-tug-e" style="width:' + pct1 + '%"></div>' +
+          '</div>' +
+          '<div class="intel-lab-grid">' +
+            '<div class="intel-lab-stat"><span>' + esc(f0.shortName) + ' WINS</span>' + w0 + '/' + done + ' (' + pct0 + '%)</div>' +
+            '<div class="intel-lab-stat"><span>DRAWS</span>' + dr + '/' + done + ' (' + pctD + '%)</div>' +
+            '<div class="intel-lab-stat"><span>' + esc(f1.shortName) + ' WINS</span>' + w1 + '/' + done + ' (' + pct1 + '%)</div>' +
+            '<div class="intel-lab-stat"><span>AVG DURATION</span>' + Math.round(durSum / Math.max(1, done)) + 's</div>' +
+            '<div class="intel-lab-stat"><span>AVG LOSSES (W/E)</span>' + Math.round(lost0 / Math.max(1, done)) + ' / ' + Math.round(lost1 / Math.max(1, done)) + '</div>' +
+            '<div class="intel-lab-stat"><span>TOP UNIT</span>' + (topEntry ? esc(topEntry[0]) + ' (' + topEntry[1] + ' kills)' : '—') + '</div>' +
+          '</div>';
+        if (done < total) {
+          setTimeout(tickBatch, 16);
+        } else if (runBtn) {
+          runBtn.disabled = false;
+          runBtn.textContent = '↻ Re-run 12×';
+        }
+      };
+      setTimeout(tickBatch, 16);
+    }
+
+    closeMatchupLabModal() {
+      this._simLabToken = (this._simLabToken || 0) + 1;
+      const ov = el('matchup-lab-overlay');
       if (ov) { ov.classList.add('hidden'); ov.innerHTML = ''; }
     }
 
