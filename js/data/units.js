@@ -15,8 +15,8 @@
     hop_hoplite: {
       id: 'hop_hoplite', faction: 'hoplites', name: 'Bronze Hoplite',
       role: 'pike', cost: 12, squadSize: 28,
-      hp: 132, armor: 16, shield: 0.48, speed: 64,
-      attack: 21, damageType: 'pierce', cooldown: 1.04, range: 31,
+      hp: 140, armor: 16, shield: 0.48, speed: 64,
+      attack: 22, damageType: 'pierce', cooldown: 1.04, range: 31,
       radius: 8, scale: 0.98, mass: 1.25, morale: 92,
       resists: { pierce: 0.85, fire: 0.9 },
       traits: ['antiLarge', 'disciplined', 'brace'],
@@ -25,9 +25,9 @@
     },
     hop_peltast: {
       id: 'hop_peltast', faction: 'hoplites', name: 'Peltast Archer',
-      role: 'ranged', cost: 13, squadSize: 22,
-      hp: 74, armor: 5, shield: 0.14, speed: 70,
-      attack: 24, damageType: 'pierce', cooldown: 1.24, range: 325,
+      role: 'ranged', cost: 12, squadSize: 22,
+      hp: 84, armor: 5, shield: 0.14, speed: 70,
+      attack: 27, damageType: 'pierce', cooldown: 1.24, range: 325,
       projType: 'javelin', projSpeed: 440,
       radius: 7, scale: 0.94, mass: 0.85, morale: 74,
       resists: {},
@@ -38,7 +38,7 @@
     hop_myrmidon: {
       id: 'hop_myrmidon', faction: 'hoplites', name: 'Myrmidon Elite',
       role: 'infantry', cost: 18, squadSize: 18,
-      hp: 162, armor: 16, shield: 0.36, speed: 72,
+      hp: 174, armor: 16, shield: 0.36, speed: 72,
       attack: 34, damageType: 'slash', cooldown: 0.92, range: 22,
       radius: 8.5, scale: 1.06, mass: 1.45, morale: 95,
       resists: { fire: 0.9 },
@@ -49,8 +49,8 @@
     hop_cataphract: {
       id: 'hop_cataphract', faction: 'hoplites', name: 'Bronze Lancer',
       role: 'cavalry', cost: 34, squadSize: 10,
-      hp: 232, armor: 16, shield: 0.24, speed: 136,
-      attack: 40, damageType: 'pierce', cooldown: 1.18, range: 30,
+      hp: 262, armor: 16, shield: 0.24, speed: 136,
+      attack: 45, damageType: 'pierce', cooldown: 1.18, range: 30,
       radius: 13, scale: 1.18, mass: 3.0, morale: 90,
       resists: { fire: 0.95 },
       traits: ['charge', 'mounted'],
@@ -59,7 +59,7 @@
     },
     hop_ballista: {
       id: 'hop_ballista', faction: 'hoplites', name: 'Siege Ballista',
-      role: 'ranged', cost: 68, squadSize: 3,
+      role: 'ranged', cost: 60, squadSize: 3,
       hp: 185, armor: 12, shield: 0.0, speed: 24,
       attack: 180, damageType: 'pierce', cooldown: 2.2, range: 600,
       projType: 'ballista_bolt', projSpeed: 640, splash: 22,
@@ -163,7 +163,7 @@
     // ========================================================
     ang_sentinel: {
       id: 'ang_sentinel', faction: 'angels', name: 'Temple Sentinel',
-      role: 'pike', cost: 14, squadSize: 22,
+      role: 'pike', cost: 16, squadSize: 22,
       hp: 104, armor: 12, shield: 0.36, speed: 58,
       attack: 21, damageType: 'sacred', cooldown: 1.18, range: 30,
       radius: 8, scale: 1.04, mass: 1.3, morale: 96,
@@ -186,7 +186,7 @@
     },
     ang_valkyrie: {
       id: 'ang_valkyrie', faction: 'angels', name: 'Radiant Valkyrie',
-      role: 'flying', cost: 46, squadSize: 6,
+      role: 'flying', cost: 52, squadSize: 6,
       hp: 174, armor: 10, shield: 0.24, speed: 140,
       attack: 31, damageType: 'sacred', cooldown: 1.22, range: 26,
       radius: 12, scale: 1.24, mass: 1.9, morale: 100,
@@ -197,7 +197,7 @@
     },
     ang_lancer: {
       id: 'ang_lancer', faction: 'angels', name: 'Dawn Lancer',
-      role: 'flying', cost: 62, squadSize: 5,
+      role: 'flying', cost: 68, squadSize: 5,
       hp: 188, armor: 11, shield: 0.22, speed: 148,
       attack: 37, damageType: 'sacred', cooldown: 1.32, range: 34,
       radius: 13.5, scale: 1.32, mass: 2.8, morale: 100,
@@ -208,7 +208,7 @@
     },
     ang_seraph: {
       id: 'ang_seraph', faction: 'angels', name: 'Archangel Seraph',
-      role: 'legendary', cost: 220, squadSize: 1,
+      role: 'legendary', cost: 260, squadSize: 1,
       hp: 1000, armor: 11, shield: 0.22, speed: 92,
       attack: 66, damageType: 'sacred', cooldown: 1.62, range: 34,
       mana: 110, manaRegen: 12,
@@ -390,8 +390,8 @@
     und_skeleton: {
       id: 'und_skeleton', faction: 'undead', name: 'Bone Spearman',
       role: 'pike', cost: 7, squadSize: 38,
-      hp: 64, armor: 3, shield: 0.22, speed: 66,
-      attack: 14, damageType: 'pierce', cooldown: 1.06, range: 25,
+      hp: 70, armor: 3, shield: 0.22, speed: 66,
+      attack: 15, damageType: 'pierce', cooldown: 1.06, range: 25,
       radius: 7, scale: 0.92, mass: 0.72, morale: 100,
       resists: { pierce: 0.55, poison: 0.0, frost: 0.7, sacred: 1.28, fire: 1.25, blunt: 1.3 },
       traits: ['undead', 'fearless', 'antiLarge'],
@@ -413,7 +413,7 @@
     und_tombguard: {
       id: 'und_tombguard', faction: 'undead', name: 'Tomb Guard',
       role: 'infantry', cost: 18, squadSize: 20,
-      hp: 124, armor: 14, shield: 0.34, speed: 62,
+      hp: 138, armor: 14, shield: 0.34, speed: 62,
       attack: 24, damageType: 'slash', cooldown: 1.06, range: 23,
       radius: 8.5, scale: 1.04, mass: 1.25, morale: 100,
       resists: { pierce: 0.52, poison: 0.0, frost: 0.65, sacred: 1.24, fire: 1.2, blunt: 1.2 },
@@ -424,7 +424,7 @@
     und_chariot: {
       id: 'und_chariot', faction: 'undead', name: 'Scarab Chariot',
       role: 'chariot', cost: 44, squadSize: 8,
-      hp: 215, armor: 13, shield: 0.15, speed: 150,
+      hp: 240, armor: 13, shield: 0.15, speed: 150,
       attack: 38, damageType: 'slash', cooldown: 1.12, range: 33,
       radius: 14, scale: 1.3, mass: 3.6, morale: 100,
       resists: { pierce: 0.62, poison: 0.0, sacred: 1.5, fire: 1.25 },
@@ -435,7 +435,7 @@
     und_colossus: {
       id: 'und_colossus', faction: 'undead', name: 'Bone Colossus',
       role: 'legendary', cost: 210, squadSize: 1,
-      hp: 1960, armor: 19, shield: 0.0, speed: 48,
+      hp: 2180, armor: 19, shield: 0.0, speed: 48,
       attack: 102, damageType: 'blunt', cooldown: 1.75, range: 46,
       radius: 24, scale: 2.4, mass: 15.0, morale: 100,
       resists: { pierce: 0.42, poison: 0.0, fire: 0.75, frost: 0.65, sacred: 1.18 },
@@ -554,7 +554,7 @@
     },
     mec_striker: {
       id: 'mec_striker', faction: 'mechs', name: 'Striker Frame',
-      role: 'ranged', cost: 54, squadSize: 10,
+      role: 'ranged', cost: 64, squadSize: 10,
       hp: 124, armor: 12, shield: 0.10, speed: 70, energyShield: 34,
       attack: 24, damageType: 'arcane', cooldown: 1.45, range: 315,
       projType: 'laser_orb', projSpeed: 600,
@@ -566,7 +566,7 @@
     },
     mec_spider: {
       id: 'mec_spider', faction: 'mechs', name: 'Spider Tank',
-      role: 'ranged', cost: 108, squadSize: 5,
+      role: 'ranged', cost: 128, squadSize: 5,
       hp: 195, armor: 14, shield: 0.0, speed: 44, energyShield: 40,
       attack: 38, damageType: 'fire', cooldown: 2.65, range: 410,
       projType: 'missile', projSpeed: 410, splash: 46,
@@ -578,7 +578,7 @@
     },
     mec_interceptor: {
       id: 'mec_interceptor', faction: 'mechs', name: 'Valkyrie Jet-Mech',
-      role: 'flying', cost: 152, squadSize: 4,
+      role: 'flying', cost: 168, squadSize: 4,
       hp: 165, armor: 10, shield: 0.0, speed: 148, energyShield: 30,
       attack: 28, damageType: 'fire', cooldown: 2.15, range: 275,
       projType: 'missile', projSpeed: 500, splash: 30,
@@ -590,7 +590,7 @@
     },
     mec_titanx: {
       id: 'mec_titanx', faction: 'mechs', name: 'Colossus Titan-X',
-      role: 'legendary', cost: 520, squadSize: 1,
+      role: 'legendary', cost: 610, squadSize: 1,
       hp: 1580, armor: 17, shield: 0.16, speed: 58, energyShield: 260,
       attack: 72, damageType: 'arcane', cooldown: 1.72, range: 74,
       mana: 140, manaRegen: 11,
@@ -644,7 +644,7 @@
     },
     xen_stalker: {
       id: 'xen_stalker', faction: 'xenos', name: 'Stalker Runner',
-      role: 'cavalry', cost: 22, squadSize: 12,
+      role: 'cavalry', cost: 24, squadSize: 12,
       hp: 172, armor: 8, shield: 0.0, speed: 166,
       attack: 37, damageType: 'slash', cooldown: 0.78, range: 24,
       radius: 11, scale: 1.15, mass: 1.85, morale: 100,
@@ -666,7 +666,7 @@
     },
     xen_queen: {
       id: 'xen_queen', faction: 'xenos', name: 'Hive Queen',
-      role: 'legendary', cost: 260, squadSize: 1,
+      role: 'legendary', cost: 295, squadSize: 1,
       hp: 2350, armor: 17, shield: 0.0, speed: 94,
       attack: 104, damageType: 'slash', cooldown: 1.36, range: 52,
       mana: 120, manaRegen: 13,
@@ -744,7 +744,7 @@
     },
     dwf_colossus: {
       id: 'dwf_colossus', faction: 'dwarves', name: 'Forge Colossus',
-      role: 'legendary', cost: 335, squadSize: 1,
+      role: 'legendary', cost: 365, squadSize: 1,
       hp: 1680, armor: 16, shield: 0.10, speed: 42,
       attack: 72, damageType: 'fire', cooldown: 1.65, range: 48,
       mana: 100, manaRegen: 8.5,
@@ -775,7 +775,7 @@
     // ========================================================
     eld_cultist: {
       id: 'eld_cultist', faction: 'eldritch', name: 'Void Cultist',
-      role: 'infantry', cost: 8, squadSize: 30,
+      role: 'infantry', cost: 9, squadSize: 30,
       hp: 62, armor: 3, shield: 0.08, speed: 68,
       attack: 14, damageType: 'arcane', cooldown: 1.06, range: 20,
       radius: 7.5, scale: 0.96, mass: 0.85, morale: 100,
@@ -786,7 +786,7 @@
     },
     eld_eye: {
       id: 'eld_eye', faction: 'eldritch', name: 'Eye of Madness',
-      role: 'flying', cost: 32, squadSize: 12,
+      role: 'flying', cost: 36, squadSize: 12,
       hp: 92, armor: 5, shield: 0.0, speed: 94,
       attack: 29, damageType: 'arcane', cooldown: 1.55, range: 345,
       projType: 'orb_arcane', projSpeed: 500,
@@ -798,7 +798,7 @@
     },
     eld_shoggoth: {
       id: 'eld_shoggoth', faction: 'eldritch', name: 'Shoggoth Mass',
-      role: 'infantry', cost: 58, squadSize: 8,
+      role: 'infantry', cost: 72, squadSize: 8,
       hp: 270, armor: 8, shield: 0.0, speed: 62,
       attack: 36, damageType: 'blunt', cooldown: 1.25, range: 26,
       radius: 13, scale: 1.42, mass: 4.2, morale: 100,
@@ -809,7 +809,7 @@
     },
     eld_gaunt: {
       id: 'eld_gaunt', faction: 'eldritch', name: 'Night-Gaunt',
-      role: 'flying', cost: 66, squadSize: 5,
+      role: 'flying', cost: 74, squadSize: 5,
       hp: 210, armor: 10, shield: 0.14, speed: 152,
       attack: 36, damageType: 'arcane', cooldown: 1.12, range: 26,
       radius: 12, scale: 1.26, mass: 2.1, morale: 100,
@@ -820,7 +820,7 @@
     },
     eld_sleeper: {
       id: 'eld_sleeper', faction: 'eldritch', name: 'The Deep Sleeper',
-      role: 'legendary', cost: 420, squadSize: 1,
+      role: 'legendary', cost: 510, squadSize: 1,
       hp: 1850, armor: 14, shield: 0.18, speed: 78,
       attack: 88, damageType: 'arcane', cooldown: 1.65, range: 60,
       mana: 140, manaRegen: 13,
@@ -851,7 +851,7 @@
     // ========================================================
     sam_ashigaru: {
       id: 'sam_ashigaru', faction: 'samurai', name: 'Ashigaru Yari',
-      role: 'pike', cost: 11, squadSize: 26,
+      role: 'pike', cost: 13, squadSize: 26,
       hp: 116, armor: 11, shield: 0.22, speed: 64,
       attack: 23, damageType: 'pierce', cooldown: 1.02, range: 31,
       radius: 8, scale: 0.98, mass: 1.18, morale: 88,
@@ -874,7 +874,7 @@
     },
     sam_samurai: {
       id: 'sam_samurai', faction: 'samurai', name: 'Katana Samurai',
-      role: 'infantry', cost: 30, squadSize: 14,
+      role: 'infantry', cost: 35, squadSize: 14,
       hp: 156, armor: 16, shield: 0.14, speed: 82,
       attack: 35, damageType: 'slash', cooldown: 0.84, range: 24,
       radius: 8.5, scale: 1.08, mass: 1.48, morale: 96,
@@ -885,7 +885,7 @@
     },
     sam_tengu: {
       id: 'sam_tengu', faction: 'samurai', name: 'Tengu Blade',
-      role: 'flying', cost: 44, squadSize: 6,
+      role: 'flying', cost: 50, squadSize: 6,
       hp: 190, armor: 9, shield: 0.14, speed: 152,
       attack: 35, damageType: 'slash', cooldown: 1.0, range: 27,
       radius: 11, scale: 1.18, mass: 1.9, morale: 96,
@@ -910,7 +910,7 @@
     },
     sam_oni: {
       id: 'sam_oni', faction: 'samurai', name: 'Shogun Oni Titan',
-      role: 'legendary', cost: 245, squadSize: 1,
+      role: 'legendary', cost: 330, squadSize: 1,
       hp: 1980, armor: 16, shield: 0.0, speed: 68,
       attack: 98, damageType: 'blunt', cooldown: 1.56, range: 44,
       mana: 100, manaRegen: 9,
@@ -1013,7 +1013,7 @@
     },
     jed_sentinel: {
       id: 'jed_sentinel', faction: 'jedi', name: 'Saber Sentinel',
-      role: 'infantry', cost: 44, squadSize: 12,
+      role: 'infantry', cost: 49, squadSize: 12,
       hp: 156, armor: 8, shield: 0.44, speed: 92, energyShield: 42,
       attack: 38, damageType: 'arcane', cooldown: 0.88, range: 25,
       radius: 8.5, scale: 1.06, mass: 1.3, morale: 100,
@@ -1036,7 +1036,7 @@
     },
     jed_guardian: {
       id: 'jed_guardian', faction: 'jedi', name: 'Starwing Knight',
-      role: 'flying', cost: 72, squadSize: 5,
+      role: 'flying', cost: 78, squadSize: 5,
       hp: 180, armor: 9, shield: 0.38, speed: 152, energyShield: 28,
       attack: 36, damageType: 'arcane', cooldown: 1.05, range: 28,
       radius: 11.5, scale: 1.2, mass: 2.0, morale: 100,
@@ -1061,7 +1061,7 @@
     },
     jed_grandmaster: {
       id: 'jed_grandmaster', faction: 'jedi', name: 'Grandmaster Prime',
-      role: 'legendary', cost: 450, squadSize: 1,
+      role: 'legendary', cost: 480, squadSize: 1,
       hp: 1320, armor: 12, shield: 0.60, speed: 128, energyShield: 340,
       attack: 105, damageType: 'arcane', cooldown: 1.02, range: 28,
       mana: 130, manaRegen: 11,
@@ -1176,7 +1176,7 @@
     },
     grl_paladin: {
       id: 'grl_paladin', faction: 'grail', name: 'Grail Paladin',
-      role: 'infantry', cost: 25, squadSize: 12,
+      role: 'infantry', cost: 28, squadSize: 12,
       hp: 198, armor: 17, shield: 0.38, speed: 74,
       attack: 39, damageType: 'sacred', cooldown: 0.98, range: 24,
       radius: 8.8, scale: 1.08, mass: 1.65, morale: 100,
@@ -1187,7 +1187,7 @@
     },
     grl_knight: {
       id: 'grl_knight', faction: 'grail', name: 'Knight of the Realm',
-      role: 'cavalry', cost: 36, squadSize: 10,
+      role: 'cavalry', cost: 40, squadSize: 10,
       hp: 250, armor: 17, shield: 0.28, speed: 148,
       attack: 46, damageType: 'pierce', cooldown: 1.18, range: 32,
       radius: 13.5, scale: 1.24, mass: 3.6, morale: 96,
@@ -1209,7 +1209,7 @@
     },
     grl_champion: {
       id: 'grl_champion', faction: 'grail', name: 'Sun-Grail Lord',
-      role: 'legendary', cost: 250, squadSize: 1,
+      role: 'legendary', cost: 280, squadSize: 1,
       hp: 1500, armor: 18, shield: 0.36, speed: 136,
       attack: 94, damageType: 'sacred', cooldown: 1.16, range: 35,
       mana: 115, manaRegen: 10,
@@ -1352,8 +1352,8 @@
     nap_grenadier: {
       id: 'nap_grenadier', faction: 'napoleonic', name: 'Old Guard Grenadier',
       role: 'pike', cost: 15, squadSize: 24,
-      hp: 118, armor: 10, shield: 0.22, speed: 62,
-      attack: 22, damageType: 'pierce', cooldown: 1.04, range: 32,
+      hp: 128, armor: 11, shield: 0.22, speed: 62,
+      attack: 23, damageType: 'pierce', cooldown: 1.04, range: 32,
       radius: 8, scale: 1.02, mass: 1.35, morale: 100,
       resists: { pierce: 0.88 },
       traits: ['antiLarge', 'disciplined', 'brace', 'fearless'],
@@ -1363,8 +1363,8 @@
     nap_fusilier: {
       id: 'nap_fusilier', faction: 'napoleonic', name: 'Line Fusilier',
       role: 'ranged', cost: 15, squadSize: 22,
-      hp: 62, armor: 4, shield: 0.0, speed: 66,
-      attack: 26, damageType: 'pierce', cooldown: 1.66, range: 430,
+      hp: 68, armor: 4, shield: 0.0, speed: 66,
+      attack: 28, damageType: 'pierce', cooldown: 1.55, range: 430,
       projType: 'bolt_round', projSpeed: 640,
       radius: 7.2, scale: 0.96, mass: 0.88, morale: 86,
       resists: {},
@@ -1375,8 +1375,8 @@
     nap_voltigeur: {
       id: 'nap_voltigeur', faction: 'napoleonic', name: 'Voltigeur Skirmisher',
       role: 'ranged', cost: 21, squadSize: 16,
-      hp: 68, armor: 5, shield: 0.08, speed: 86,
-      attack: 29, damageType: 'pierce', cooldown: 1.48, range: 455,
+      hp: 74, armor: 5, shield: 0.08, speed: 86,
+      attack: 31, damageType: 'pierce', cooldown: 1.40, range: 455,
       projType: 'bolt_round', projSpeed: 680,
       radius: 7.2, scale: 0.96, mass: 0.85, morale: 88,
       resists: {},
@@ -1387,8 +1387,8 @@
     nap_dragoon: {
       id: 'nap_dragoon', faction: 'napoleonic', name: 'Imperial Dragoon',
       role: 'cavalry', cost: 38, squadSize: 10,
-      hp: 196, armor: 13, shield: 0.16, speed: 154,
-      attack: 36, damageType: 'slash', cooldown: 1.08, range: 30,
+      hp: 224, armor: 13, shield: 0.16, speed: 154,
+      attack: 40, damageType: 'slash', cooldown: 1.08, range: 30,
       radius: 13, scale: 1.2, mass: 3.1, morale: 92,
       resists: { slash: 0.88 },
       traits: ['mounted', 'charge', 'disciplined'],
@@ -1397,9 +1397,9 @@
     },
     nap_battery: {
       id: 'nap_battery', faction: 'napoleonic', name: 'Gribeauval Battery',
-      role: 'ranged', cost: 96, squadSize: 3,
+      role: 'ranged', cost: 92, squadSize: 3,
       hp: 185, armor: 12, shield: 0.0, speed: 24,
-      attack: 150, damageType: 'fire', cooldown: 2.52, range: 620,
+      attack: 168, damageType: 'fire', cooldown: 2.38, range: 620,
       projType: 'firebomb', projSpeed: 580, splash: 42,
       radius: 16, scale: 1.44, mass: 4.8, morale: 90,
       resists: { pierce: 0.65, poison: 0.2 },
@@ -1410,8 +1410,8 @@
     nap_marshal: {
       id: 'nap_marshal', faction: 'napoleonic', name: 'Grand Marshal',
       role: 'legendary', cost: 245, squadSize: 1,
-      hp: 1240, armor: 15, shield: 0.26, speed: 134,
-      attack: 76, damageType: 'slash', cooldown: 1.12, range: 32,
+      hp: 1440, armor: 15, shield: 0.26, speed: 134,
+      attack: 86, damageType: 'slash', cooldown: 1.12, range: 32,
       mana: 120, manaRegen: 10.5,
       spells: ['steam_barrage', 'blazing_armor', 'mass_heal'],
       radius: 14, scale: 1.24, mass: 4.2, morale: 100,
@@ -1606,7 +1606,7 @@
     },
     chi_guandao: {
       id: 'chi_guandao', faction: 'celestial', name: 'Dragon-Blood Hero',
-      role: 'infantry', cost: 34, squadSize: 10,
+      role: 'infantry', cost: 38, squadSize: 10,
       hp: 192, armor: 13, shield: 0.14, speed: 84,
       attack: 40, damageType: 'slash', cooldown: 0.92, range: 26,
       radius: 9, scale: 1.08, mass: 1.55, morale: 100,
@@ -1634,7 +1634,7 @@
     },
     chi_lancer: {
       id: 'chi_lancer', faction: 'celestial', name: 'Jade Steppe Lancer',
-      role: 'cavalry', cost: 40, squadSize: 10,
+      role: 'cavalry', cost: 44, squadSize: 10,
       hp: 220, armor: 13, shield: 0.18, speed: 152,
       attack: 40, damageType: 'pierce', cooldown: 1.12, range: 30,
       radius: 13, scale: 1.2, mass: 3.1, morale: 94,
@@ -1659,7 +1659,7 @@
     },
     chi_emperor: {
       id: 'chi_emperor', faction: 'celestial', name: 'Dragon Sovereign',
-      role: 'legendary', cost: 310, squadSize: 1,
+      role: 'legendary', cost: 345, squadSize: 1,
       hp: 1680, armor: 16, shield: 0.28, speed: 92,
       attack: 92, damageType: 'sacred', cooldown: 1.14, range: 32,
       mana: 130, manaRegen: 11,
@@ -1873,8 +1873,8 @@
     clk_halberd: {
       id: 'clk_halberd', faction: 'clockwork', name: 'Cogwork Halberdier',
       role: 'pike', cost: 15, squadSize: 24,
-      hp: 124, armor: 15, shield: 0.24, speed: 54,
-      attack: 19, damageType: 'pierce', cooldown: 1.06, range: 32,
+      hp: 140, armor: 15, shield: 0.24, speed: 54,
+      attack: 22, damageType: 'pierce', cooldown: 1.06, range: 32,
       radius: 8, scale: 0.98, mass: 1.48, morale: 100,
       resists: { poison: 0.0, pierce: 0.78, lightning: 1.28 },
       traits: ['construct', 'antiLarge', 'brace', 'disciplined', 'fearless'],
@@ -1884,8 +1884,8 @@
     clk_musket: {
       id: 'clk_musket', faction: 'clockwork', name: 'Steam-Lock Rifleman',
       role: 'ranged', cost: 21, squadSize: 18,
-      hp: 76, armor: 10, shield: 0.0, speed: 54,
-      attack: 27, damageType: 'pierce', cooldown: 1.56, range: 385,
+      hp: 88, armor: 10, shield: 0.0, speed: 54,
+      attack: 31, damageType: 'pierce', cooldown: 1.56, range: 385,
       projType: 'bolt_round', projSpeed: 640,
       radius: 7.6, scale: 0.96, mass: 1.15, morale: 100,
       resists: { poison: 0.0, pierce: 0.80, lightning: 1.25 },
@@ -1896,8 +1896,8 @@
     clk_crawler: {
       id: 'clk_crawler', faction: 'clockwork', name: 'Saw-Gear Strider',
       role: 'infantry', cost: 62, squadSize: 8,
-      hp: 215, armor: 14, shield: 0.0, speed: 78,
-      attack: 34, damageType: 'slash', cooldown: 1.12, range: 28,
+      hp: 248, armor: 14, shield: 0.0, speed: 78,
+      attack: 40, damageType: 'slash', cooldown: 1.12, range: 28,
       radius: 10.5, scale: 1.18, mass: 2.8, morale: 100,
       resists: { poison: 0.0, pierce: 0.74, lightning: 1.3 },
       traits: ['construct', 'cleave', 'charge', 'fearless'],
@@ -1933,8 +1933,8 @@
     clk_juggernaut: {
       id: 'clk_juggernaut', faction: 'clockwork', name: 'Boiler Leviathan',
       role: 'legendary', cost: 490, squadSize: 1,
-      hp: 1720, armor: 17, shield: 0.0, speed: 48, energyShield: 80,
-      attack: 88, damageType: 'blunt', cooldown: 1.72, range: 54,
+      hp: 1940, armor: 17, shield: 0.0, speed: 48, energyShield: 80,
+      attack: 100, damageType: 'blunt', cooldown: 1.72, range: 54,
       mana: 100, manaRegen: 9,
       spells: ['steam_barrage', 'hellfire_ring'],
       radius: 30, scale: 2.95, mass: 30.0, morale: 100,
@@ -1950,7 +1950,7 @@
     sim_macaque: {
       id: 'sim_macaque', faction: 'simians', name: 'Macaque Striker',
       role: 'infantry', cost: 9, squadSize: 28,
-      hp: 72, armor: 4, shield: 0.0, speed: 112,
+      hp: 80, armor: 4, shield: 0.0, speed: 112,
       attack: 18, damageType: 'slash', cooldown: 0.88, range: 20,
       radius: 6.8, scale: 0.90, mass: 0.78, morale: 88,
       resists: { poison: 0.72, fire: 1.18 },
@@ -1961,8 +1961,8 @@
     sim_capuchin: {
       id: 'sim_capuchin', faction: 'simians', name: 'Sling Capuchin',
       role: 'ranged', cost: 10, squadSize: 24,
-      hp: 68, armor: 2, shield: 0.0, speed: 94,
-      attack: 25, damageType: 'blunt', cooldown: 1.24, range: 315,
+      hp: 78, armor: 2, shield: 0.0, speed: 94,
+      attack: 28, damageType: 'blunt', cooldown: 1.24, range: 315,
       projType: 'arrow', projSpeed: 500,
       radius: 6.5, scale: 0.88, mass: 0.68, morale: 82,
       resists: { poison: 0.75 },
@@ -1973,8 +1973,8 @@
     sim_chimp: {
       id: 'sim_chimp', faction: 'simians', name: 'Chimp Spear-Leaper',
       role: 'pike', cost: 19, squadSize: 16,
-      hp: 138, armor: 7, shield: 0.0, speed: 96,
-      attack: 27, damageType: 'pierce', cooldown: 0.96, range: 30,
+      hp: 158, armor: 9, shield: 0.0, speed: 96,
+      attack: 30, damageType: 'pierce', cooldown: 0.96, range: 30,
       radius: 7.8, scale: 0.96, mass: 1.12, morale: 92,
       resists: { poison: 0.75 },
       traits: ['agile', 'antiLarge', 'charge'],
@@ -1984,8 +1984,8 @@
     sim_baboon: {
       id: 'sim_baboon', faction: 'simians', name: 'Alpha Mandrill Charger',
       role: 'cavalry', cost: 32, squadSize: 10,
-      hp: 235, armor: 11, shield: 0.0, speed: 146,
-      attack: 36, damageType: 'blunt', cooldown: 1.02, range: 26,
+      hp: 265, armor: 12, shield: 0.0, speed: 146,
+      attack: 40, damageType: 'blunt', cooldown: 1.02, range: 26,
       radius: 10.5, scale: 1.16, mass: 2.6, morale: 96,
       resists: { poison: 0.75 },
       traits: ['charge', 'frenzy', 'fear', 'agile'],
@@ -1995,8 +1995,8 @@
     sim_silverback: {
       id: 'sim_silverback', faction: 'simians', name: 'Silverback Bruiser',
       role: 'infantry', cost: 58, squadSize: 6,
-      hp: 350, armor: 11, shield: 0.0, speed: 74,
-      attack: 48, damageType: 'blunt', cooldown: 1.24, range: 30,
+      hp: 440, armor: 13, shield: 0.0, speed: 74,
+      attack: 58, damageType: 'blunt', cooldown: 1.24, range: 30,
       radius: 13.5, scale: 1.48, mass: 6.2, morale: 98,
       resists: { poison: 0.65, blunt: 0.78 },
       traits: ['cleave', 'fear', 'charge', 'large'],
@@ -2006,8 +2006,8 @@
     sim_kong: {
       id: 'sim_kong', faction: 'simians', name: 'Ironbark Alpha Kong',
       role: 'legendary', cost: 315, squadSize: 1,
-      hp: 2280, armor: 13, shield: 0.0, speed: 82,
-      attack: 104, damageType: 'blunt', cooldown: 1.46, range: 52,
+      hp: 2820, armor: 15, shield: 0.0, speed: 82,
+      attack: 128, damageType: 'blunt', cooldown: 1.46, range: 52,
       radius: 29, scale: 2.9, mass: 30.0, morale: 100,
       resists: { poison: 0.5, blunt: 0.7, fire: 1.2 },
       traits: ['cleave', 'fear', 'terror', 'fearless', 'large', 'stomp', 'charge'],

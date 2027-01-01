@@ -3014,7 +3014,7 @@
         this._spawnParticle(cx, cy, (this.rng() - 0.5) * 35, -20 + (this.rng() - 0.5) * 20, m.spell.color, 6 + this.rng() * 5, 0.45);
         if (m.t >= 1) {
           const sp = m.spell;
-          this.shockwaves.push({ x: m.x, y: m.y, r: 12, maxR: sp.radius * 1.25, color: sp.secondary || sp.color, life: 0.72, maxLife: 0.72 });
+          this.shockwaves.push({ x: m.x, y: m.y, r: 12, maxR: sp.radius * 1.25, color: sp.secondary || sp.color, life: 0.72, maxLife: 0.72, pillar: true });
           this.shockwaves.push({ x: m.x, y: m.y, r: 6, maxR: sp.radius * 0.85, color: sp.color, life: 0.48, maxLife: 0.48 });
           this.decalQueue.push({ type: sp.decal || 'crater', x: m.x, y: m.y, r: sp.radius * 0.85 });
           this.flashColor = sp.color || '#ff9933';
@@ -3427,7 +3427,7 @@
         if (this.smoulders.length < 16) {
           this.smoulders.push({ x: foe.x, y: foe.y, color: fCol, life: 15, maxLife: 15, r: 28 });
         }
-        this.shockwaves.push({ x: foe.x, y: foe.y, r: 10, maxR: 150, color: fCol, life: 0.9, maxLife: 0.9 });
+        this.shockwaves.push({ x: foe.x, y: foe.y, r: 10, maxR: 150, color: fCol, life: 0.9, maxLife: 0.9, pillar: true });
       }
       if (!foe.fearless && this.rng() < 0.45) {
         const shock = foe.def.role === 'legendary' || foe.def.role === 'unique' ? 28 : 2.5;
@@ -3477,7 +3477,8 @@
         if (tf.mode === 'low_hp') {
           const tfCol = tf.color || '#ff2b55';
           const tfIcon = tf.icon || '☾';
-          this.shockwaves.push({ x: u.x, y: u.y, r: 8, maxR: 92, color: tfCol, life: 0.65, maxLife: 0.65 });
+          this.shockwaves.push({ x: u.x, y: u.y, r: 8, maxR: 104, color: tfCol, life: 0.70, maxLife: 0.70, pillar: true });
+          this.shockwaves.push({ x: u.x, y: u.y, r: 4, maxR: 58, color: '#fff6c7', life: 0.42, maxLife: 0.42 });
           this.flashColor = tfCol;
           this.flashAlpha = Math.max(this.flashAlpha, 0.22);
           this.events.push({ type: tf.color === '#4ff5b4' ? 'gong' : 'roar' });
@@ -3500,20 +3501,25 @@
         u.extraTraits = [];
         this.shockwaves.push({ x: u.x, y: u.y, r: 4, maxR: 30, color: '#7a1936', life: 0.28, maxLife: 0.28 });
       }
-      // Swirling transformation particle burst tinted by form palette!
-      const isJadeTf = tf.color === '#4ff5b4';
-      const pCount = tf.mode === 'low_hp' ? 24 : 11;
+      // Swirling transformation particle burst tinted by actual form palette!
+      const tfBase = tf.color || '#ff335c';
+      const tfAccent = tf.color === '#4ff5b4' ? '#f0be4a'
+        : (tf.color === '#ffe64f' || tf.color === '#ff942e') ? '#ffffff'
+        : '#b84cf5';
+      const tfSmoke = tf.color === '#4ff5b4' ? '#124a34'
+        : tf.color === '#ffe64f' ? '#ffae24'
+        : tf.color === '#ff942e' ? '#5c2c12'
+        : '#361428';
+      const pCount = tf.mode === 'low_hp' ? 30 : 12;
       for (let k = 0; k < pCount; k++) {
         const a = (k / pCount) * Math.PI * 2 + this.rng() * 0.4;
-        const spd = 35 + this.rng() * (tf.mode === 'low_hp' ? 110 : 58);
+        const spd = 40 + this.rng() * (tf.mode === 'low_hp' ? 130 : 62);
         this._spawnParticle(
           u.x, u.y - 10,
-          Math.cos(a) * spd, Math.sin(a) * spd - 18,
-          isJadeTf
-            ? (k % 3 === 0 ? '#4ff5b4' : (k % 3 === 1 ? '#124a34' : '#f0be4a'))
-            : (k % 3 === 0 ? '#ff335c' : (k % 3 === 1 ? '#361428' : '#b84cf5')),
-          tf.mode === 'low_hp' ? 4.4 : 3.0,
-          0.45 + this.rng() * 0.28,
+          Math.cos(a) * spd, Math.sin(a) * spd - 24,
+          k % 3 === 0 ? tfBase : (k % 3 === 1 ? tfSmoke : tfAccent),
+          tf.mode === 'low_hp' ? 4.8 : 3.2,
+          0.48 + this.rng() * 0.30,
           k % 3 === 1
         );
       }

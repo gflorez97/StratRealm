@@ -1,6 +1,17 @@
 # StratRealm — Next Steps & Roadmap
 
 ## Recently Completed
+- **Battle VFX Overhaul, Alt-Form Sprite Fixes & `standard` (`5,000 pt`) 26-Faction Balance**:
+  - **Custom PNG Art Status**: Probed `image-generator` and hit an active HTTP 429 cooldown (`~3h38m` from `2027-01-01T15:18Z`); the remaining **28** pose-0 custom PNGs (`lyc_*` except packed `alt_werewolf_0`, `clk_*`, `sim_*`, `sai_*`, `alt_alpha_lycan`, `alt_super_saiyan`, `alt_great_ape`, `alt_golden_legend`) stay queued for the next quota reset.
+  - **Fallback Sprite Bug Fixes (`js/render/sprites.js`)**:
+    - Fixed `alt_great_ape` (was falling through to frost giant → now **52×50 brown-furred Great Ape** in blue/white Saiyan battle armor, `avgRGB=(87,66,53)`), `alt_alpha_lycan` & `alt_werewolf` (were falling through to vampire bat → now **48×44 Dread Fenrir Alpha** & **38×38 Bloodmoon Werewolf**), `alt_super_saiyan` & `alt_golden_legend` (were falling through to `jedi_master` → now golden-haired aura fighters), and `sim_kong` (was falling through to frost giant → now **52×50 charcoal Silverback Alpha Kong**, `avgRGB=(58,64,57)`).
+  - **3D/Simulation Battle VFX Overhaul (`js/render/renderer3d.js`, `js/engine/simulation.js`)**:
+    - Replaced flat square particles with a soft radial `CanvasTexture` (`size: 13.5`, `alphaTest: 0.08`).
+    - Expanded `beamMesh` (`512 → 1024`) to render **thick glowing additive crescent melee slash arcs** (with razor `#ffffff` core), **vertical sky-flare pillars** on transforms/meteors/legendary deaths, and **dual-core energy projectile trails with brief muzzle cross-flares**.
+    - Fixed `hitFlash` & `uSpellCol` additive bleaching in the unit sprite shader so swarmed giants/Oozaru keep rich fur & armor colors (`final_step_101.png`, zero console errors), switched `transformFlash` from crimson-pink to warm gold, tinted transform particle bursts per form color, added pulsing ground aura rings on transformed units, added a radial impact screen vignette, and enriched corpse blood droplets, crater soot rings, and gold/arcane scorch runes.
+  - **`standard` (`5,000 pt`) Multi-Biome 26-Faction Balance (`15/26 → 20/26` in `33–67%`, all `26/26` in `29–70%`)**:
+    - Calibrated combined-arms & Legendary costs/stats across `samurai` (`95% → 46%`), `mechs` (`73% → 44%`), `jedi` (`75% → 61%`), `eldritch` (`79% → 69%`), `angels` (`75% → 33%`), `xenos` (`69% → 50%`), `dwarves` (`65% → 50%`), `celestial` (`71% → 45%`), `grail` (`71% → 54%`), `hoplites` (`24% → 54%`), `undead` (`29% → 51%`), `simians` (`23% → 63%`), `clockwork` (`33% → 70%`), `napoleonic` (`9% → 29%`), keeping `saiyans` at **`56%`** (`4u/4,810g`) and `marines` at **`41%`**.
+    - Re-verified post-buff solo duels: `1× sai_prince` (`4,000g`) beat `330` Hoplites (`6,391/8,340 HP`, `211` slain + routed) and `1× jed_grandmaster` (`480g`) beat `40` Hoplites (`1,491/1,776 HP`, `38` slain); `verify_realism.mjs` `7/7` passed.
 - **Lore-Accurate 26-Faction Balance & Dramatic Cost Scaling (`26/26` in `33–65%` Band)**:
   - **Dramatic Power-vs-Cost Scaling (`js/data/units.js`, `js/data/presets.js`, `js/engine/gauntlet.js`)**:
     - Scaled gold costs aggressively to match lore instead of homogenizing unit stats — **Star-Ape Warriors (`saiyans`)** now cost `560–4,000g` per warrior (`3u/2,570g` at `skirmish`, `4u/4,810g` at `standard`, `6u/9,370g` at `epic`, `11u/14,240g` at `legendary` vs `157–893` Hoplites).

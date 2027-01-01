@@ -279,24 +279,24 @@ const BILLBOARD_FRAG = /* glsl */ `
     // Gentle biome ambient tint (~15%) so palettes stay rich & authentic (toneMapped: false!)
     col *= mix(vec3(1.0), uAmbientTint, 0.18);
 
-    // Pooled dynamic spell glow illuminating nearby sprites
+    // Pooled dynamic spell glow illuminating nearby sprites without bleaching outlines!
     for (int i = 0; i < 6; i++) {
       float rad = uSpellPos[i].w;
       if (rad > 1.0) {
         float d = length(uSpellPos[i].xyz - vPosW);
         if (d < rad) {
           float att = 1.0 - (d / rad);
-          col += uSpellCol[i] * (att * att) * 0.58;
+          col += uSpellCol[i] * (att * att) * 0.30 * mix(vec3(0.32), col, 0.55);
         }
       }
     }
 
-    // Hit flash & vampire/hero transform flash
+    // Crisp hit flash (capped so swarmed giants/oozaru keep their fur & armor colors!) & transform flash
     if (vFx.x > 0.01) {
-      col = mix(col, vec3(1.0, 0.96, 0.84), clamp(vFx.x * 2.4, 0.0, 0.68));
+      col = mix(col, vec3(1.0, 0.94, 0.78), clamp(vFx.x * 1.65, 0.0, 0.42));
     }
     if (vFx.y > 0.01) {
-      col = mix(col, vec3(1.0, 0.25, 0.38), clamp(vFx.y * 2.0, 0.0, 0.72));
+      col = mix(col, vec3(1.0, 0.92, 0.62), clamp(vFx.y * 1.85, 0.0, 0.62));
     }
 
     gl_FragColor = vec4(col, vFx.w);
@@ -559,7 +559,7 @@ class BattleRenderer3D {
     this.meteorMesh.renderOrder = 6;
     this.fxGroup.add(this.meteorMesh);
 
-    // 6. Dynamic 3D particle cloud (blood, bone, smoke, sparks, dust)
+    // 6. Dynamic 3D particle cloud with crisp circular/diamond sprite texture (no harsh square bricks!)
     const maxPart = 2400;
     this.partPosArr = new Float32Array(maxPart * 3);
     this.partColArr = new Float32Array(maxPart * 3);
@@ -567,12 +567,26 @@ class BattleRenderer3D {
     ptGeo.setAttribute('position', new THREE.BufferAttribute(this.partPosArr, 3));
     ptGeo.setAttribute('color', new THREE.BufferAttribute(this.partColArr, 3));
     ptGeo.setDrawRange(0, 0);
+    const ptCv = document.createElement('canvas');
+    ptCv.width = 16; ptCv.height = 16;
+    const ptCtx = ptCv.getContext('2d');
+    const ptGrad = ptCtx.createRadialGradient(8, 8, 1.5, 8, 8, 7.8);
+    ptGrad.addColorStop(0, 'rgba(255,255,255,1)');
+    ptGrad.addColorStop(0.55, 'rgba(255,255,255,0.90)');
+    ptGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    ptCtx.fillStyle = ptGrad;
+    ptCtx.fillRect(0, 0, 16, 16);
+    this.particleTex = new THREE.CanvasTexture(ptCv);
+    this.particleTex.magFilter = THREE.LinearFilter;
+    this.particleTex.minFilter = THREE.LinearFilter;
     this.partMat = new THREE.PointsMaterial({
-      size: 8.5,
+      size: 13.5,
+      map: this.particleTex,
+      alphaTest: 0.08,
       sizeAttenuation: true,
       vertexColors: true,
       transparent: true,
-      opacity: 0.94,
+      opacity: 0.96,
       depthWrite: false,
       toneMapped: false
     });
@@ -581,8 +595,8 @@ class BattleRenderer3D {
     this.partPoints.renderOrder = 6;
     this.fxGroup.add(this.partPoints);
 
-    // 7. Thick additive 3D beams, lightning ribbons, meteor & projectile energy trails
-    const maxBeams = 512;
+    // 7. Thick additive 3D beams, lightning ribbons, glowing melee slashes, sky-pillars & projectile trails
+    const maxBeams = 1024;
     const bGeo = new THREE.BoxGeometry(1, 1, 1);
     this.beamMat = new THREE.MeshBasicMaterial({
       color: '#ffffff',
@@ -729,9 +743,11 @@ class BattleRenderer3D {
       if (d.type === 'corpse') {
         ctx.rotate(d.angle || 0);
         const br = Math.min(20, d.r * 0.72);
-        ctx.fillStyle = rgba(d.bloodCol || '#5c0d12', 0.62);
-        ctx.beginPath(); ctx.ellipse(br * 0.15, 0, br * 1.05, br * 0.62, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = rgba(d.color || '#662222', 0.76);
+        ctx.fillStyle = rgba(d.bloodCol || '#5c0d12', 0.64);
+        ctx.beginPath(); ctx.ellipse(br * 0.15, 0, br * 1.08, br * 0.64, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(br * 1.15, br * 0.45, Math.max(1.5, br * 0.22), 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(-br * 0.85, -br * 0.48, Math.max(1.2, br * 0.18), 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = rgba(d.color || '#662222', 0.78);
         ctx.beginPath(); ctx.ellipse(0, 0, Math.min(14, d.r * 0.58), Math.min(7, d.r * 0.28), 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = 'rgba(22,16,15,0.52)';
         ctx.fillRect(-Math.min(12, d.r * 0.65), -1.2, Math.min(24, d.r * 1.3), 2.2);
@@ -753,20 +769,28 @@ class BattleRenderer3D {
         ctx.fillRect(-d.r * 0.4, -d.r * 0.3, d.r * 0.8, d.r * 0.55);
       } else if (d.type === 'crater') {
         const g = ctx.createRadialGradient(0, 0, d.r * 0.1, 0, 0, d.r);
-        g.addColorStop(0, 'rgba(18, 12, 10, 0.88)');
-        g.addColorStop(0.5, 'rgba(42, 22, 14, 0.60)');
-        g.addColorStop(0.8, 'rgba(255, 110, 25, 0.22)');
+        g.addColorStop(0, 'rgba(14, 9, 8, 0.92)');
+        g.addColorStop(0.45, 'rgba(42, 20, 12, 0.66)');
+        g.addColorStop(0.75, 'rgba(255, 118, 28, 0.30)');
         g.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.arc(0, 0, d.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(20, 12, 10, 0.55)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(0, 0, d.r * 0.68, 0, Math.PI * 2); ctx.stroke();
       } else if (d.type === 'scorch' || d.type === 'scorch_gold' || d.type === 'scorch_arcane') {
-        const tint = d.type === 'scorch_gold' ? 'rgba(255, 200, 60, 0.28)' :
-                     d.type === 'scorch_arcane' ? 'rgba(170, 95, 255, 0.28)' : 'rgba(22, 14, 12, 0.46)';
+        const tint = d.type === 'scorch_gold' ? 'rgba(255, 206, 68, 0.34)' :
+                     d.type === 'scorch_arcane' ? 'rgba(176, 102, 255, 0.34)' : 'rgba(22, 14, 12, 0.48)';
         const g = ctx.createRadialGradient(0, 0, 2, 0, 0, d.r);
         g.addColorStop(0, tint);
         g.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.arc(0, 0, d.r, 0, Math.PI * 2); ctx.fill();
+        if (d.type === 'scorch_gold' || d.type === 'scorch_arcane') {
+          ctx.strokeStyle = d.type === 'scorch_gold' ? 'rgba(255, 232, 120, 0.42)' : 'rgba(205, 140, 255, 0.42)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(0, 0, d.r * 0.62, 0, Math.PI * 2); ctx.stroke();
+        }
       } else if (d.type === 'frost') {
         const g = ctx.createRadialGradient(0, 0, 4, 0, 0, d.r);
         g.addColorStop(0, 'rgba(220, 248, 255, 0.50)');
@@ -1825,9 +1849,12 @@ class BattleRenderer3D {
       this._tmpMat.compose(this._tmpPos, this._tmpQuat, this._tmpScale);
       this.shadowMesh.setMatrixAt(shCount++, this._tmpMat);
 
-      // Selected, legendary/unique, veteran, casting & shield ground rings
+      // Selected, legendary/unique, transformed aura, veteran, casting & shield ground rings
       if (u.id === selectedId) {
         pushRing(u.x, groundY, u.y, uR + 10, '#ffe57f', nx, ny, nz);
+      } else if (u.transformed && u.def.transform) {
+        const pulse = 1 + Math.sin(tNow * 9 + u.id) * 0.10;
+        pushRing(u.x, groundY, u.y, (uR + 12) * pulse, u.def.transform.color || '#ffe64f', nx, ny, nz);
       } else if (u.def.role === 'legendary' || u.def.role === 'unique') {
         const col = (u.def.visual && u.def.visual.glow) || '#ffe48a';
         pushRing(u.x, groundY, u.y, uR + 11, col, nx, ny, nz);
@@ -2041,22 +2068,64 @@ class BattleRenderer3D {
       pushRibbon(tx0, ty0, tz0, cx, cy, cz, 14, (m.spell && m.spell.color) || '#ff7a24');
       pushRibbon(tx0, ty0, tz0, cx, cy, cz, 6, '#fff4bf');
     }
-    // Crisp glowing motion streaks behind high-energy projectiles & artillery!
+    // Crisp glowing dual-core motion streaks & brief muzzle cross-flares behind high-energy projectiles & artillery!
     if (!this.perfMode) for (let i = 0; i < sim.projectiles.length; i++) {
       const p = sim.projectiles[i];
-      if ((p.t || 0) < 0.04) continue;
-      if (p.type !== 'plasma_bolt' && p.type !== 'laser_orb' && p.type !== 'bolt_round' &&
-          p.type !== 'firebomb' && p.type !== 'boulder_lava' && p.type !== 'ballista_bolt' &&
-          p.type !== 'missile' && p.type !== 'arc_bolt' && !(p.type && p.type.indexOf('orb_') === 0)) continue;
-      const tTail = Math.max(0, p.t - 0.14);
+      const ptNow = p.t || 0;
+      const isEnergy = p.type === 'plasma_bolt' || p.type === 'laser_orb' || p.type === 'bolt_round' ||
+                       p.type === 'firebomb' || p.type === 'boulder_lava' || p.type === 'ballista_bolt' ||
+                       p.type === 'missile' || p.type === 'arc_bolt' || (p.type && p.type.indexOf('orb_') === 0);
+      if (!isEnergy) continue;
+      const pCol = projColor(p);
+      // Brief bright muzzle flash cross-flare at firing point!
+      if (ptNow < 0.065) {
+        const mgy = Math.max(this.waterY, this._walkH(terrain, p.sx, p.sy)) + 16;
+        const mSz = (p.type === 'firebomb' || p.type === 'boulder_lava') ? 16 : 9;
+        pushRibbon(p.sx - mSz, mgy, p.sy, p.sx + mSz, mgy, p.sy, mSz * 0.45, pCol);
+        pushRibbon(p.sx, mgy - mSz * 0.7, p.sy, p.sx, mgy + mSz * 0.7, p.sy, mSz * 0.35, '#ffffff');
+      }
+      if (ptNow < 0.03) continue;
+      const tTail = Math.max(0, ptNow - 0.16);
       const tx0 = p.sx + (p.tx - p.sx) * tTail;
       const tz0 = p.sy + (p.ty - p.sy) * tTail;
       const gy0 = Math.max(this.waterY, this._walkH(terrain, tx0, tz0));
       const gy1 = Math.max(this.waterY, this._walkH(terrain, p.x, p.y));
       const y0 = gy0 + Math.sin(tTail * Math.PI) * (p.arcH || 0) + 16;
-      const y1 = gy1 + Math.sin(p.t * Math.PI) * (p.arcH || 0) + 16;
-      const thick = (p.type === 'boulder_lava' || p.type === 'firebomb') ? 6.5 : 3.2;
-      pushRibbon(tx0, y0, tz0, p.x, y1, p.y, thick, projColor(p));
+      const y1 = gy1 + Math.sin(ptNow * Math.PI) * (p.arcH || 0) + 16;
+      const thick = (p.type === 'boulder_lava' || p.type === 'firebomb') ? 8.0 : (p.type && p.type.indexOf('orb_') === 0 ? 5.6 : 3.8);
+      pushRibbon(tx0, y0, tz0, p.x, y1, p.y, thick, pCol);
+      pushRibbon(tx0, y0, tz0, p.x, y1, p.y, thick * 0.42, '#fffef0');
+    }
+    // Thick, glowing additive crescent melee slash arcs (far clearer than 1px WebGL lines!)
+    const maxSlashRibbons = this.perfMode ? 36 : 96;
+    for (let i = 0; i < sim.slashes.length && i < maxSlashRibbons; i++) {
+      const sl = sim.slashes[i];
+      const a = clamp((sl.life !== undefined ? sl.life : 0.18) / Math.max(0.01, sl.maxLife || 0.22), 0.15, 1);
+      const hy = this._walkH(terrain, sl.x, sl.y) + 17;
+      const ang = sl.angle || 0;
+      const r = sl.radius || 22;
+      const col = sl.color || '#ffe49e';
+      const th = Math.max(1.8, (r >= 32 ? 4.8 : 3.0) * a);
+      for (let k = 0; k < 3; k++) {
+        const a0 = ang - 0.85 + k * 0.56;
+        const a1 = a0 + 0.58;
+        const x0 = sl.x + Math.cos(a0) * r, z0 = sl.y + Math.sin(a0) * r;
+        const x1 = sl.x + Math.cos(a1) * r, z1 = sl.y + Math.sin(a1) * r;
+        pushRibbon(x0, hy, z0, x1, hy, z1, th, col);
+        pushRibbon(x0, hy, z0, x1, hy, z1, th * 0.24, '#ffffff');
+      }
+    }
+    // Dramatic vertical sky-flare pillars on transformations, meteor impacts & legendary deaths!
+    for (let i = 0; i < sim.shockwaves.length; i++) {
+      const s = sim.shockwaves[i];
+      if (!s.pillar && (s.maxR || 0) < 115) continue;
+      const a = clamp(s.life / Math.max(0.01, s.maxLife), 0, 1);
+      if (a <= 0.08) continue;
+      const gy = this._walkH(terrain, s.x, s.y);
+      const ph = 240 * (0.4 + 0.6 * a);
+      const pw = Math.max(5, 22 * a);
+      pushRibbon(s.x, gy, s.y, s.x, gy + ph, s.y, pw, s.color || '#ffe64f');
+      pushRibbon(s.x, gy, s.y, s.x, gy + ph * 0.88, s.y, pw * 0.42, '#ffffff');
     }
     for (let i = 0; i < sim.chains.length; i++) {
       const ch = sim.chains[i];
@@ -2413,9 +2482,15 @@ class BattleRenderer3D {
       this._drawWeather2D(ctx, biome, vw, vh, this._elapsed * (1 + esc * 0.65));
     }
 
-    // 6. Subtle screen-space flash on meteors/legendary deaths/horn
+    // 6. Subtle screen-space flash & radial impact vignette on meteors/transforms/legendary deaths/horn
     if (sim.flashAlpha > 0.01) {
-      ctx.fillStyle = rgba(sim.flashColor || '#fff2cc', Math.min(0.45, sim.flashAlpha));
+      const fa = Math.min(0.45, sim.flashAlpha);
+      ctx.fillStyle = rgba(sim.flashColor || '#fff2cc', fa * 0.72);
+      ctx.fillRect(0, 0, vw, vh);
+      const vig = ctx.createRadialGradient(vw * 0.5, vh * 0.5, Math.min(vw, vh) * 0.25, vw * 0.5, vh * 0.5, Math.max(vw, vh) * 0.72);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, rgba(sim.flashColor || '#ffe47a', Math.min(0.55, fa * 1.45)));
+      ctx.fillStyle = vig;
       ctx.fillRect(0, 0, vw, vh);
     }
 
@@ -2739,6 +2814,7 @@ class BattleRenderer3D {
     this.shadowBlobTex.dispose();
     if (this.atlasTex) this.atlasTex.dispose();
     if (this.bgTex) this.bgTex.dispose();
+    if (this.particleTex) this.particleTex.dispose();
     this._zoneGeoTemplate.dispose();
     this._swGeoTemplate.dispose();
     for (const m of this.zonePool) {
