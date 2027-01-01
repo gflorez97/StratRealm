@@ -1,6 +1,17 @@
 # StratRealm — Next Steps & Roadmap
 
 ## Recently Completed
+- **8 New Custom Sprites (`146` Custom Units / `356` PNGs), Replay Theater, Stereo WebAudio, Calm Hitstop/Follow Cam & `SR1:` Share Codes**:
+  - **Custom Pixel Art (`assets/sprites/`, `manifest.js`, `manifest.json`)**:
+    - Caught the `19:57 CET` quota reset and packed **8 new pose-0 PNGs** (`0` orphans, `0` broken refs, `138 → 146` units, `348 → 356` PNGs): **Bloodmoon Pack (`6/7`!)** — `lyc_pup_0`, `lyc_hunter_0`, `lyc_direwolf_0`, `lyc_werewolf_0`, `lyc_howler_0`, `alt_alpha_lycan_0` (`128×128`); **Brass Automatons (`2/6`)** — `clk_musket_0`, `clk_crawler_0`. Verified live in 3D (`final_step_223.png`: zero magenta fringe, zero 4xx/5xx, zero console errors).
+    - Remaining **20** pose-0 PNGs (`lyc_alpha`, `clk_halberd`, `clk_gyro`, `clk_arcsmith`, `clk_juggernaut`, `6` `sim_*`, `6` `sai_*`, `alt_super_saiyan`, `alt_great_ape`, `alt_golden_legend`) hit the weekly HTTP 429 cap (`~118h10m` reset from `18:59Z`).
+  - **#1 Playable Replay Theater & Event Bookmarks** (`index.html`, `css/style.css`, `js/main.js`, `js/ui/ui.js`): added `▶/⏸`, `1×/2×/4×` auto-playback, and clickable bookmark pips (`⚔ First Blood`, `⚡ Transform`, `🌉 Bridge Collapse`, `☠ Boss Phase II`, `♛ Champion Fallen`). Verified live in `final_step_181.png`.
+  - **#2 Spatial Stereo WebAudio & Reactive Intensity** (`js/audio/sound.js`, `js/main.js`): routed battle SFX through `StereoPannerNode` tied to world `x` (safe non-panner fallback) plus a subtle drum/drone intensity layer scaling gently with casualties.
+  - **#7 Calm Visual Hitstop & Follow Cam (`F`)** (`js/main.js`, `js/engine/director.js`): visual-only `32–42ms` impact freeze with a `2.5s` cooldown (skipped under `reducedMotion`, limited to `titan_fall`, `boss_phase2`, and first 2 `transform`s); pressing `F` with a living unit selected toggles smooth Follow Cam (`smoothing=5.2`), otherwise unlocks and fits the world.
+  - **#8 Shareable Base64 Scenario Codes (`SR1:`)** (`js/main.js`, `js/ui/ui.js`, `index.html`): added `🔗 Code` / `📋 Paste` in Setup and automatic `#sc=...` URL hash boot loading (round-trip tested + `✓ Copied!` verified live).
+  - **#6 `epic` (`9,000 pt`) Multi-Legendary Sweep (52 battles across 8 biomes, 4 games/realm)**:
+    - Confirmed **`saiyans 50%`**, `dwarves 55%`, `jedi 55%`, `mechs 53%`, `lizardmen 50%`, `tercios 45%`, `simians 45%`, `angels 65%`, `axis 38%`, `napoleonic 38%`, `dragons 38%`, `cyberpunk 35%`, `elves 33%` scaled smoothly into multi-Legendary battles.
+    - Applied surgical multi-Legendary cost trims for the 5 scaling spikes (`eldritch 95%`: `eld_sleeper 510→560`, `eld_shoggoth 72→78`; `samurai 90%`: `sam_oni 330→365`, `sam_onmyoji 86→96`; `marines 88%`: `mar_dreadnought 440→490`, `mar_tactical 78→84`; `vampires 88%`: `vam_count 275→315`, `vam_knight 46→50`; `undead 88%`: `und_colossus 210→240`, `und_skeleton hp 70→66`) and nudged `celestial` (`10%`: `chi_emperor 345→315`, `chi_guandao 38→35`). *(Follow-up `epic` re-sweep queued whenever needed to measure post-tweak rates.)*
 - **Matchup Intel & 12× Sim Lab + `26/26` `standard` (`5,000 pt`) Band Verification**:
   - **Custom PNG Art Status**: Re-probed `image-generator` at `18:22Z`; HTTP 429 cooldown dropped to **`35m`** (resets ~`18:57Z` / `19:57 CET`). Remaining **28** pose-0 PNGs stay queued for right after the reset.
   - **Pre-Battle Matchup Intel & 12× Monte Carlo Balance Lab** (`📊 Intel` in Custom Setup: `index.html`, `css/style.css`, `js/ui/ui.js`):
@@ -82,19 +93,15 @@
 
 ---
 
-## 1. Custom Pixel Art — 4 New Realms & Animation Poses
-- Generate pose `0` custom PNGs for the remaining **28** new-realm units & alt forms (`lyc_*` except packed `alt_werewolf_0`, `clk_*`, `sim_*`, `sai_*`, `alt_alpha_lycan`, `alt_super_saiyan`, `alt_great_ape`, `alt_golden_legend`) once image-gen quota resets, plus attack/walk poses (`1`, `2`) for the pose-0-only sprites.
-- Note: **100% of the original 23 realms now have custom pose-0 PNGs (`348/348` clean manifest).**
+## 1. Custom Pixel Art — 20 Remaining New-Realm Pose-0 Sprites & Animation Poses
+- Generate pose `0` custom PNGs for the remaining **20** units & alt forms once the weekly image-gen quota resets (`~118h` from `2027-01-01T18:59Z`): `lyc_alpha`, `clk_halberd`, `clk_gyro`, `clk_arcsmith`, `clk_juggernaut`, all `6` `sim_*`, all `6` `sai_*`, `alt_super_saiyan`, `alt_great_ape`, and `alt_golden_legend`, plus poses `1,2` variants.
+- Note: **146 custom units (`356/356` clean manifest PNGs)** are now packed — including **100%** of the original 23 realms and **6/7** of `lycan`!
 
 ## 2. Deep, Professional Pure-Autobattler Improvements (Roadmap Ideas)
-- **Playable Replay Theater & Event Bookmarks**: Upgrade `#replay-scrubber-bar` (currently drag-only) with **`▶ Play / ⏸` auto-playback**, speed selector, and clickable timeline pips for **First Blood**, **First Transform**, **Bridge Collapse**, **Boss Phase II**, and **Legendary Falls** (plus optional WebM clip capture).
-- **Spatial Stereo WebAudio & Battle-Intensity Music** (`js/audio/sound.js`): Pass world `x` into `StereoPannerNode` so gunfire, dragon roars, and saber clashes pan across left/right speakers; add a dynamic ambient intensity layer (calm war drums → brass clash → boss choir).
 - **Army Battle Plans / Doctrines (Zero Manual Micro)**: Preset formation + order blueprints (*Phalanx Box*, *Refused Flank*, *Hammer & Anvil*, *Double Envelopment*, *Reserve Counter*) applied with one click in Custom Setup.
 - **Persistent Dynasty Ladder & Rivalry Matrix**: Cross-session Elo leaderboard and head-to-head record matrix across all 26 realms persisted in `localStorage` from watched battles & Tournaments (plus **Auto-Run Full Cup** button inside `tournament.js`).
 - **Counter Tags & Synergies on Unit Cards**: Crisp corner counter badges (`vs Air`, `vs Large`, `vs Armor`, `Transforms`), plus optional faction-wide passive banners (*Phalanx Wall*, *Pack Howl*, *Ki Ascension*).
-- **Automated `10,000 pt` / `epic` Balance Sweep**: Now that `skirmish` and `standard` are both `26/26` in band, run a periodic `epic` (`9,000 pt`) check verifying multi-Legendary synergies (e.g., `sai_prince` + `sai_ozaru` + `sai_sage`).
-- **Camera Hitstop & Micro-Follow**: Brief subtle impact pause (`25–45ms` visual only, never mutating simulation dt) on Legendary deaths, Solar Beams, and Oozaru/Dragon ascensions + optional smooth follow-cam on the selected unit's kills (`F` key).
-- **Shareable Base64 Scenario Codes & Curated Pack**: Short copy-pasteable scenario URL hash / code alongside JSON Export/Import.
+- **Highlight Reel / WebM Clip Export**: Optional `MediaRecorder` clip capture inside the Playable Replay Theater.
 
 ## 4. Technical Horizon
 - **Future backend option**: Re-evaluate migrating `js/render/renderer3d.js` internally from `WebGLRenderer` (WebGL 2) to `WebGPURenderer` + TSL once browser/mobile WebGPU support matures (keeping simulation, data, and UI untouched).

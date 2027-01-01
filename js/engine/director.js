@@ -171,7 +171,8 @@
         this._clampTargets(viewW, viewH);
       }
 
-      const smooth = 1 - Math.exp(-8.5 * dt);
+      const followSmoothing = this.followUnitId !== -1 ? 5.2 : 8.5;
+      const smooth = 1 - Math.exp(-followSmoothing * dt);
       this.x += (this.targetX - this.x) * smooth;
       this.y += (this.targetY - this.y) * smooth;
       this.zoom += (this.targetZoom - this.zoom) * smooth;

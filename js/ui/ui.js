@@ -419,6 +419,23 @@
       el('btn-mode-saved').addEventListener('click', () => { app.sound.unlock(); this.openSavedArmiesModal(null); });
       el('btn-title-quick').addEventListener('click', () => { app.sound.unlock(); app.launchRandomBattle(); });
 
+      const btnCode = el('btn-copy-code');
+      if (btnCode) btnCode.addEventListener('click', () => {
+        const out = app.copyScenarioCode();
+        btnCode.textContent = '✓ Copied!';
+        btnCode.title = out.slice(0, 90) + '...';
+        setTimeout(() => { btnCode.textContent = '🔗 Code'; }, 1400);
+      });
+      const btnPasteCode = el('btn-paste-code');
+      if (btnPasteCode) btnPasteCode.addEventListener('click', () => {
+        const raw = window.prompt('Paste StratRealm share link or SR1: scenario code:');
+        if (!raw) return;
+        try {
+          app.importScenarioCode(raw);
+        } catch (err) {
+          alert('Could not load scenario code: ' + err.message);
+        }
+      });
       const expBtn = el('btn-export-scenario');
       if (expBtn) expBtn.addEventListener('click', () => { app.exportScenarioJson(); });
       const impBtn = el('btn-import-scenario');
@@ -545,8 +562,15 @@
       }
       const btnVicRep = el('btn-vic-replay');
       if (btnVicRep) btnVicRep.addEventListener('click', () => app.openReplayScrubber());
+      const repPlay = el('btn-replay-play');
+      if (repPlay) repPlay.addEventListener('click', () => app.toggleReplayPlay());
+      const repSpd = el('btn-replay-speed');
+      if (repSpd) repSpd.addEventListener('click', () => app.cycleReplaySpeed());
       const repRange = el('replay-range');
-      if (repRange) repRange.addEventListener('input', (e) => app.scrubReplay(parseInt(e.target.value, 10)));
+      if (repRange) repRange.addEventListener('input', (e) => {
+        if (app.replayPlaying) { app.replayPlaying = false; this.syncReplayControls(); }
+        app.scrubReplay(parseInt(e.target.value, 10));
+      });
       const repClose = el('btn-replay-close');
       if (repClose) repClose.addEventListener('click', () => app.closeReplayScrubber());
       const lfEnable = el('btn-lowfps-enable');
@@ -812,6 +836,31 @@
       if (lbl && fr) lbl.textContent = String(fr.time).padStart(2, '0') + 's · ' + fr.alive0 + ' vs ' + fr.alive1;
       const rg = el('replay-range');
       if (rg) rg.value = String(idx);
+    }
+
+    syncReplayControls() {
+      const pb = el('btn-replay-play');
+      if (pb) pb.textContent = this.app.replayPlaying ? '⏸' : '▶';
+      const sb = el('btn-replay-speed');
+      if (sb) sb.textContent = (this.app.replaySpeed || 1) + '×';
+    }
+
+    renderReplayBookmarks(bookmarks, totalFrames) {
+      const wrap = el('replay-bookmarks');
+      if (!wrap) return;
+      const maxIdx = Math.max(1, (totalFrames || 1) - 1);
+      wrap.innerHTML = (bookmarks || []).map(b => {
+        const pct = Math.max(0, Math.min(100, (b.idx / maxIdx) * 100));
+        return '<button type="button" class="replay-pip" style="left:' + pct.toFixed(1) + '%;border-color:' + b.color + ';color:' + b.color + '" data-bm-idx="' + b.idx + '" title="' + b.label + ' (' + b.time + 's)">' + b.icon + '</button>';
+      }).join('');
+      wrap.querySelectorAll('[data-bm-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.app.replayPlaying = false;
+          this.syncReplayControls();
+          this.app.scrubReplay(parseInt(btn.dataset.bmIdx, 10));
+        });
+      });
+      this.syncReplayControls();
     }
 
     syncControls() {

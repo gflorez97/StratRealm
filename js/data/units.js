@@ -390,7 +390,7 @@
     und_skeleton: {
       id: 'und_skeleton', faction: 'undead', name: 'Bone Spearman',
       role: 'pike', cost: 7, squadSize: 38,
-      hp: 70, armor: 3, shield: 0.22, speed: 66,
+      hp: 66, armor: 3, shield: 0.22, speed: 66,
       attack: 15, damageType: 'pierce', cooldown: 1.06, range: 25,
       radius: 7, scale: 0.92, mass: 0.72, morale: 100,
       resists: { pierce: 0.55, poison: 0.0, frost: 0.7, sacred: 1.28, fire: 1.25, blunt: 1.3 },
@@ -434,7 +434,7 @@
     },
     und_colossus: {
       id: 'und_colossus', faction: 'undead', name: 'Bone Colossus',
-      role: 'legendary', cost: 210, squadSize: 1,
+      role: 'legendary', cost: 240, squadSize: 1,
       hp: 2180, armor: 19, shield: 0.0, speed: 48,
       attack: 102, damageType: 'blunt', cooldown: 1.75, range: 46,
       radius: 24, scale: 2.4, mass: 15.0, morale: 100,
@@ -475,7 +475,7 @@
     },
     mar_tactical: {
       id: 'mar_tactical', faction: 'marines', name: 'Tactical Marine',
-      role: 'ranged', cost: 78, squadSize: 12,
+      role: 'ranged', cost: 84, squadSize: 12,
       hp: 210, armor: 16, shield: 0.14, speed: 62, energyShield: 55,
       attack: 30, damageType: 'pierce', cooldown: 1.08, range: 295,
       projType: 'bolt_round', projSpeed: 600,
@@ -510,7 +510,7 @@
     },
     mar_dreadnought: {
       id: 'mar_dreadnought', faction: 'marines', name: 'Iron Dreadnought',
-      role: 'legendary', cost: 440, squadSize: 1,
+      role: 'legendary', cost: 490, squadSize: 1,
       hp: 1480, armor: 18, shield: 0.12, speed: 44, energyShield: 240,
       attack: 66, damageType: 'pierce', cooldown: 1.72, range: 300,
       projType: 'bolt_round', projSpeed: 640, splash: 32,
@@ -798,7 +798,7 @@
     },
     eld_shoggoth: {
       id: 'eld_shoggoth', faction: 'eldritch', name: 'Shoggoth Mass',
-      role: 'infantry', cost: 72, squadSize: 8,
+      role: 'infantry', cost: 78, squadSize: 8,
       hp: 270, armor: 8, shield: 0.0, speed: 62,
       attack: 36, damageType: 'blunt', cooldown: 1.25, range: 26,
       radius: 13, scale: 1.42, mass: 4.2, morale: 100,
@@ -820,7 +820,7 @@
     },
     eld_sleeper: {
       id: 'eld_sleeper', faction: 'eldritch', name: 'The Deep Sleeper',
-      role: 'legendary', cost: 510, squadSize: 1,
+      role: 'legendary', cost: 560, squadSize: 1,
       hp: 1850, armor: 14, shield: 0.18, speed: 78,
       attack: 88, damageType: 'arcane', cooldown: 1.65, range: 60,
       mana: 140, manaRegen: 13,
@@ -896,7 +896,7 @@
     },
     sam_onmyoji: {
       id: 'sam_onmyoji', faction: 'samurai', name: 'Onmyoji Mystic',
-      role: 'mage', cost: 86, squadSize: 2,
+      role: 'mage', cost: 96, squadSize: 2,
       hp: 102, armor: 5, shield: 0.1, speed: 58,
       attack: 19, damageType: 'arcane', cooldown: 1.7, range: 335,
       projType: 'orb_cyan', projSpeed: 420,
@@ -910,7 +910,7 @@
     },
     sam_oni: {
       id: 'sam_oni', faction: 'samurai', name: 'Shogun Oni Titan',
-      role: 'legendary', cost: 330, squadSize: 1,
+      role: 'legendary', cost: 365, squadSize: 1,
       hp: 1980, armor: 16, shield: 0.0, speed: 68,
       attack: 98, damageType: 'blunt', cooldown: 1.56, range: 44,
       mana: 100, manaRegen: 9,
@@ -1271,7 +1271,7 @@
     },
     vam_knight: {
       id: 'vam_knight', faction: 'vampires', name: 'Blood Knight',
-      role: 'cavalry', cost: 46, squadSize: 10,
+      role: 'cavalry', cost: 50, squadSize: 10,
       hp: 221, armor: 15, shield: 0.22, speed: 146,
       attack: 44, damageType: 'pierce', cooldown: 1.18, range: 32,
       radius: 13.5, scale: 1.24, mass: 3.6, morale: 100,
@@ -1296,7 +1296,7 @@
     },
     vam_count: {
       id: 'vam_count', faction: 'vampires', name: 'Crimson Count',
-      role: 'legendary', cost: 275, squadSize: 1,
+      role: 'legendary', cost: 315, squadSize: 1,
       hp: 1530, armor: 15, shield: 0.24, speed: 96,
       attack: 84, damageType: 'slash', cooldown: 1.10, range: 28,
       mana: 110, manaRegen: 10,
@@ -1606,7 +1606,7 @@
     },
     chi_guandao: {
       id: 'chi_guandao', faction: 'celestial', name: 'Dragon-Blood Hero',
-      role: 'infantry', cost: 38, squadSize: 10,
+      role: 'infantry', cost: 35, squadSize: 10,
       hp: 192, armor: 13, shield: 0.14, speed: 84,
       attack: 40, damageType: 'slash', cooldown: 0.92, range: 26,
       radius: 9, scale: 1.08, mass: 1.55, morale: 100,
@@ -1659,7 +1659,7 @@
     },
     chi_emperor: {
       id: 'chi_emperor', faction: 'celestial', name: 'Dragon Sovereign',
-      role: 'legendary', cost: 345, squadSize: 1,
+      role: 'legendary', cost: 315, squadSize: 1,
       hp: 1680, armor: 16, shield: 0.28, speed: 92,
       attack: 92, damageType: 'sacred', cooldown: 1.14, range: 32,
       mana: 130, manaRegen: 11,

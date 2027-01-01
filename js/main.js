@@ -29,6 +29,15 @@
       this.speed = 1;
       this.showTerrainOverlay = false;
       this.replayActive = false;
+      this.replayPlaying = false;
+      this.replaySpeed = 1;
+      this.replayIdx = 0;
+      this._replayAccum = 0;
+      this.replayBookmarks = [];
+      this._firstBloodMarked = false;
+      this._hitstopTimer = 0;
+      this._lastHitstopMs = 0;
+      this._tfHitstopCount = 0;
       this._lowFpsTimer = 0;
       this._lowFpsShown = false;
       this.selectedUnitId = -1;
@@ -136,6 +145,15 @@
     }
 
     _bootFromUrlParams() {
+      const hash = window.location.hash || '';
+      if (hash.startsWith('#sc=')) {
+        try {
+          this.importScenarioCode(decodeURIComponent(hash.slice(4)));
+          return true;
+        } catch (err) {
+          console.warn('[StratRealm] Invalid #sc= scenario code:', err);
+        }
+      }
       const params = new URLSearchParams(window.location.search || '');
       const l = params.get('l'), r = params.get('r'), biome = params.get('biome'), seed = parseInt(params.get('seed') || '', 10);
       if (!l || !r || !M.data.FACTIONS[l] || !M.data.FACTIONS[r]) return false;
@@ -260,6 +278,15 @@
       this.speed = 1;
       this.showTerrainOverlay = false;
       this.replayActive = false;
+      this.replayPlaying = false;
+      this.replaySpeed = 1;
+      this.replayIdx = 0;
+      this._replayAccum = 0;
+      this.replayBookmarks = [];
+      this._firstBloodMarked = false;
+      this._hitstopTimer = 0;
+      this._lastHitstopMs = 0;
+      this._tfHitstopCount = 0;
       this._lowFpsTimer = 0;
       this._lowFpsShown = false;
       this.selectedUnitId = -1;
@@ -325,6 +352,15 @@
       this.speed = 1;
       this.showTerrainOverlay = false;
       this.replayActive = false;
+      this.replayPlaying = false;
+      this.replaySpeed = 1;
+      this.replayIdx = 0;
+      this._replayAccum = 0;
+      this.replayBookmarks = [];
+      this._firstBloodMarked = false;
+      this._hitstopTimer = 0;
+      this._lastHitstopMs = 0;
+      this._tfHitstopCount = 0;
       this._lowFpsTimer = 0;
       this._lowFpsShown = false;
       this.selectedUnitId = -1;
@@ -397,6 +433,15 @@
       this.speed = 1;
       this.showTerrainOverlay = false;
       this.replayActive = false;
+      this.replayPlaying = false;
+      this.replaySpeed = 1;
+      this.replayIdx = 0;
+      this._replayAccum = 0;
+      this.replayBookmarks = [];
+      this._firstBloodMarked = false;
+      this._hitstopTimer = 0;
+      this._lastHitstopMs = 0;
+      this._tfHitstopCount = 0;
       this._lowFpsTimer = 0;
       this._lowFpsShown = false;
       this.selectedUnitId = -1;
@@ -414,6 +459,74 @@
       this.cam.fitWorld(this.renderer.viewW, this.renderer.viewH);
       this.cam.cinematic = false;
       this.ui.setMode('battle');
+    }
+
+    encodeScenarioCode() {
+      const compact = {
+        v: 1,
+        b: this.config.biomeId || 'steppe',
+        l: this.config.lighting || '',
+        s: this.config.scale || 'standard',
+        d: this.config.seed || 2026,
+        f0: this.config.leftFaction,
+        f1: this.config.rightFaction,
+        m: this.config.encounterMod || '',
+        q: (this.config.squads || []).slice(0, 48).map(s => [
+          s.side ? 1 : 0,
+          s.unitId,
+          s.count | 0,
+          Math.round(s.x),
+          Math.round(s.y),
+          s.formation || 'line',
+          s.order || 'advance'
+        ])
+      };
+      const json = JSON.stringify(compact);
+      const b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      return 'SR1:' + b64;
+    }
+
+    importScenarioCode(rawCode) {
+      let clean = String(rawCode || '').trim();
+      const idx = clean.indexOf('#sc=');
+      if (idx !== -1) clean = clean.slice(idx + 4);
+      if (clean.startsWith('SR1:')) clean = clean.slice(4);
+      clean = clean.replace(/-/g, '+').replace(/_/g, '/');
+      while (clean.length % 4) clean += '=';
+      const json = decodeURIComponent(escape(atob(clean)));
+      const raw = JSON.parse(json);
+      if (!raw || typeof raw !== 'object' || !Array.isArray(raw.q)) {
+        throw new Error('Invalid scenario code.');
+      }
+      return this.importScenarioJson({
+        biomeId: raw.b,
+        lighting: raw.l,
+        scale: raw.s,
+        seed: raw.d,
+        leftFaction: raw.f0,
+        rightFaction: raw.f1,
+        encounterMod: raw.m || null,
+        squads: raw.q.map(a => ({
+          side: a[0] ? 1 : 0,
+          unitId: a[1],
+          count: a[2],
+          x: a[3],
+          y: a[4],
+          formation: a[5],
+          order: a[6]
+        }))
+      });
+    }
+
+    copyScenarioCode() {
+      const code = this.encodeScenarioCode();
+      const shareStr = (window.location.protocol !== 'file:')
+        ? (window.location.origin + window.location.pathname + '#sc=' + code)
+        : code;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareStr).catch(() => {});
+      }
+      return shareStr;
     }
 
     exportScenarioJson() {
@@ -516,6 +629,15 @@
       this.speed = 1;
       this.showTerrainOverlay = false;
       this.replayActive = false;
+      this.replayPlaying = false;
+      this.replaySpeed = 1;
+      this.replayIdx = 0;
+      this._replayAccum = 0;
+      this.replayBookmarks = [];
+      this._firstBloodMarked = false;
+      this._hitstopTimer = 0;
+      this._lastHitstopMs = 0;
+      this._tfHitstopCount = 0;
       this._lowFpsTimer = 0;
       this._lowFpsShown = false;
       this.selectedUnitId = -1;
@@ -723,6 +845,15 @@
       this.speed = 1;
       this.showTerrainOverlay = false;
       this.replayActive = false;
+      this.replayPlaying = false;
+      this.replaySpeed = 1;
+      this.replayIdx = 0;
+      this._replayAccum = 0;
+      this.replayBookmarks = [];
+      this._firstBloodMarked = false;
+      this._hitstopTimer = 0;
+      this._lastHitstopMs = 0;
+      this._tfHitstopCount = 0;
       this._lowFpsTimer = 0;
       this._lowFpsShown = false;
       this.selectedUnitId = -1;
@@ -985,8 +1116,14 @@
           this.ui.syncControls();
         } else if (e.code === 'KeyF') {
           this.cam.cinematic = false;
-          this.cam.followUnitId = -1;
-          this.cam.fitWorld(this.renderer.viewW, this.renderer.viewH);
+          if (this.selectedUnitId !== -1 && this.cam.followUnitId !== this.selectedUnitId) {
+            const selAlive = this.sim.units.find(u => u.id === this.selectedUnitId && u.alive);
+            if (selAlive) this.cam.followUnitId = selAlive.id;
+            else { this.cam.followUnitId = -1; this.cam.fitWorld(this.renderer.viewW, this.renderer.viewH); }
+          } else {
+            this.cam.followUnitId = -1;
+            this.cam.fitWorld(this.renderer.viewW, this.renderer.viewH);
+          }
           this.ui.syncControls();
         } else if (e.code === 'KeyM') {
           this.sound.toggleMute();
@@ -1054,21 +1191,43 @@
         units: this.sim.units.map(u => [u.x, u.y, u.hp, u.alive, u.facing, u.angle, u.transformed, u.routing, u.hitFlash])
       };
       this.replayActive = true;
+      this.replayPlaying = false;
+      this._replayAccum = 0;
+      this.replayIdx = 0;
       this.paused = true;
       this.mode = 'replay';
       this.ui.setMode('replay');
-      this.scrubReplay(this.sim.replayFrames.length - 1);
+      if (this.ui && this.ui.renderReplayBookmarks) this.ui.renderReplayBookmarks(this.replayBookmarks || [], this.sim.replayFrames.length);
+      this.scrubReplay(0);
     }
 
     scrubReplay(idx) {
       if (!this.replayActive) return;
-      const fr = this.sim.applyReplayFrame(idx);
-      if (fr && this.ui && this.ui.syncReplayLabel) this.ui.syncReplayLabel(idx, fr);
+      const maxIdx = Math.max(0, (this.sim.replayFrames ? this.sim.replayFrames.length : 1) - 1);
+      this.replayIdx = Math.max(0, Math.min(maxIdx, idx | 0));
+      const fr = this.sim.applyReplayFrame(this.replayIdx);
+      if (fr && this.ui && this.ui.syncReplayLabel) this.ui.syncReplayLabel(this.replayIdx, fr);
       if (this.ui && this.ui.updateBattleHUD) this.ui.updateBattleHUD(this._fpsSmooth);
+    }
+
+    toggleReplayPlay() {
+      if (!this.replayActive || !this.sim.replayFrames) return;
+      if (!this.replayPlaying && this.replayIdx >= this.sim.replayFrames.length - 1) {
+        this.scrubReplay(0);
+      }
+      this.replayPlaying = !this.replayPlaying;
+      this._replayAccum = 0;
+      if (this.ui && this.ui.syncReplayControls) this.ui.syncReplayControls();
+    }
+
+    cycleReplaySpeed() {
+      this.replaySpeed = this.replaySpeed === 1 ? 2 : this.replaySpeed === 2 ? 4 : 1;
+      if (this.ui && this.ui.syncReplayControls) this.ui.syncReplayControls();
     }
 
     closeReplayScrubber() {
       this.replayActive = false;
+      this.replayPlaying = false;
       if (this._replayRestore) {
         const snap = this._replayRestore;
         this._replayRestore = null;
@@ -1085,13 +1244,46 @@
       this.ui.setMode('victory');
     }
 
+    _addReplayBookmark(icon, label, color) {
+      if (!this.replayBookmarks || !this.sim.replayFrames || this.replayBookmarks.length >= 16) return;
+      const idx = Math.max(0, this.sim.replayFrames.length - 1);
+      this.replayBookmarks.push({ idx, time: Math.floor(this.sim.time || 0), icon, label, color });
+    }
+
     _processSimEvents() {
       const evs = this.sim.events;
+      const nowMs = performance.now();
+      if (this.mode === 'battle' && this.sim.time < 0.25 && this.replayBookmarks && this.replayBookmarks.length) {
+        this.replayBookmarks = [];
+        this._firstBloodMarked = false;
+        this._tfHitstopCount = 0;
+      }
+      if (this.mode === 'battle' && !this._firstBloodMarked && this.sim.stats && this.sim.stats.totalKills > 0) {
+        this._firstBloodMarked = true;
+        this._addReplayBookmark('⚔', 'First Blood', '#ff6b57');
+      }
       for (let i = 0; i < evs.length; i++) {
         const ev = evs[i];
         if (ev.shake) this.cam.addShake(ev.shake);
         if (this.cam.notifyEvent) this.cam.notifyEvent(ev);
-        if (this.mode !== 'title') this.sound.playEvent(ev);
+        if (this.mode === 'battle') {
+          if (ev.type === 'bridge_collapse') this._addReplayBookmark('🌉', 'Bridge Collapse', '#ff9e42');
+          else if (ev.type === 'boss_phase2') this._addReplayBookmark('☠', 'Boss Phase II', '#ff3b5c');
+          else if (ev.type === 'transform' && this._tfHitstopCount < 3) this._addReplayBookmark('⚡', 'Transform', '#ffe64f');
+          else if (ev.type === 'titan_fall') this._addReplayBookmark('♛', 'Champion Fallen', '#ffd05c');
+          // Calm visual-only hitstop on rare marquee beats (cooldown 2.5s, skipped in reducedMotion!)
+          const canHs = !(this.prefs && this.prefs.reducedMotion) && (nowMs - (this._lastHitstopMs || 0) >= 2500);
+          if (canHs && (ev.type === 'titan_fall' || ev.type === 'boss_phase2' || (ev.type === 'transform' && this._tfHitstopCount < 2))) {
+            this._hitstopTimer = ev.type === 'titan_fall' ? 0.042 : 0.032;
+            this._lastHitstopMs = nowMs;
+            if (ev.type === 'transform') this._tfHitstopCount++;
+          }
+        }
+        if (this.mode !== 'title') {
+          const ex = ev.x !== undefined ? ev.x : ev.sx;
+          const pan = ex !== undefined ? ((ex - M.const.WORLD_W * 0.5) / (M.const.WORLD_W * 0.5)) * 0.85 : 0;
+          this.sound.playEvent(ev, pan);
+        }
       }
       evs.length = 0;
     }
@@ -1103,9 +1295,34 @@
 
       this._handleKeyboardPan(realDt);
 
-      // Fixed-timestep simulation scaled by battle speed (+ brief Titan slow-mo!)
+      // Playable Replay Theater auto-advance
+      if (this.replayActive && this.replayPlaying && this.sim.replayFrames) {
+        this._replayAccum += realDt * this.replaySpeed * 1.4;
+        while (this._replayAccum >= 1) {
+          this._replayAccum -= 1;
+          if (this.replayIdx < this.sim.replayFrames.length - 1) {
+            this.scrubReplay(this.replayIdx + 1);
+          } else {
+            this.replayPlaying = false;
+            if (this.ui && this.ui.syncReplayControls) this.ui.syncReplayControls();
+            break;
+          }
+        }
+      }
+
+      // Reactive battle-intensity music/drone layer
+      if (this.mode === 'battle' && this.sound && this.sound.setBattleIntensity) {
+        const kills = (this.sim.stats && this.sim.stats.totalKills) || 0;
+        const startTot = Math.max(1, ((this.sim.stats && this.sim.stats.sides[0].startCount) || 0) + ((this.sim.stats && this.sim.stats.sides[1].startCount) || 0));
+        const lvl = this.paused ? 0.15 : Math.min(1, 0.20 + (kills / Math.max(20, startTot * 0.55)) * 0.8);
+        this.sound.setBattleIntensity(lvl, realDt);
+      }
+
+      // Fixed-timestep simulation scaled by battle speed (+ brief visual-only Hitstop / Titan slow-mo!)
       const simDt = M.const.SIM_DT;
-      if (!this.paused) {
+      if (this._hitstopTimer > 0) {
+        this._hitstopTimer = Math.max(0, this._hitstopTimer - realDt);
+      } else if (!this.paused) {
         let mult = this.mode === 'title' ? 1.0 : this.speed;
         if (this.mode === 'battle' && this.sim.slowMoTimer > 0) {
           this.sim.slowMoTimer = Math.max(0, this.sim.slowMoTimer - realDt);

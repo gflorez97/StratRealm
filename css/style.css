@@ -3025,3 +3025,36 @@ body.large-hud .btn {
   .intel-bar-row { grid-template-columns: 44px 1fr 86px 1fr 44px; font-size: 6.5px; }
   .intel-lab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---- Playable Replay Theater & Event Bookmark Pips ---- */
+.replay-track-wrap {
+  position: relative;
+  flex: 1 1 200px;
+  min-width: 140px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 14px;
+}
+.replay-bookmarks {
+  position: absolute;
+  top: 0;
+  left: 4px;
+  right: 4px;
+  height: 14px;
+  pointer-events: none;
+}
+.replay-pip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  background: rgba(12, 16, 26, 0.92);
+  border: 1px solid #ffd05c;
+  border-radius: 2px;
+  font-size: 8px;
+  line-height: 1;
+  padding: 1px 2px;
+  cursor: pointer;
+}
+.replay-pip:hover { transform: translateX(-50%) scale(1.2); z-index: 3; }
