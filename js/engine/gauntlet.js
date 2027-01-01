@@ -260,6 +260,22 @@
     ];
 
     const baseBudget = 240;
+    const cheapestNonUnique = (nonUnique.length ? nonUnique : units).slice().sort((a, b) => a.cost - b.cost)[0];
+    if (cheapestNonUnique && cheapestNonUnique.cost > baseBudget * 1.4) {
+      return [{
+        uid: side + '_start_0',
+        side,
+        factionId: fac.id,
+        unitId: cheapestNonUnique.id,
+        count: 1,
+        maxCount: 1,
+        x: side === 0 ? (C.DEPLOY_MARGIN_X + 0.72 * C.DEPLOY_ZONE_W) : (C.WORLD_W - (C.DEPLOY_MARGIN_X + 0.72 * C.DEPLOY_ZONE_W)),
+        y: C.WORLD_H * 0.5,
+        formation: 'line',
+        order: 'charge',
+        vetRank: 0
+      }];
+    }
     const zoneMinY = C.DEPLOY_MARGIN_Y + 80;
     const zoneMaxY = C.WORLD_H - C.DEPLOY_MARGIN_Y - 80;
     const squads = [];
@@ -469,7 +485,17 @@
     }
 
     _eligibleEnemyFactions() {
-      return M.data.FACTION_ORDER.filter(f => f !== this.factionId && f !== 'temporal');
+      const D = M.data;
+      const cap = this.wave <= 2 ? getWaveBudget(this.wave) * 1.8 : this.wave <= 4 ? getWaveBudget(this.wave) * 1.15 : Infinity;
+      const pool = D.FACTION_ORDER.filter(f => {
+        if (f === this.factionId || f === 'temporal') return false;
+        if (!Number.isFinite(cap)) return true;
+        const fac = D.FACTIONS[f];
+        if (!fac || !fac.unitIds) return false;
+        const minCost = Math.min(...fac.unitIds.map(id => (D.UNITS[id] && !D.UNITS[id].unique && D.UNITS[id].role !== 'unique') ? D.UNITS[id].cost : Infinity));
+        return minCost <= cap;
+      });
+      return pool.length ? pool : D.FACTION_ORDER.filter(f => f !== this.factionId && f !== 'temporal');
     }
 
     rollNextEncounter() {

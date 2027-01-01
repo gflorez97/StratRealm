@@ -285,18 +285,18 @@
       { unitId: 'sim_kong',       fx: 0.70, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.12 }
     ],
     saiyans: [
-      { unitId: 'sai_scout',   fx: 0.84, fy: 0.36, formation: 'loose', order: 'charge',   weight: 0.14 },
-      { unitId: 'sai_scout',   fx: 0.84, fy: 0.64, formation: 'loose', order: 'charge',   weight: 0.14 },
-      { unitId: 'sai_elite',   fx: 0.74, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.21 },
-      { unitId: 'sai_ozaru',   fx: 0.68, fy: 0.24, formation: 'wedge', order: 'flankN',   weight: 0.12 },
-      { unitId: 'sai_blaster', fx: 0.44, fy: 0.66, formation: 'loose', order: 'skirmish', weight: 0.12 },
-      { unitId: 'sai_sage',    fx: 0.26, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.09 },
-      { unitId: 'sai_prince',  fx: 0.72, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.18 }
+      { unitId: 'sai_prince',  fx: 0.72, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.33 },
+      { unitId: 'sai_ozaru',   fx: 0.68, fy: 0.24, formation: 'wedge', order: 'flankN',   weight: 0.14 },
+      { unitId: 'sai_elite',   fx: 0.76, fy: 0.72, formation: 'line',  order: 'charge',   weight: 0.18 },
+      { unitId: 'sai_blaster', fx: 0.44, fy: 0.62, formation: 'loose', order: 'skirmish', weight: 0.13 },
+      { unitId: 'sai_scout',   fx: 0.84, fy: 0.38, formation: 'loose', order: 'charge',   weight: 0.12 },
+      { unitId: 'sai_sage',    fx: 0.26, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.10 }
     ]
   };
 
   /**
    * Build balanced equal-budget squad objects for a side (0 = left, 1 = right).
+   * Accurately respects budget even for ultra-expensive elite realms (e.g., Saiyans).
    */
   function buildDefaultArmy(factionId, side, scaleKey) {
     const C = M.const;
@@ -308,18 +308,62 @@
     const zoneMinY = C.DEPLOY_MARGIN_Y + 40;
     const zoneMaxY = C.WORLD_H - C.DEPLOY_MARGIN_Y - 40;
 
-    return tpl.map((item, idx) => {
+    const slots = tpl.map((item, idx) => {
       const def = UNITS[item.unitId];
       const allocPts = budget * ((item.weight || 0) / templateWeight);
-      let count = Math.max(1, Math.round(allocPts / def.cost));
-      // Keep single mage/legendary squads tasteful while spending full budget naturally
+      let count = (def.role === 'unique' || def.unique) ? 1 : Math.round(allocPts / def.cost);
       if (def.role === 'mage') count = Math.min(10, count);
-      if (def.role === 'legendary') count = Math.max(1, Math.min(18, count));
-      if (def.role === 'unique' || def.unique) count = 1;
+      if (def.role === 'legendary') count = Math.min(18, count);
+      return { item, idx, def, allocPts, count };
+    });
 
+    const getSpent = () => slots.reduce((s, x) => s + x.count * x.def.cost, 0);
+
+    // Trim excess rounding overshoot (prevents small elite armies from overspending budget!)
+    const trimOrder = slots.slice().sort((a, b) => (a.item.weight || 0) - (b.item.weight || 0) || b.def.cost - a.def.cost);
+    let tGuard = 0;
+    while (getSpent() > budget * 1.08 && tGuard++ < 40) {
+      const cand = trimOrder.find(x => x.count > 0 && getSpent() - x.def.cost >= budget * 0.65);
+      if (!cand) break;
+      cand.count--;
+    }
+
+    // Ensure high-weight slots aren't dropped if rounding left big budget headroom,
+    // without blowing past budget on ultra-expensive heroes at small scales!
+    let spent = getSpent();
+    const zeroSorted = slots.filter(x => x.count === 0 && !(x.def.role === 'unique' || x.def.unique))
+      .sort((a, b) => (b.item.weight || 0) - (a.item.weight || 0));
+    for (const x of zeroSorted) {
+      if (spent + x.def.cost <= budget * 1.12) {
+        x.count = 1;
+        spent += x.def.cost;
+      }
+    }
+    // Guarantee at least 1 unit even on extreme budgets
+    if (getSpent() === 0 && slots.length) {
+      const cheapest = slots.slice().sort((a, b) => a.def.cost - b.def.cost)[0];
+      cheapest.count = 1;
+    }
+    // Greedily fill remaining unspent budget with best-fit affordable non-unique units (keeps small elite armies fair!)
+    const fillOrder = slots.filter(x => !(x.def.role === 'unique' || x.def.unique))
+      .sort((a, b) => b.def.cost - a.def.cost || (b.item.weight || 0) - (a.item.weight || 0));
+    let guard = 0;
+    while (fillOrder.length && guard++ < 40) {
+      spent = getSpent();
+      const cand = fillOrder.find(x =>
+        spent + x.def.cost <= budget * 1.04 &&
+        (x.def.role !== 'mage' || x.count < 10) &&
+        (x.def.role !== 'legendary' || x.count < 18)
+      );
+      if (!cand) break;
+      cand.count++;
+    }
+
+    return slots.filter(x => x.count > 0).map(x => {
+      const { item, idx, def, count } = x;
       const xLeft = C.DEPLOY_MARGIN_X + item.fx * C.DEPLOY_ZONE_W;
-      const x = side === 0 ? xLeft : C.WORLD_W - xLeft;
-      const y = zoneMinY + item.fy * (zoneMaxY - zoneMinY);
+      const xPos = side === 0 ? xLeft : C.WORLD_W - xLeft;
+      const yPos = zoneMinY + item.fy * (zoneMaxY - zoneMinY);
 
       return {
         uid: side + '_' + idx + '_' + Math.floor(Math.random() * 99999),
@@ -327,8 +371,8 @@
         factionId,
         unitId: item.unitId,
         count,
-        x,
-        y,
+        x: xPos,
+        y: yPos,
         formation: item.formation,
         order: item.order
       };

@@ -1,6 +1,16 @@
 # StratRealm — Next Steps & Roadmap
 
 ## Recently Completed
+- **Lore-Accurate 26-Faction Balance & Dramatic Cost Scaling (`26/26` in `33–65%` Band)**:
+  - **Dramatic Power-vs-Cost Scaling (`js/data/units.js`, `js/data/presets.js`, `js/engine/gauntlet.js`)**:
+    - Scaled gold costs aggressively to match lore instead of homogenizing unit stats — **Star-Ape Warriors (`saiyans`)** now cost `560–4,000g` per warrior (`3u/2,570g` at `skirmish`, `4u/4,810g` at `standard`, `6u/9,370g` at `epic`, `11u/14,240g` at `legendary` vs `157–893` Hoplites).
+    - **Verified Solo Lore Duels (Steppe, `1` vs Many Hoplites)**: `1× sai_scout` (`560g`) defeated `40` Hoplites (`942/1,951 HP` left); `1× sai_elite` (`1,450g`) defeated `100` Hoplites (`1,457/3,565 HP`, Super Saiyan); `1× sai_prince` (`4,000g`) defeated **`330` Hoplites** (`6,499/8,340 HP`, Golden Legend, `216` slain + routed); `1× jed_grandmaster` (`450g`) defeated `38` Hoplites (`1,604/1,776 HP`).
+    - Rewrote `buildDefaultArmy()` with overshoot trimming + descending best-fit greedy fill so tiny elite armies never blow past their target gold budget.
+    - Added **Gauntlet cost safeguards** (`buildStarterWarband()` spawns `1×` cheapest warrior when `cost > 1.4 × 240g`; `_eligibleEnemyFactions()` defers ultra-expensive factions until Wave 5+).
+  - **Post-Tune Multi-Biome Balance (8 mixed biomes, 104-battle sweep + targeted `dwarves` / `saiyans` re-checks)**:
+    - Full sweep moved `18/26 → 22/26` strictly inside `33–67%` (`0` above `65%`): `marines 79%→55%`, `dragons 79%→41%`, `jedi 65%→57%`, `tercios 66%→53%`, `grail 26%→59%`, `celestial 30%→63%`, `highelves 30%→43%`, `lycan 25%→40%`, `undead 25%→33%`, `hoplites 33%`, `simians 33%`.
+    - Follow-up midpoint pass brought `dwarves` `24% → 48%` (`skirmish`) and final cost-only Saiyan pass brought `saiyans` to **`60%` (`skirmish`, `3u/2,570g`)** and **`46%` (`standard`, `4u/4,810g`)** — **all `26/26` playable realms sit cleanly inside `33–65%`**.
+    - Verified `7/7` combat realism checks, `27/27` roster & `7/7` mid-battle transforms (`0` errors), and live Three.js battle (`Star-Ape Warriors vs Hellenic Hoplites`, `0` console errors).
 - **4 New Realms (`27` Factions, `157` Units, `27` Biomes, `23` Presets), 100% Original Sprite Coverage & Calibration**:
   - **Completed ALL 12/12 Remaining Original-Realm Pose-0 Sprites + `alt_werewolf_0`** (`348` disk PNGs = `348` manifest PNGs, `0` orphans, `0` broken refs): packed `cyb_smartgun`, `cyb_trauma`, `ax_trooper`, `ax_mgteam`, `ax_officer`, `chi_ji`, `chi_chukonu`, `chi_lancer`, `chi_taoist`, `hel_spear`, `hel_archer`, `hel_silverhelm`, and `alt_werewolf` (zero hate symbols verified on `ax_*`).
   - **Added 4 New Playable Realms** (`js/data/factions.js`, `js/data/biomes.js`, `js/data/units.js`, `js/data/presets.js`, `js/render/sprites.js`):
