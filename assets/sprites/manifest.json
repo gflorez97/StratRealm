@@ -39,6 +39,15 @@
       "2": "assets/sprites/vampires/alt_vamp_horror_2.png"
     }
   },
+  "alt_werewolf": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 61,
+    "poses": {
+      "0": "assets/sprites/lycan/alt_werewolf_0.png"
+    }
+  },
   "ang_cherub": {
     "scale": 1,
     "width": 48,
@@ -105,6 +114,24 @@
       "2": "assets/sprites/angels/ang_valkyrie_2.png"
     }
   },
+  "ax_mgteam": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 45,
+    "poses": {
+      "0": "assets/sprites/axis/ax_mgteam_0.png"
+    }
+  },
+  "ax_officer": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 45,
+    "poses": {
+      "0": "assets/sprites/axis/ax_officer_0.png"
+    }
+  },
   "ax_panzerfaust": {
     "scale": 1,
     "width": 48,
@@ -132,6 +159,24 @@
       "0": "assets/sprites/axis/ax_tiger_0.png"
     }
   },
+  "ax_trooper": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 45,
+    "poses": {
+      "0": "assets/sprites/axis/ax_trooper_0.png"
+    }
+  },
+  "chi_chukonu": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 45,
+    "poses": {
+      "0": "assets/sprites/celestial/chi_chukonu_0.png"
+    }
+  },
   "chi_emperor": {
     "scale": 1,
     "width": 64,
@@ -148,6 +193,33 @@
     "anchorY": 45,
     "poses": {
       "0": "assets/sprites/celestial/chi_guandao_0.png"
+    }
+  },
+  "chi_ji": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 45,
+    "poses": {
+      "0": "assets/sprites/celestial/chi_ji_0.png"
+    }
+  },
+  "chi_lancer": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 61,
+    "poses": {
+      "0": "assets/sprites/celestial/chi_lancer_0.png"
+    }
+  },
+  "chi_taoist": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 45,
+    "poses": {
+      "0": "assets/sprites/celestial/chi_taoist_0.png"
     }
   },
   "cyb_mantis": {
@@ -177,6 +249,15 @@
       "0": "assets/sprites/cyberpunk/cyb_netrunner_0.png"
     }
   },
+  "cyb_smartgun": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 45,
+    "poses": {
+      "0": "assets/sprites/cyberpunk/cyb_smartgun_0.png"
+    }
+  },
   "cyb_smashborg": {
     "scale": 1,
     "width": 96,
@@ -184,6 +265,15 @@
     "anchorY": 93,
     "poses": {
       "0": "assets/sprites/cyberpunk/cyb_smashborg_0.png"
+    }
+  },
+  "cyb_trauma": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 61,
+    "poses": {
+      "0": "assets/sprites/cyberpunk/cyb_trauma_0.png"
     }
   },
   "drg_drake": {
@@ -582,6 +672,15 @@
       "2": "assets/sprites/grail/grl_paladin_2.png"
     }
   },
+  "hel_archer": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 45,
+    "poses": {
+      "0": "assets/sprites/highelves/hel_archer_0.png"
+    }
+  },
   "hel_dragonmage": {
     "scale": 1,
     "width": 128,
@@ -598,6 +697,24 @@
     "anchorY": 91,
     "poses": {
       "0": "assets/sprites/highelves/hel_phoenix_0.png"
+    }
+  },
+  "hel_silverhelm": {
+    "scale": 1,
+    "width": 64,
+    "height": 64,
+    "anchorY": 61,
+    "poses": {
+      "0": "assets/sprites/highelves/hel_silverhelm_0.png"
+    }
+  },
+  "hel_spear": {
+    "scale": 1,
+    "width": 48,
+    "height": 48,
+    "anchorY": 45,
+    "poses": {
+      "0": "assets/sprites/highelves/hel_spear_0.png"
     }
   },
   "hel_swordmaster": {

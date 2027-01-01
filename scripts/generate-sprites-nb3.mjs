@@ -106,6 +106,46 @@ const ALT_FORMS = {
     role: 'legendary',
     scale: 3.15,
     visual: { body: 'dragon', glow: '#4ff5b4' }
+  },
+  alt_werewolf: {
+    id: 'alt_werewolf',
+    name: 'Bloodmoon Dire Werewolf',
+    faction: 'lycan',
+    role: 'infantry',
+    scale: 1.42,
+    visual: { body: 'lyc_werewolf', glow: '#ff5e5e' }
+  },
+  alt_alpha_lycan: {
+    id: 'alt_alpha_lycan',
+    name: 'Dread Fenrir Alpha',
+    faction: 'lycan',
+    role: 'legendary',
+    scale: 2.75,
+    visual: { body: 'alt_vamp_horror', glow: '#ff2b55' }
+  },
+  alt_super_saiyan: {
+    id: 'alt_super_saiyan',
+    name: 'Super Saiyan',
+    faction: 'saiyans',
+    role: 'infantry',
+    scale: 1.24,
+    visual: { body: 'sai_super', glow: '#ffe64f' }
+  },
+  alt_great_ape: {
+    id: 'alt_great_ape',
+    name: 'Great Ape (Oozaru)',
+    faction: 'saiyans',
+    role: 'legendary',
+    scale: 3.05,
+    visual: { body: 'giant', glow: '#ff942e' }
+  },
+  alt_golden_legend: {
+    id: 'alt_golden_legend',
+    name: 'Golden Legend',
+    faction: 'saiyans',
+    role: 'legendary',
+    scale: 1.38,
+    visual: { body: 'sai_super', glow: '#fff282' }
   }
 };
 

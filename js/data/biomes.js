@@ -462,6 +462,85 @@
       riverType: 'water',
       corpseTint: '#728291',
       uiAccent: '#7de8ff'
+    },
+    bloodmoon_wilds: {
+      id: 'bloodmoon_wilds',
+      name: 'Bloodmoon Pines',
+      subtitle: 'Mist-choked dark pines & silver forest streams under a scarlet moon',
+      groundBase: '#2d3336',
+      groundAlt: '#3b4245',
+      groundDark: '#1b1f22',
+      groundHighlight: '#565c59',
+      roadColor: '#4c4643',
+      waterColor: '#4c2633',
+      waterEdge: '#7d505c',
+      propType: 'deep_forest',
+      weather: 'blood_mist',
+      ambientTint: 'rgba(200, 45, 70, 0.06)',
+      vignette: 'rgba(20, 6, 10, 0.56)',
+      hasRiver: true,
+      riverType: 'water',
+      corpseTint: '#262024',
+      uiAccent: '#ff5e5e'
+    },
+    clockwork_foundry: {
+      id: 'clockwork_foundry',
+      name: 'Grand Clockwork Foundry',
+      subtitle: 'Riveted brass walkways spanning pressurized steam & slag canals',
+      groundBase: '#453b31',
+      groundAlt: '#5c4d3e',
+      groundDark: '#2b241d',
+      groundHighlight: '#857054',
+      roadColor: '#7a6344',
+      waterColor: '#b36b24',
+      waterEdge: '#f0b24a',
+      propType: 'brassforge',
+      weather: 'steam',
+      ambientTint: 'rgba(240, 185, 105, 0.06)',
+      vignette: 'rgba(24, 18, 12, 0.50)',
+      hasRiver: true,
+      riverType: 'lava',
+      corpseTint: '#362d24',
+      uiAccent: '#e0a93e'
+    },
+    jade_jungle: {
+      id: 'jade_jungle',
+      name: 'Ironbark Canopy',
+      subtitle: 'Overgrown temple clearings, ancient vines & mossy jungle streams',
+      groundBase: '#3b5c2c',
+      groundAlt: '#4f7537',
+      groundDark: '#253d1b',
+      groundHighlight: '#7da14c',
+      roadColor: '#7a6e4c',
+      waterColor: '#2c786e',
+      waterEdge: '#70b08d',
+      propType: 'deep_forest',
+      weather: 'pollen',
+      ambientTint: 'rgba(175, 240, 110, 0.05)',
+      vignette: 'rgba(10, 22, 10, 0.46)',
+      hasRiver: false,
+      corpseTint: '#304724',
+      uiAccent: '#8fbf43'
+    },
+    capsule_wastes: {
+      id: 'capsule_wastes',
+      name: 'Crimson Mesa Wastes',
+      subtitle: 'Shattered canyon plateaus built for earth-shaking ki clashes',
+      groundBase: '#9c7852',
+      groundAlt: '#b88f63',
+      groundDark: '#6e5034',
+      groundHighlight: '#d9b589',
+      roadColor: '#8c6945',
+      waterColor: '#3a7c8c',
+      waterEdge: '#c9a677',
+      propType: 'obelisks',
+      weather: 'sand',
+      ambientTint: 'rgba(255, 220, 115, 0.06)',
+      vignette: 'rgba(34, 22, 10, 0.40)',
+      hasRiver: false,
+      oasis: true,
+      corpseTint: '#755638',
+      uiAccent: '#ffd43b'
     }
   };
 
@@ -469,7 +548,8 @@
     'steppe', 'caldera', 'tundra', 'desert', 'deepwood', 'astral', 'megacity', 'orbital',
     'hoplite_acropolis', 'cherry_citadel', 'tercio_bastion', 'brassworks', 'sun_temple',
     'starlight_arena', 'grail_lands', 'vampire_keep', 'void_rift', 'temporal_nexus',
-    'waterloo_ridge', 'neo_district', 'iron_hedgerow', 'jade_citadel', 'white_tower'
+    'waterloo_ridge', 'neo_district', 'iron_hedgerow', 'jade_citadel', 'white_tower',
+    'bloodmoon_wilds', 'clockwork_foundry', 'jade_jungle', 'capsule_wastes'
   ];
 
   // Data-driven 3D lighting, cliff, water & prop defaults (guarantees future biomes work cleanly!)
@@ -520,7 +600,11 @@
     neo_district:      { cliffColor: '#1f2338', cliffAccent: '#46507a', waterType: 'plasma', waterColor: '#1d4c6e', waterEmissive: '#ff3fb4', waterOpacity: 0.90, sunColor: '#c7ecff', sunIntensity: 1.24, hemiSky: '#3ef0ff', hemiGround: '#301430', ambientTint: '#d6eaff', dioramaEdgeColor: '#0c0e17', barricadeArchetype: 'barricade_steel', barricadeColor: '#333d54', barricadeAccent: '#ff3fb4', propPalette: ['#1c2233', '#3ef0ff', '#ff3fb4'] },
     iron_hedgerow:     { cliffColor: '#3d3f3c', cliffAccent: '#6b6d66', sunColor: '#e8e4d8', sunIntensity: 1.38, hemiSky: '#b5bdc2', hemiGround: '#2f322f', ambientTint: '#e6e4de', dioramaEdgeColor: '#1e201e', barricadeArchetype: 'barricade_steel', barricadeColor: '#4a4f4e', barricadeAccent: '#d6b15c', bridgeColor: '#545752', bridgeAccent: '#8f9188', propPalette: ['#464e4b', '#878b85', '#d6b15c'] },
     jade_citadel:      { cliffColor: '#3d5244', cliffAccent: '#789e86', sunColor: '#f2ffe8', sunIntensity: 1.52, hemiSky: '#c7f0dc', hemiGround: '#2f4235', ambientTint: '#ebfff4', dioramaEdgeColor: '#1b2b22', foliageColor: '#2d7552', foliageAlt: '#6ec997', barricadeArchetype: 'barricade_stone', barricadeColor: '#4f6b58', barricadeAccent: '#f0be4a', bridgeColor: '#5c7566', bridgeAccent: '#f0be4a', propPalette: ['#b82520', '#f0be4a', '#4ff5b4'] },
-    white_tower:       { cliffColor: '#6f8599', cliffAccent: '#cadbe8', sunColor: '#f5fbff', sunIntensity: 1.66, hemiSky: '#bfe6ff', hemiGround: '#506478', ambientTint: '#f2f9ff', dioramaEdgeColor: '#2a3a4d', barricadeArchetype: 'barricade_stone', barricadeColor: '#cad4de', barricadeAccent: '#e6c252', bridgeColor: '#d9e3eb', bridgeAccent: '#2158a8', propPalette: ['#dce5f0', '#2158a8', '#7de8ff'] }
+    white_tower:       { cliffColor: '#6f8599', cliffAccent: '#cadbe8', sunColor: '#f5fbff', sunIntensity: 1.66, hemiSky: '#bfe6ff', hemiGround: '#506478', ambientTint: '#f2f9ff', dioramaEdgeColor: '#2a3a4d', barricadeArchetype: 'barricade_stone', barricadeColor: '#cad4de', barricadeAccent: '#e6c252', bridgeColor: '#d9e3eb', bridgeAccent: '#2158a8', propPalette: ['#dce5f0', '#2158a8', '#7de8ff'] },
+    bloodmoon_wilds:   { cliffColor: '#362e33', cliffAccent: '#695259', waterType: 'water', waterColor: '#5c2334', waterEmissive: '#330812', waterOpacity: 0.85, sunColor: '#ffc8cf', sunIntensity: 1.24, hemiSky: '#8f5f6d', hemiGround: '#20191e', ambientTint: '#f2dbe0', dioramaEdgeColor: '#161114', foliageColor: '#25382c', foliageAlt: '#445949', barricadeArchetype: 'barricade_wood', barricadeColor: '#59423a', barricadeAccent: '#a84f58', propPalette: ['#3d3538', '#78484f', '#ff5e5e'] },
+    clockwork_foundry: { cliffColor: '#453829', cliffAccent: '#8c6f46', waterType: 'lava', waterColor: '#d97a1c', waterEmissive: '#ffaa2c', waterOpacity: 0.94, sunColor: '#ffdfb0', sunIntensity: 1.46, hemiSky: '#bfa074', hemiGround: '#2b2217', ambientTint: '#fff0d6', dioramaEdgeColor: '#1c1710', barricadeArchetype: 'barricade_steel', barricadeColor: '#6e5230', barricadeAccent: '#e0a93e', bridgeColor: '#755933', bridgeAccent: '#f0b848', propPalette: ['#694c26', '#e0a93e', '#61efff'] },
+    jade_jungle:       { cliffColor: '#3e5230', cliffAccent: '#789652', sunColor: '#efffd1', sunIntensity: 1.46, hemiSky: '#bde69e', hemiGround: '#25381b', ambientTint: '#ecfae1', dioramaEdgeColor: '#182412', foliageColor: '#2b5e22', foliageAlt: '#569435', barricadeArchetype: 'barricade_wood', barricadeColor: '#694e30', barricadeAccent: '#8fbf43', propPalette: ['#4f4634', '#8fbf43', '#d4d996'] },
+    capsule_wastes:    { cliffColor: '#7d5634', cliffAccent: '#ba895b', sunColor: '#ffe8ad', sunIntensity: 1.68, hemiSky: '#ffe3a8', hemiGround: '#593d24', ambientTint: '#fff0cc', dioramaEdgeColor: '#332214', barricadeArchetype: 'barricade_stone', barricadeColor: '#916742', barricadeAccent: '#ffd43b', propPalette: ['#85603e', '#c99968', '#ffd43b'] }
   };
 
   for (const id of Object.keys(BIOMES)) {

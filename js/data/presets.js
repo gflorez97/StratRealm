@@ -250,6 +250,48 @@
       { unitId: 'hel_phoenix',     fx: 0.54, fy: 0.26, formation: 'wedge', order: 'charge',   weight: 0.10 },
       { unitId: 'hel_dragonmage',  fx: 0.70, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.15 },
       { unitId: 'hel_archer',      fx: 0.40, fy: 0.50, formation: 'loose', order: 'skirmish', weight: 0.12 }
+    ],
+    lycan: [
+      { unitId: 'lyc_pup',      fx: 0.88, fy: 0.28, formation: 'loose', order: 'charge',   weight: 0.14 },
+      { unitId: 'lyc_pup',      fx: 0.88, fy: 0.72, formation: 'loose', order: 'charge',   weight: 0.14 },
+      { unitId: 'lyc_werewolf', fx: 0.78, fy: 0.44, formation: 'line',  order: 'charge',   weight: 0.15 },
+      { unitId: 'lyc_werewolf', fx: 0.78, fy: 0.56, formation: 'line',  order: 'charge',   weight: 0.15 },
+      { unitId: 'lyc_direwolf', fx: 0.60, fy: 0.14, formation: 'wedge', order: 'flankN',   weight: 0.08 },
+      { unitId: 'lyc_direwolf', fx: 0.60, fy: 0.86, formation: 'wedge', order: 'flankS',   weight: 0.08 },
+      { unitId: 'lyc_hunter',   fx: 0.44, fy: 0.42, formation: 'loose', order: 'skirmish', weight: 0.08 },
+      { unitId: 'lyc_howler',   fx: 0.24, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.06 },
+      { unitId: 'lyc_alpha',    fx: 0.72, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.12 }
+    ],
+    clockwork: [
+      { unitId: 'clk_halberd',    fx: 0.84, fy: 0.34, formation: 'box',   order: 'hold',     weight: 0.16 },
+      { unitId: 'clk_halberd',    fx: 0.84, fy: 0.66, formation: 'box',   order: 'hold',     weight: 0.16 },
+      { unitId: 'clk_crawler',    fx: 0.72, fy: 0.44, formation: 'line',  order: 'advance',  weight: 0.10 },
+      { unitId: 'clk_crawler',    fx: 0.72, fy: 0.56, formation: 'line',  order: 'advance',  weight: 0.10 },
+      { unitId: 'clk_gyro',       fx: 0.56, fy: 0.20, formation: 'wedge', order: 'flankN',   weight: 0.10 },
+      { unitId: 'clk_musket',     fx: 0.44, fy: 0.36, formation: 'line',  order: 'skirmish', weight: 0.09 },
+      { unitId: 'clk_musket',     fx: 0.44, fy: 0.64, formation: 'line',  order: 'skirmish', weight: 0.09 },
+      { unitId: 'clk_arcsmith',   fx: 0.24, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.07 },
+      { unitId: 'clk_juggernaut', fx: 0.76, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.13 }
+    ],
+    simians: [
+      { unitId: 'sim_macaque',    fx: 0.88, fy: 0.26, formation: 'loose', order: 'charge',   weight: 0.12 },
+      { unitId: 'sim_macaque',    fx: 0.88, fy: 0.74, formation: 'loose', order: 'charge',   weight: 0.12 },
+      { unitId: 'sim_chimp',      fx: 0.80, fy: 0.50, formation: 'line',  order: 'advance',  weight: 0.14 },
+      { unitId: 'sim_silverback', fx: 0.74, fy: 0.38, formation: 'line',  order: 'charge',   weight: 0.12 },
+      { unitId: 'sim_silverback', fx: 0.74, fy: 0.62, formation: 'line',  order: 'charge',   weight: 0.12 },
+      { unitId: 'sim_baboon',     fx: 0.60, fy: 0.14, formation: 'wedge', order: 'flankN',   weight: 0.09 },
+      { unitId: 'sim_baboon',     fx: 0.60, fy: 0.86, formation: 'wedge', order: 'flankS',   weight: 0.09 },
+      { unitId: 'sim_capuchin',   fx: 0.42, fy: 0.50, formation: 'loose', order: 'skirmish', weight: 0.08 },
+      { unitId: 'sim_kong',       fx: 0.70, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.12 }
+    ],
+    saiyans: [
+      { unitId: 'sai_scout',   fx: 0.84, fy: 0.36, formation: 'loose', order: 'charge',   weight: 0.14 },
+      { unitId: 'sai_scout',   fx: 0.84, fy: 0.64, formation: 'loose', order: 'charge',   weight: 0.14 },
+      { unitId: 'sai_elite',   fx: 0.74, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.21 },
+      { unitId: 'sai_ozaru',   fx: 0.68, fy: 0.24, formation: 'wedge', order: 'flankN',   weight: 0.12 },
+      { unitId: 'sai_blaster', fx: 0.44, fy: 0.66, formation: 'loose', order: 'skirmish', weight: 0.12 },
+      { unitId: 'sai_sage',    fx: 0.26, fy: 0.50, formation: 'line',  order: 'cast',     weight: 0.09 },
+      { unitId: 'sai_prince',  fx: 0.72, fy: 0.50, formation: 'line',  order: 'charge',   weight: 0.18 }
     ]
   };
 
@@ -464,6 +506,42 @@
       leftFaction: 'highelves',
       rightFaction: 'elves',
       biome: 'white_tower',
+      scale: 'standard'
+    },
+    {
+      id: 'lycan_vs_vampires',
+      name: 'Bloodmoon Feud',
+      desc: 'Howling Werewolves & the Alpha King clash with shapeshifting Vampire Counts!',
+      leftFaction: 'lycan',
+      rightFaction: 'vampires',
+      biome: 'bloodmoon_wilds',
+      scale: 'standard'
+    },
+    {
+      id: 'clockwork_vs_dwarves',
+      name: 'Steam & Iron',
+      desc: 'Brass Automatons & the Boiler Leviathan collide with Ironbeard Dwarves & Forge Colossus!',
+      leftFaction: 'clockwork',
+      rightFaction: 'dwarves',
+      biome: 'clockwork_foundry',
+      scale: 'standard'
+    },
+    {
+      id: 'simians_vs_lizardmen',
+      name: 'Jungle Kings',
+      desc: 'Silverback Gorillas & Alpha Kong battle Saurian warriors & Apex Carnosaurs!',
+      leftFaction: 'simians',
+      rightFaction: 'lizardmen',
+      biome: 'jade_jungle',
+      scale: 'standard'
+    },
+    {
+      id: 'saiyans_vs_dragons',
+      name: 'Legends of Ki',
+      desc: 'A tiny elite Saiyan squad transforms into Super Saiyans & Great Apes vs Dragonflight!',
+      leftFaction: 'saiyans',
+      rightFaction: 'dragons',
+      biome: 'capsule_wastes',
       scale: 'standard'
     }
   ];

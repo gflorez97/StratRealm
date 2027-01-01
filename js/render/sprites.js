@@ -2397,12 +2397,146 @@
     return { pb, anchorY: 26 };
   }
 
+  /* ---- Bespoke Procedural Pixel Sprites for Lycan, Clockwork, Simians & Saiyans ---- */
+  function paintNewRealms(def, fCol, pose) {
+    const v = def.visual || {};
+    const b = v.body;
+    const st = pose ? 1 : 0;
+    const P = ramp(fCol.primary || '#555555');
+    const S = ramp(fCol.steel || '#888888');
+    const G = ramp(fCol.secondary || '#e0aa3e');
+    const SK = ramp(fCol.skin || '#d4a682');
+    const GL = parseCol(v.glow || fCol.glow || '#ffe388');
+
+    if (b === 'lyc_wolf') {
+      const pb = new PixelBuf(32, 22);
+      const fur = ramp('#6c6b70');
+      const furDk = ramp('#3b3a40');
+      pb.line(4, 11, 9, 13, furDk.dk, 3); // bushy tail
+      pb.rect(8 - st, 14, 3, 6, furDk.lo);
+      pb.rect(19 + st, 14, 3, 6, fur.lo);
+      pb.ellipse(15, 12, 7.5, 4.2, fur.mid, fur.hi, furDk.dk);
+      pb.ellipse(23, 9 - pose, 4.4, 3.2, fur.mid, fur.hi, furDk.dk);
+      pb.rect(25, 9 - pose, 4, 2, furDk.mid); // snout
+      pb.px(22, 6 - pose, furDk.dk); pb.px(24, 6 - pose, furDk.dk); // ears
+      pb.px(24, 8 - pose, GL); // glowing scarlet eye
+      if (pose) pb.px(28, 10 - pose, WHITE); // fangs
+      pb.outline([14, 12, 16, 255]);
+      return { pb, anchorY: 20 };
+    }
+    if (b === 'lyc_werewolf') {
+      const pb = new PixelBuf(32, 34);
+      const fur = ramp('#59565c');
+      pb.rect(10 - st, 22, 4, 9, fur.dk);
+      pb.rect(17 + st, 22, 4, 9, fur.lo);
+      pb.ellipse(15, 15, 6.8, 7.6, fur.mid, fur.hi, fur.dk);
+      pb.ellipse(18, 7, 4.8, 4.2, fur.mid, fur.hi, fur.dk);
+      pb.rect(21, 6, 5, 3, fur.lo); // muzzle
+      pb.px(16, 3, fur.dk); pb.px(19, 3, fur.dk); // pointed ears
+      pb.px(20, 6, GL); // scarlet eyes
+      pb.line(20, 15, 28, 19 - pose * 4, fur.hi, 3); // slashing clawed arm
+      pb.px(29, 19 - pose * 4, WHITE); pb.px(29, 17 - pose * 4, WHITE);
+      pb.outline([14, 12, 16, 255]);
+      return { pb, anchorY: 31 };
+    }
+    if (b === 'clk_automaton') {
+      const pb = new PixelBuf(32, 32);
+      const brass = ramp('#b58238');
+      const cop = ramp('#8a5228');
+      pb.rect(10 - st, 21, 4, 8, cop.dk);
+      pb.rect(16 + st, 21, 4, 8, brass.lo);
+      pb.shadedBox(9, 11, 12, 11, brass);
+      pb.rect(11, 14, 8, 5, S.dk);
+      pb.rect(12, 15, 6, 3, GL); // glowing steam core
+      pb.rect(10, 4, 2, 7, S.dk); // twin brass smokestack
+      pb.disc(15, 7, 4.2, brass.mid, brass.hi);
+      pb.rect(13, 6, 5, 2, GL); // glowing visor slit
+      if (def.role === 'pike') {
+        pb.line(18, 18, 29, 4 + pose * 4, brass.dk, 2);
+        pb.line(26, 7 + pose * 4, 30, 11 + pose * 4, S.hi, 2);
+      } else {
+        pb.line(17, 16, 30, 15 - pose, EYE_DARK, 3);
+        pb.line(24, 15 - pose, 30, 15 - pose, S.hi, 2);
+        if (pose) pb.disc(30, 15 - pose, 2, GL, WHITE);
+      }
+      pb.outline([18, 14, 10, 255]);
+      return { pb, anchorY: 29 };
+    }
+    if (b === 'sim_monkey' || b === 'sim_chimp' || b === 'sim_gorilla') {
+      const isG = b === 'sim_gorilla';
+      const isC = b === 'sim_chimp';
+      const W = isG ? 44 : 30;
+      const H = isG ? 40 : 28;
+      const pb = new PixelBuf(W, H);
+      const fur = ramp(isG ? '#3a3a40' : isC ? '#4a382c' : '#7d5a3b');
+      const saddle = ramp('#a8afb8');
+      const cx = Math.floor(W * 0.48);
+      const cy = Math.floor(H * 0.56);
+      if (!isG && !isC) pb.line(cx - 10, cy + 4, cx - 5, cy + 1, fur.dk, 2); // curled monkey tail!
+      pb.rect(cx - (isG ? 9 : 4) - st, cy + (isG ? 7 : 3), isG ? 6 : 3, isG ? 10 : 7, fur.dk);
+      pb.rect(cx + (isG ? 3 : 2) + st, cy + (isG ? 7 : 3), isG ? 6 : 3, isG ? 10 : 7, fur.lo);
+      pb.ellipse(cx, cy, isG ? 11 : isC ? 6.5 : 5, isG ? 9.5 : isC ? 6 : 4.8, fur.mid, isG ? saddle.hi : fur.hi, fur.dk);
+      pb.disc(cx + (isG ? 6 : 2), cy - (isG ? 10 : 6), isG ? 6.2 : isC ? 4 : 3.2, fur.mid, fur.hi);
+      pb.disc(cx + (isG ? 8 : 3), cy - (isG ? 9 : 5.5), isG ? 3.2 : 2, SK.mid, SK.hi);
+      pb.px(cx + (isG ? 9 : 4), cy - (isG ? 10 : 6), EYE_DARK);
+      if (isG) {
+        pb.line(cx + 8, cy - 2, cx + 16, cy + 10 - pose * 8, fur.lo, 5); // giant gorilla fist!
+      } else if (def.role === 'pike') {
+        pb.line(cx + 2, cy, cx + 14, cy - 10 + pose * 4, parseCol('#9eb54e'), 2);
+      } else if (def.role === 'ranged') {
+        pb.line(cx + 3, cy - 2, cx + 11, cy - 6 + pose * 2, parseCol('#c4a46c'), 2);
+      } else {
+        pb.line(cx + 3, cy, cx + 12, cy + 2 - pose * 4, S.hi, 2);
+      }
+      pb.outline([16, 14, 12, 255]);
+      return { pb, anchorY: H - 2 };
+    }
+    // Star-Ape / Saiyan Warrior & Golden Super Saiyan!
+    const isSuper = b === 'sai_super';
+    const pb = new PixelBuf(32, 34);
+    const hair = parseCol(isSuper ? '#ffe64f' : '#1b1d26');
+    const hairHi = parseCol(isSuper ? '#fff7ad' : '#3d4152');
+    const aura = isSuper || def.role === 'legendary' || def.role === 'mage';
+    if (aura) {
+      // Crisp flickering golden ki flame spikes around shoulders & head (zero opaque oval backdrop!)
+      pb.line(7, 25, 4, 15, GL, 2);
+      pb.line(23, 25, 26, 15, GL, 2);
+      pb.line(10, 12, 6, 4, WHITE, 1);
+      pb.line(20, 12, 24, 4, WHITE, 1);
+    }
+    pb.rect(11 - st, 22, 3, 9, parseCol('#1c2f66'));
+    pb.rect(16 + st, 22, 3, 9, parseCol('#1c2f66'));
+    pb.rect(11 - st, 29, 3, 2, WHITE);
+    pb.rect(16 + st, 29, 3, 2, WHITE);
+    // White & royal-blue Saiyan battle armor + crimson sash
+    pb.shadedBox(10, 12, 10, 10, ramp('#e6eaf2'));
+    pb.rect(10, 19, 10, 2, parseCol('#c9342c'));
+    pb.rect(9, 11, 4, 3, G.hi); pb.rect(17, 11, 4, 3, G.hi);
+    // Head + iconic spiky hair!
+    pb.disc(15, 9, 3.2, SK.mid, SK.hi);
+    pb.px(16, 9, isSuper ? parseCol('#5ef5ff') : EYE_DARK); // glowing cyan/teal eyes when ascended!
+    pb.line(12, 6, 9, 2, hair, 2);
+    pb.line(14, 6, 14, 0, hairHi, 2);
+    pb.line(16, 6, 20, 1, hair, 2);
+    pb.line(18, 7, 22, 5, hairHi, 2);
+    // Blazing ki blast / charging fist
+    pb.line(18, 16, 26, 15 - pose * 3, WHITE, 2);
+    pb.disc(26, 15 - pose * 3, isSuper || pose ? 3.0 : 2.0, GL, WHITE);
+    pb.outline([14, 14, 20, 255]);
+    return { pb, anchorY: 31 };
+  }
+
   /* ---- Master Sprite Dispatcher ---- */
   const ALT_FORMS = {
     alt_vamp_bat: { id: 'alt_vamp_bat', faction: 'vampires', role: 'flying', scale: 1.25, visual: { body: 'alt_vamp_bat', glow: '#ff3b5c' } },
     alt_vamp_horror: { id: 'alt_vamp_horror', faction: 'vampires', role: 'legendary', scale: 2.55, visual: { body: 'alt_vamp_horror', glow: '#ff3b5c' } },
     alt_jade_drake: { id: 'alt_jade_drake', faction: 'celestial', role: 'flying', scale: 1.65, visual: { body: 'dragon_small', armorStyle: 'scales_jade', glow: '#4ff5b4' } },
-    alt_jade_dragon: { id: 'alt_jade_dragon', faction: 'celestial', role: 'legendary', scale: 3.3, visual: { body: 'dragon', armorStyle: 'scales_jade', glow: '#f0be4a' } }
+    alt_jade_dragon: { id: 'alt_jade_dragon', faction: 'celestial', role: 'legendary', scale: 3.3, visual: { body: 'dragon', armorStyle: 'scales_jade', glow: '#f0be4a' } },
+    alt_werewolf: { id: 'alt_werewolf', faction: 'lycan', role: 'infantry', scale: 1.42, visual: { body: 'alt_vamp_horror', glow: '#ff5e5e' } },
+    alt_alpha_lycan: { id: 'alt_alpha_lycan', faction: 'lycan', role: 'legendary', scale: 2.75, visual: { body: 'alt_vamp_horror', glow: '#ff2b55' } },
+    alt_super_saiyan: { id: 'alt_super_saiyan', faction: 'saiyans', role: 'infantry', scale: 1.24, visual: { body: 'jedi_master', saber: '#ffe64f', glow: '#ffe64f' } },
+    alt_great_ape: { id: 'alt_great_ape', faction: 'saiyans', role: 'legendary', scale: 3.05, visual: { body: 'giant', armorStyle: 'gorilla_kong', glow: '#ff942e' } },
+    alt_golden_legend: { id: 'alt_golden_legend', faction: 'saiyans', role: 'legendary', scale: 1.38, visual: { body: 'jedi_master', saber: '#ffe64f', glow: '#fff282' } }
   };
 
   function buildPixelSprite(def, fCol, pose, facing) {
@@ -2426,6 +2560,7 @@
     else if (v.body && (v.body === 'skink' || v.body.indexOf('saurus') === 0 || v.body === 'raptor_rider' || v.body === 'pterosaur' || v.body === 'carnosaur')) res = paintLizard(def, fCol, basePose);
     else if (v.body && v.body.indexOf('grail_') === 0) res = paintGrail(def, fCol, basePose);
     else if (v.body && (v.body.indexOf('vamp_') === 0 || v.body.indexOf('alt_vamp_') === 0)) res = paintVampire(def, fCol, basePose);
+    else if (v.body && (v.body.indexOf('lyc_') === 0 || v.body === 'clk_automaton' || v.body.indexOf('sim_') === 0 || v.body.indexOf('sai_') === 0)) res = paintNewRealms(def, fCol, basePose);
     else res = paintHumanoid(def, fCol, basePose);
 
     // Subtle pixel rim sheen along upper silhouette edges for richer 16-bit depth!

@@ -1,6 +1,16 @@
 # StratRealm — Next Steps & Roadmap
 
 ## Recently Completed
+- **4 New Realms (`27` Factions, `157` Units, `27` Biomes, `23` Presets), 100% Original Sprite Coverage & Calibration**:
+  - **Completed ALL 12/12 Remaining Original-Realm Pose-0 Sprites + `alt_werewolf_0`** (`348` disk PNGs = `348` manifest PNGs, `0` orphans, `0` broken refs): packed `cyb_smartgun`, `cyb_trauma`, `ax_trooper`, `ax_mgteam`, `ax_officer`, `chi_ji`, `chi_chukonu`, `chi_lancer`, `chi_taoist`, `hel_spear`, `hel_archer`, `hel_silverhelm`, and `alt_werewolf` (zero hate symbols verified on `ax_*`).
+  - **Added 4 New Playable Realms** (`js/data/factions.js`, `js/data/biomes.js`, `js/data/units.js`, `js/data/presets.js`, `js/render/sprites.js`):
+    - **Bloodmoon Pack (`lycan`)** — Wolves, Silverfang Stalkers, Dire Wolf Riders, transforming **Feral Werewolves (`alt_werewolf_0`)**, Moon-Howler Shamans, and **Alpha Lycan King (`alt_alpha_lycan`)** on `bloodmoon_wilds`.
+    - **Brass Automatons (`clockwork`)** — Cogwork Halberdiers, Steam-Lock Riflemen, Saw-Gear Striders, Aether Gyro-Skiffs, Arc-Coil Engineers, and **Boiler Leviathan** on `clockwork_foundry`.
+    - **Ironbark Troop (`simians`)** — Macaque Strikers, Sling Capuchins, Chimp Spear-Leapers, Alpha Mandrill Chargers, **Silverback Bruisers**, and **Ironbark Alpha Kong** on `jade_jungle`.
+    - **Star-Ape Warriors (`saiyans`)** — Hyper-elite, very expensive small squads (`13` warriors at `skirmish` vs `152` Hoplites!) with mid-battle **Super Saiyan (`alt_super_saiyan`)**, **Great Ape (`alt_great_ape`)**, and **Golden Legend (`alt_golden_legend`)** transformations on `capsule_wastes`.
+  - **Item 2 Tail & New-Realm Calibration (8-biome checks)**:
+    - `dwarves`: `24% → 34%` · `tercios`: `73% → 63%` · `angels`: `32% → 61%`
+    - `saiyans`: `48%` (`13` units) · `lycan`: `50%` · `simians`: `53%` · `clockwork`: `65%`
 - **Custom Pixel Art Batch, Multi-Biome Balance Calibration & Replayability Suite**:
   - **14 New Custom Pixel-Art Sprites Packed** (`manifestKeys: 111 → 125`, `missingPose0: 26 → 12`, **Napoleonic 6/6 complete**): packed `nap_grenadier`, `nap_fusilier`, `nap_voltigeur`, `nap_dragoon`, `nap_battery`, `nap_marshal`, `alt_jade_drake`, `chi_emperor`, `chi_guandao`, `hel_phoenix`, `hel_swordmaster`, `cyb_merc`, `cyb_netrunner`, and `ax_panzerfaust` (clean magenta chroma-key, feet `anchorY` aligned `45/48` & `61/64`, zero hate symbols). Remaining **12** missing pose-0 sprites (`cyb_smartgun`, `cyb_trauma`, `ax_trooper`, `ax_mgteam`, `ax_officer`, `chi_ji`, `chi_chukonu`, `chi_lancer`, `chi_taoist`, `hel_spear`, `hel_archer`, `hel_silverhelm`) + pose `1,2` variants wait for the next image-gen quota window.
   - **Multi-Biome Flying vs Ground Balance (`15/22 → 19/22` in `33–67%` across 8 mixed biomes, 110 battles)**:
@@ -44,17 +54,19 @@
 
 ---
 
-## 1. Remaining Custom Pixel Art (12 Units + Pose Variants)
-- Generate pose `0` for the final **12** units (`cyb_smartgun`, `cyb_trauma`, `ax_trooper`, `ax_mgteam`, `ax_officer`, `chi_ji`, `chi_chukonu`, `chi_lancer`, `chi_taoist`, `hel_spear`, `hel_archer`, `hel_silverhelm`) once image-generation quota resets, plus attack/walk poses (`1`, `2`) for the **18** pose-0-only new-realm sprites.
-- Audit feet `anchorY` alignment and scale consistency across all newly packed sprites after each batch.
+## 1. Custom Pixel Art — 4 New Realms & Animation Poses
+- Generate pose `0` custom PNGs for the remaining **28** new-realm units & alt forms (`lyc_*` except packed `alt_werewolf_0`, `clk_*`, `sim_*`, `sai_*`, `alt_alpha_lycan`, `alt_super_saiyan`, `alt_great_ape`, `alt_golden_legend`) once image-gen quota resets, plus attack/walk poses (`1`, `2`) for the pose-0-only sprites.
+- Note: **100% of the original 23 realms now have custom pose-0 PNGs (`348/348` clean manifest).**
 
-## 2. Minor Multi-Biome Tail Polish
-- Fine-tune the remaining 3 mild outliers from the 110-battle 8-biome sweep (`tercios 73%`, `angels 32%`, `dwarves 24%`) — e.g., slight `dwf_ironbeard` / `ang_sentinel` durability or cost trim and tiny `ter_*` nudge.
-
-## 3. Optional Future Ideas
-- **Future Fantasy / Sci-Fi Realms** (pure data-driven `theme3d` descriptors, keeping zero new realms until requested): see curated pitch concepts in conversation summary.
-- **Custom Scenario Share Codes / Gallery**: host a curated community pack of JSON scenarios directly in the repo.
-- **Replay Export / GIF Highlights**: optional WebM/canvas recorder button inside the Replay Scrubber dock.
+## 2. Deep, Professional Pure-Autobattler Improvements (Roadmap Ideas)
+- **Pre-Battle Intelligence & Matchup Preview**: Compact side-by-side **Army Profile Radar** (Frontline Mass / Ranged Firepower / Mobility / Air Power / Magic / Anti-Large) + warning chips (e.g., *"No Anti-Air vs 6 Flyers"*, *"Heavy Vehicles on Mud Map"*).
+- **Automated Meta & Balance Lab (In-Game Sandbox)**: One-click **"Run 20x Monte Carlo Sim"** button inside Custom Setup that runs 20 fast headless battles across varied seeds and displays exact Win % distribution + average duration + top MVP unit so players can test army builds scientifically!
+- **Battlefield Replay Theater & Highlight Reel**: Upgrade Replay Scrubber with **playable scrub playback**, **auto-bookmarks** (First Blood, First Transform, Bridge Collapse, Boss Phase II), **Picture-in-Picture mini-camera**, and optional WebM clip capture.
+- **Persistent Army Campaigns / Dynasty Ladder**: A persistent multi-battle league table tracking Elo ratings for all 26 realms across your watched battles & Tournaments (plus head-to-head rivalry stats matrix!).
+- **Battle Doctrines & Formation Presets (Zero Manual Micro)**: Let players save/pick high-level **Army Battle Plans** before pressing Horn (e.g., *Refused Flank*, *Hammer & Anvil*, *Double Envelopment*, *Phalanx Box*, *Ambush Line*) that set smart initial orders, delays, and reserves automatically.
+- **Faction Synergy Traits & Counter Clarity**: Crisp subtle overhead formation banners & floating **Counter Tag Tooltips** in Unit Cards (`vs Large`, `vs Air`, `vs Armor`, `Transforms at 68% HP`).
+- **Sound & Polish Layer**: Spatial stereo panning (`StereoPannerNode`) tied to screen X, dynamic battle-intensity music layers (calm drums → clash brass → boss choir), and subtle impact hitstop frames on Legendary kills & transformations.
+- **Custom Scenario Gallery / Share Codes**: Built-in curated community scenario pack JSON files + compact shareable base64 codes.
 
 ## 4. Technical Horizon
 - **Future backend option**: Re-evaluate migrating `js/render/renderer3d.js` internally from `WebGLRenderer` (WebGL 2) to `WebGPURenderer` + TSL once browser/mobile WebGPU support matures (keeping simulation, data, and UI untouched).

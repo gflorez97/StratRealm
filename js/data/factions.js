@@ -828,10 +828,154 @@
         'hel_phoenix',
         'hel_dragonmage'
       ]
+    },
+
+    lycan: {
+      id: 'lycan',
+      name: 'Bloodmoon Pack',
+      shortName: 'Lycan',
+      title: 'Howling Wolves & Feral Werewolves',
+      emblem: 'wolf',
+      colors: {
+        primary: '#4a3d3b',
+        secondary: '#c93838',
+        trim: '#e2d8c5',
+        skin: '#8f7d6e',
+        steel: '#767980',
+        glow: '#ff5e5e',
+        banner: '#2a1f24'
+      },
+      strengths: [
+        'Blistering pack charges & life-draining werewolf transformations mid-battle',
+        'Werewolves & the Alpha King awaken into towering feral lycan beasts below 70% HP',
+        'Relentless pursuit shreds exposed archers, cannons, and retreating flanks'
+      ],
+      weaknesses: [
+        'Light fur & leather armor suffers badly against silvered pikes & volley fire',
+        'No natural flying units to contest high-altitude dragonfire or sky-archers',
+        'Fierce bloodlust can scatter units away from disciplined formations'
+      ],
+      doctrine: 'Unleash fast wolf packs around the flanks until your Werewolves and Alpha howl into monstrous Bloodmoon forms.',
+      unitIds: [
+        'lyc_pup',
+        'lyc_hunter',
+        'lyc_direwolf',
+        'lyc_werewolf',
+        'lyc_howler',
+        'lyc_alpha'
+      ]
+    },
+
+    clockwork: {
+      id: 'clockwork',
+      name: 'Brass Automatons',
+      shortName: 'Clockwork',
+      title: 'Clockwork Gears & Steampunk Engines',
+      emblem: 'gear',
+      colors: {
+        primary: '#78562b',
+        secondary: '#e0a93e',
+        trim: '#f2e0bd',
+        skin: '#9e845c',
+        steel: '#6e6456',
+        glow: '#61efff',
+        banner: '#42301a'
+      },
+      strengths: [
+        'Tireless construct stamina & heavy riveted brass armor ignore fatigue and poison',
+        'Steam-Lock rifles, Aether Gyro-Skiffs & Arc-Coil Engineers command mid-range',
+        'Towering Boiler Leviathan crushes formations in scalding steam & cleave'
+      ],
+      weaknesses: [
+        'Sluggish mechanical march struggles through mud, shallows & flanking cavalry',
+        'Vulnerable to Lightning overload and heavy armor-piercing artillery',
+        'Losing the Boiler Leviathan leaves a steep firepower gap'
+      ],
+      doctrine: 'Advance steadily like an unstoppable brass watchwork while Steam Rifles, Gyros, and Arc Coils grind foes to ash.',
+      unitIds: [
+        'clk_halberd',
+        'clk_musket',
+        'clk_crawler',
+        'clk_gyro',
+        'clk_arcsmith',
+        'clk_juggernaut'
+      ]
+    },
+
+    simians: {
+      id: 'simians',
+      name: 'Ironbark Troop',
+      shortName: 'Simians',
+      title: 'Canopy Monkeys, Chimps & Silverbacks',
+      emblem: 'ape',
+      colors: {
+        primary: '#52402c',
+        secondary: '#8fbf43',
+        trim: '#e6d8b8',
+        skin: '#7a5c44',
+        steel: '#6b6f64',
+        glow: '#b4f05c',
+        banner: '#384f22'
+      },
+      strengths: [
+        'Agile macaques & leaping chimps swarm faster than nearly any infantry line',
+        'High-mass Silverback Gorillas & Alpha Kong hurl enemies flying on impact',
+        'Sling-Capuchins pepper shields constantly from nimble loose formations'
+      ],
+      weaknesses: [
+        'Low armor leaves agile primates vulnerable to disciplined musket & arrow volleys',
+        'Zero flying units or dedicated artillery engines for long-range sieges',
+        'Frenzied charges can stall sharply against braced anti-large pike walls'
+      ],
+      doctrine: 'Swarm flanks with nimble monkeys while Silverback Gorillas and the Alpha Kong crash straight through the center.',
+      unitIds: [
+        'sim_macaque',
+        'sim_capuchin',
+        'sim_chimp',
+        'sim_baboon',
+        'sim_silverback',
+        'sim_kong'
+      ]
+    },
+
+    saiyans: {
+      id: 'saiyans',
+      name: 'Star-Ape Warriors',
+      shortName: 'Saiyans',
+      title: 'Elite Ki Brawlers, Great Apes & Golden Legends',
+      emblem: 'ki',
+      colors: {
+        primary: '#1f3670',
+        secondary: '#ffd43b',
+        trim: '#f5f2e6',
+        skin: '#e0b896',
+        steel: '#d9dfe8',
+        glow: '#ffe64f',
+        banner: '#c95c1e'
+      },
+      strengths: [
+        'Immense per-unit power: tiny hyper-elite squads equal entire enemy battalions',
+        'Transforms mid-battle into blazing Super Saiyans & colossal Great Apes!',
+        'Extreme knockback, rapid ki blasts, flight bursts & unstoppable fearless morale'
+      ],
+      weaknesses: [
+        'Highest unit costs in StratRealm — severely outnumbered in every clash',
+        'Losing even a single warrior dramatically drops overall army firepower',
+        'Armor-piercing anti-large spears & focused volleys punish low headcount'
+      ],
+      doctrine: 'Endure the storm outnumbered ten to one until your warriors break their limits into Super Saiyans and Great Apes.',
+      unitIds: [
+        'sai_scout',
+        'sai_blaster',
+        'sai_elite',
+        'sai_ozaru',
+        'sai_sage',
+        'sai_prince'
+      ]
     }
   };
 
-  const FACTION_ORDER = ['hoplites', 'elves', 'highelves', 'angels', 'grail', 'dragons', 'giants', 'undead', 'vampires', 'samurai', 'celestial', 'tercios', 'napoleonic', 'dwarves', 'lizardmen', 'axis', 'marines', 'mechs', 'cyberpunk', 'jedi', 'xenos', 'eldritch', 'temporal'];
+  const FACTION_ORDER = ['hoplites', 'elves', 'highelves', 'angels', 'grail', 'dragons', 'giants', 'undead', 'vampires', 'lycan', 'simians', 'samurai', 'celestial', 'tercios', 'napoleonic', 'dwarves', 'clockwork', 'lizardmen', 'axis', 'marines', 'mechs', 'cyberpunk', 'jedi', 'saiyans', 'xenos', 'eldritch', 'temporal'];
 
   M.data = M.data || {};
   M.data.FACTIONS = FACTIONS;

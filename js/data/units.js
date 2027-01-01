@@ -164,7 +164,7 @@
     ang_sentinel: {
       id: 'ang_sentinel', faction: 'angels', name: 'Temple Sentinel',
       role: 'pike', cost: 14, squadSize: 22,
-      hp: 102, armor: 12, shield: 0.36, speed: 58,
+      hp: 104, armor: 12, shield: 0.36, speed: 58,
       attack: 21, damageType: 'sacred', cooldown: 1.18, range: 30,
       radius: 8, scale: 1.04, mass: 1.3, morale: 96,
       resists: { sacred: 0.25, poison: 0.5, fire: 0.75 },
@@ -174,7 +174,7 @@
     },
     ang_cherub: {
       id: 'ang_cherub', faction: 'angels', name: 'Skybow Angel',
-      role: 'flying', cost: 24, squadSize: 12,
+      role: 'flying', cost: 25, squadSize: 12,
       hp: 76, armor: 5, shield: 0.08, speed: 104,
       attack: 20, damageType: 'sacred', cooldown: 1.65, range: 345,
       projType: 'orb_gold', projSpeed: 490,
@@ -209,7 +209,7 @@
     ang_seraph: {
       id: 'ang_seraph', faction: 'angels', name: 'Archangel Seraph',
       role: 'legendary', cost: 220, squadSize: 1,
-      hp: 980, armor: 11, shield: 0.22, speed: 92,
+      hp: 1000, armor: 11, shield: 0.22, speed: 92,
       attack: 66, damageType: 'sacred', cooldown: 1.62, range: 34,
       mana: 110, manaRegen: 12,
       spells: ['sunburst'],
@@ -697,8 +697,8 @@
     // ========================================================
     dwf_ironbeard: {
       id: 'dwf_ironbeard', faction: 'dwarves', name: 'Ironbeard Guard',
-      role: 'pike', cost: 15, squadSize: 24,
-      hp: 118, armor: 15, shield: 0.34, speed: 46,
+      role: 'pike', cost: 13, squadSize: 24,
+      hp: 136, armor: 15, shield: 0.34, speed: 46,
       attack: 19, damageType: 'blunt', cooldown: 1.14, range: 24,
       radius: 8, scale: 0.94, mass: 1.55, morale: 96,
       resists: { fire: 0.75, poison: 0.85, pierce: 0.82, lightning: 1.2 },
@@ -708,9 +708,9 @@
     },
     dwf_thunderer: {
       id: 'dwf_thunderer', faction: 'dwarves', name: 'Thunderer Rifle',
-      role: 'ranged', cost: 24, squadSize: 16,
+      role: 'ranged', cost: 19, squadSize: 16,
       hp: 78, armor: 9, shield: 0.0, speed: 46,
-      attack: 22, damageType: 'pierce', cooldown: 2.05, range: 345,
+      attack: 26, damageType: 'pierce', cooldown: 2.05, range: 345,
       projType: 'bolt_round', projSpeed: 620,
       radius: 8, scale: 0.94, mass: 1.2, morale: 92,
       resists: { fire: 0.75, poison: 0.9 },
@@ -720,7 +720,7 @@
     },
     dwf_flamer: {
       id: 'dwf_flamer', faction: 'dwarves', name: 'Drakefire Flamer',
-      role: 'ranged', cost: 42, squadSize: 10,
+      role: 'ranged', cost: 36, squadSize: 10,
       hp: 82, armor: 10, shield: 0.0, speed: 46,
       attack: 21, damageType: 'fire', cooldown: 1.95, range: 190,
       projType: 'firebomb', projSpeed: 340, splash: 34,
@@ -744,8 +744,8 @@
     },
     dwf_colossus: {
       id: 'dwf_colossus', faction: 'dwarves', name: 'Forge Colossus',
-      role: 'legendary', cost: 390, squadSize: 1,
-      hp: 1380, armor: 16, shield: 0.10, speed: 42,
+      role: 'legendary', cost: 335, squadSize: 1,
+      hp: 1560, armor: 16, shield: 0.10, speed: 42,
       attack: 62, damageType: 'fire', cooldown: 1.9, range: 48,
       mana: 100, manaRegen: 8.5,
       spells: ['steam_barrage', 'flame_wave'],
@@ -927,7 +927,7 @@
     // ========================================================
     ter_pikeman: {
       id: 'ter_pikeman', faction: 'tercios', name: 'Tercio Pikeman',
-      role: 'pike', cost: 11, squadSize: 28,
+      role: 'pike', cost: 12, squadSize: 28,
       hp: 124, armor: 14, shield: 0.24, speed: 60,
       attack: 20, damageType: 'pierce', cooldown: 1.02, range: 35,
       radius: 8, scale: 0.98, mass: 1.28, morale: 92,
@@ -940,7 +940,7 @@
       id: 'ter_arquebus', faction: 'tercios', name: 'Arquebusier',
       role: 'ranged', cost: 15, squadSize: 20,
       hp: 74, armor: 6, shield: 0.0, speed: 62,
-      attack: 28, damageType: 'pierce', cooldown: 1.50, range: 350,
+      attack: 27, damageType: 'pierce', cooldown: 1.50, range: 350,
       projType: 'bolt_round', projSpeed: 600,
       radius: 7.5, scale: 0.96, mass: 0.9, morale: 84,
       resists: {},
@@ -961,7 +961,7 @@
     },
     ter_jinete: {
       id: 'ter_jinete', faction: 'tercios', name: 'Caballero Lancer',
-      role: 'cavalry', cost: 36, squadSize: 10,
+      role: 'cavalry', cost: 38, squadSize: 10,
       hp: 228, armor: 16, shield: 0.24, speed: 142,
       attack: 37, damageType: 'pierce', cooldown: 1.16, range: 31,
       radius: 13, scale: 1.2, mass: 3.1, morale: 94,
@@ -972,7 +972,7 @@
     },
     ter_culverin: {
       id: 'ter_culverin', faction: 'tercios', name: 'Royal Culverin',
-      role: 'ranged', cost: 82, squadSize: 3,
+      role: 'ranged', cost: 92, squadSize: 3,
       hp: 195, armor: 13, shield: 0.0, speed: 24,
       attack: 162, damageType: 'fire', cooldown: 2.45, range: 590,
       projType: 'firebomb', projSpeed: 540, splash: 42,
@@ -1760,6 +1760,382 @@
       traits: ['flying', 'caster', 'cleave', 'fear', 'terror', 'fearless', 'large', 'stomp', 'armorPierce'],
       desc: 'Radiant High Elf Archmage astride a colossal Star Dragon unleashing fire & solar beams!',
       visual: { body: 'dragon', glow: '#7de8ff' }
+    },
+
+    // ========================================================
+    //  BLOODMOON PACK (Wolves, Dire Hounds & Werewolves!)
+    // ========================================================
+    lyc_pup: {
+      id: 'lyc_pup', faction: 'lycan', name: 'Bloodmoon Wolf',
+      role: 'infantry', cost: 9, squadSize: 28,
+      hp: 66, armor: 4, shield: 0.0, speed: 122,
+      attack: 15, damageType: 'slash', cooldown: 0.90, range: 20,
+      radius: 7.4, scale: 0.96, mass: 0.92, morale: 96,
+      resists: { frost: 0.72, fire: 1.18 },
+      traits: ['agile', 'charge', 'fearless'],
+      desc: 'Snarling grey-pelt wolves sprinting in tight packs to overwhelm loose flanks.',
+      visual: { body: 'lyc_wolf', glow: '#ff5e5e' }
+    },
+    lyc_hunter: {
+      id: 'lyc_hunter', faction: 'lycan', name: 'Silverfang Stalker',
+      role: 'ranged', cost: 16, squadSize: 18,
+      hp: 82, armor: 5, shield: 0.0, speed: 82,
+      attack: 29, damageType: 'pierce', cooldown: 1.44, range: 345,
+      projType: 'arrow', projSpeed: 540,
+      radius: 7.4, scale: 0.96, mass: 0.88, morale: 88,
+      resists: { frost: 0.78 },
+      traits: ['agile', 'armorPierce'],
+      desc: 'Fur-cloaked pack hunter loosing barbed bone bolts at exposed backlines.',
+      visual: { body: 'vamp_crossbow', glow: '#ff5e5e' }
+    },
+    lyc_direwolf: {
+      id: 'lyc_direwolf', faction: 'lycan', name: 'Dire Wolf Rider',
+      role: 'cavalry', cost: 34, squadSize: 12,
+      hp: 230, armor: 12, shield: 0.0, speed: 152,
+      attack: 34, damageType: 'slash', cooldown: 1.04, range: 30,
+      radius: 13.0, scale: 1.24, mass: 3.1, morale: 98,
+      resists: { frost: 0.72, sacred: 1.2 },
+      traits: ['mounted', 'charge', 'fear', 'lifeDrain'],
+      desc: 'Pack champion astride a giant blood-eyed dire wolf tearing into flanks.',
+      visual: { body: 'cavalry', armorStyle: 'fur_wolf', glow: '#ff5e5e' }
+    },
+    lyc_werewolf: {
+      id: 'lyc_werewolf', faction: 'lycan', name: 'Feral Werewolf',
+      role: 'infantry', cost: 46, squadSize: 8,
+      hp: 218, armor: 10, shield: 0.0, speed: 106,
+      attack: 36, damageType: 'slash', cooldown: 0.88, range: 26,
+      radius: 9.2, scale: 1.12, mass: 1.85, morale: 100,
+      resists: { frost: 0.72, sacred: 1.38, fire: 1.2 },
+      traits: ['transform', 'lifeDrain', 'agile', 'charge', 'fearless', 'fear'],
+      transform: {
+        mode: 'low_hp',
+        hpThreshold: 0.76,
+        formKey: 'alt_werewolf',
+        label: 'Bloodmoon Lycan',
+        callout: 'HOWL!',
+        color: '#ff4757',
+        icon: '🐺',
+        speedMult: 1.28,
+        atkMult: 1.36,
+        massMult: 1.85,
+        radiusAdd: 4,
+        healPct: 0.24,
+        addTraits: ['frenzy', 'cleave', 'lifeDrain', 'fear']
+      },
+      desc: 'Cursed warrior who shifts below 76% HP into a towering feral werewolf!',
+      visual: { body: 'lyc_werewolf', glow: '#ff5e5e' }
+    },
+    lyc_howler: {
+      id: 'lyc_howler', faction: 'lycan', name: 'Moon-Howler Shaman',
+      role: 'mage', cost: 80, squadSize: 2,
+      hp: 112, armor: 5, shield: 0.0, speed: 66,
+      attack: 19, damageType: 'frost', cooldown: 1.62, range: 325,
+      projType: 'orb_arcane', projSpeed: 450,
+      mana: 120, manaRegen: 10,
+      spells: ['blood_swarm', 'healing_grove', 'frost_breath'],
+      radius: 9, scale: 1.10, mass: 1.0, morale: 96,
+      resists: { frost: 0.55, sacred: 1.28 },
+      traits: ['caster', 'fear'],
+      desc: 'Wolf-pelt mystic summoning crimson swarms, frost breaths & healing howls.',
+      visual: { body: 'vamp_matron', glow: '#ff5e5e' }
+    },
+    lyc_alpha: {
+      id: 'lyc_alpha', faction: 'lycan', name: 'Alpha Lycan King',
+      role: 'legendary', cost: 295, squadSize: 1,
+      hp: 1620, armor: 13, shield: 0.0, speed: 104,
+      attack: 78, damageType: 'slash', cooldown: 1.06, range: 34,
+      radius: 13.5, scale: 1.28, mass: 3.4, morale: 100,
+      resists: { frost: 0.55, sacred: 1.38, fire: 1.18 },
+      traits: ['transform', 'lifeDrain', 'cleave', 'fear', 'fearless', 'charge', 'armorPierce'],
+      transform: {
+        mode: 'low_hp',
+        hpThreshold: 0.68,
+        formKey: 'alt_alpha_lycan',
+        label: 'Dread Fenrir Alpha',
+        callout: 'FENRIR!',
+        color: '#ff2b55',
+        icon: '🌕',
+        speedMult: 1.32,
+        atkMult: 1.38,
+        massMult: 6.2,
+        radiusAdd: 14,
+        rangeAdd: 18,
+        healPct: 0.28,
+        addTraits: ['terror', 'cleave', 'large', 'stomp', 'frenzy']
+      },
+      desc: 'Sovereign wolf-lord who erupts below 68% HP into a colossal Dread Fenrir beast!',
+      visual: { body: 'alt_vamp_horror', glow: '#ff5e5e' }
+    },
+
+    // ========================================================
+    //  BRASS AUTOMATONS (Steampunk Clockwork & Steam Titans!)
+    // ========================================================
+    clk_halberd: {
+      id: 'clk_halberd', faction: 'clockwork', name: 'Cogwork Halberdier',
+      role: 'pike', cost: 15, squadSize: 24,
+      hp: 124, armor: 15, shield: 0.24, speed: 54,
+      attack: 19, damageType: 'pierce', cooldown: 1.06, range: 32,
+      radius: 8, scale: 0.98, mass: 1.48, morale: 100,
+      resists: { poison: 0.0, pierce: 0.78, lightning: 1.28 },
+      traits: ['construct', 'antiLarge', 'brace', 'disciplined', 'fearless'],
+      desc: 'Riveted brass clockwork guard bracing a gear-driven anti-large halberd.',
+      visual: { body: 'clk_automaton', glow: '#e0a93e' }
+    },
+    clk_musket: {
+      id: 'clk_musket', faction: 'clockwork', name: 'Steam-Lock Rifleman',
+      role: 'ranged', cost: 21, squadSize: 18,
+      hp: 76, armor: 10, shield: 0.0, speed: 54,
+      attack: 27, damageType: 'pierce', cooldown: 1.56, range: 385,
+      projType: 'bolt_round', projSpeed: 640,
+      radius: 7.6, scale: 0.96, mass: 1.15, morale: 100,
+      resists: { poison: 0.0, pierce: 0.80, lightning: 1.25 },
+      traits: ['construct', 'armorPierce', 'disciplined', 'fearless'],
+      desc: 'Brass automaton firing high-pressure steam-bolt slugs cleanly through plate.',
+      visual: { body: 'clk_automaton', glow: '#61efff' }
+    },
+    clk_crawler: {
+      id: 'clk_crawler', faction: 'clockwork', name: 'Saw-Gear Strider',
+      role: 'infantry', cost: 62, squadSize: 8,
+      hp: 215, armor: 14, shield: 0.0, speed: 78,
+      attack: 34, damageType: 'slash', cooldown: 1.12, range: 28,
+      radius: 10.5, scale: 1.18, mass: 2.8, morale: 100,
+      resists: { poison: 0.0, pierce: 0.74, lightning: 1.3 },
+      traits: ['construct', 'cleave', 'charge', 'fearless'],
+      desc: 'Steam-driven four-legged sawbot shredding dense infantry blocks apart.',
+      visual: { body: 'spider_tank', armorStyle: 'brass', glow: '#e0a93e' }
+    },
+    clk_gyro: {
+      id: 'clk_gyro', faction: 'clockwork', name: 'Aether Gyro-Skiff',
+      role: 'flying', cost: 74, squadSize: 4,
+      hp: 162, armor: 11, shield: 0.0, speed: 140,
+      attack: 29, damageType: 'fire', cooldown: 1.72, range: 265,
+      projType: 'firebomb', projSpeed: 420, splash: 38,
+      radius: 14, scale: 1.48, mass: 3.1, morale: 100,
+      resists: { poison: 0.0, pierce: 0.82, lightning: 1.28 },
+      traits: ['flying', 'construct', 'aoeShot', 'fearless'],
+      desc: 'Canvas-and-brass dirigible skiff dropping boiling oil canisters from above.',
+      visual: { body: 'gyrocopter', glow: '#e0a93e' }
+    },
+    clk_arcsmith: {
+      id: 'clk_arcsmith', faction: 'clockwork', name: 'Arc-Coil Engineer',
+      role: 'mage', cost: 86, squadSize: 2,
+      hp: 120, armor: 11, shield: 0.0, speed: 52, energyShield: 35,
+      attack: 21, damageType: 'lightning', cooldown: 1.62, range: 325,
+      projType: 'orb_cyan', projSpeed: 490,
+      mana: 120, manaRegen: 10,
+      spells: ['steam_barrage', 'chain_lightning', 'nano_repair'],
+      radius: 9, scale: 1.12, mass: 1.3, morale: 100,
+      resists: { poison: 0.0, lightning: 0.55 },
+      traits: ['caster', 'construct', 'fearless'],
+      desc: 'Tesla-pack artificer calling steam barrages, lightning arcs & field repairs.',
+      visual: { body: 'dwarf_runesmith', glow: '#61efff' }
+    },
+    clk_juggernaut: {
+      id: 'clk_juggernaut', faction: 'clockwork', name: 'Boiler Leviathan',
+      role: 'legendary', cost: 490, squadSize: 1,
+      hp: 1720, armor: 17, shield: 0.0, speed: 48, energyShield: 80,
+      attack: 88, damageType: 'blunt', cooldown: 1.72, range: 54,
+      mana: 100, manaRegen: 9,
+      spells: ['steam_barrage', 'hellfire_ring'],
+      radius: 30, scale: 2.95, mass: 30.0, morale: 100,
+      resists: { poison: 0.0, pierce: 0.65, fire: 0.72, lightning: 1.35 },
+      traits: ['construct', 'cleave', 'fear', 'terror', 'fearless', 'large', 'stomp'],
+      desc: 'Colossal furnace-hearted brass titan stomping lines in clouds of scalding steam!',
+      visual: { body: 'colossus', armorStyle: 'brass', glow: '#e0a93e' }
+    },
+
+    // ========================================================
+    //  IRONBARK TROOP (Monkeys, Chimps & Silverback Gorillas!)
+    // ========================================================
+    sim_macaque: {
+      id: 'sim_macaque', faction: 'simians', name: 'Macaque Striker',
+      role: 'infantry', cost: 9, squadSize: 28,
+      hp: 72, armor: 4, shield: 0.0, speed: 112,
+      attack: 18, damageType: 'slash', cooldown: 0.88, range: 20,
+      radius: 6.8, scale: 0.90, mass: 0.78, morale: 88,
+      resists: { poison: 0.72, fire: 1.18 },
+      traits: ['agile', 'charge', 'frenzy'],
+      desc: 'Lightning-fast treetop skirmisher swarming in noisy blade-wielding packs.',
+      visual: { body: 'sim_monkey', glow: '#b4f05c' }
+    },
+    sim_capuchin: {
+      id: 'sim_capuchin', faction: 'simians', name: 'Sling Capuchin',
+      role: 'ranged', cost: 10, squadSize: 24,
+      hp: 68, armor: 2, shield: 0.0, speed: 94,
+      attack: 25, damageType: 'blunt', cooldown: 1.24, range: 315,
+      projType: 'arrow', projSpeed: 500,
+      radius: 6.5, scale: 0.88, mass: 0.68, morale: 82,
+      resists: { poison: 0.75 },
+      traits: ['agile', 'armorPierce'],
+      desc: 'Nimble monkey slinger hurling dense ironbark stones over shield walls.',
+      visual: { body: 'sim_monkey', glow: '#8fbf43' }
+    },
+    sim_chimp: {
+      id: 'sim_chimp', faction: 'simians', name: 'Chimp Spear-Leaper',
+      role: 'pike', cost: 19, squadSize: 16,
+      hp: 138, armor: 7, shield: 0.0, speed: 96,
+      attack: 27, damageType: 'pierce', cooldown: 0.96, range: 30,
+      radius: 7.8, scale: 0.96, mass: 1.12, morale: 92,
+      resists: { poison: 0.75 },
+      traits: ['agile', 'antiLarge', 'charge'],
+      desc: 'Acrobatic chimpanzee warrior wielding hardened bamboo anti-large spears.',
+      visual: { body: 'sim_chimp', glow: '#b4f05c' }
+    },
+    sim_baboon: {
+      id: 'sim_baboon', faction: 'simians', name: 'Alpha Mandrill Charger',
+      role: 'cavalry', cost: 32, squadSize: 10,
+      hp: 235, armor: 11, shield: 0.0, speed: 146,
+      attack: 36, damageType: 'blunt', cooldown: 1.02, range: 26,
+      radius: 10.5, scale: 1.16, mass: 2.6, morale: 96,
+      resists: { poison: 0.75 },
+      traits: ['charge', 'frenzy', 'fear', 'agile'],
+      desc: 'Fanged war-painted mandrill smashing flanks with blistering primate fury.',
+      visual: { body: 'sim_chimp', glow: '#ff8a4c' }
+    },
+    sim_silverback: {
+      id: 'sim_silverback', faction: 'simians', name: 'Silverback Bruiser',
+      role: 'infantry', cost: 58, squadSize: 6,
+      hp: 350, armor: 11, shield: 0.0, speed: 74,
+      attack: 48, damageType: 'blunt', cooldown: 1.24, range: 30,
+      radius: 13.5, scale: 1.48, mass: 6.2, morale: 98,
+      resists: { poison: 0.65, blunt: 0.78 },
+      traits: ['cleave', 'fear', 'charge', 'large'],
+      desc: 'Massive chest-beating silverback gorilla tossing lighter infantry skyward.',
+      visual: { body: 'sim_gorilla', glow: '#b4f05c' }
+    },
+    sim_kong: {
+      id: 'sim_kong', faction: 'simians', name: 'Ironbark Alpha Kong',
+      role: 'legendary', cost: 315, squadSize: 1,
+      hp: 2280, armor: 13, shield: 0.0, speed: 82,
+      attack: 104, damageType: 'blunt', cooldown: 1.46, range: 52,
+      radius: 29, scale: 2.9, mass: 30.0, morale: 100,
+      resists: { poison: 0.5, blunt: 0.7, fire: 1.2 },
+      traits: ['cleave', 'fear', 'terror', 'fearless', 'large', 'stomp', 'charge'],
+      desc: 'Colossal ancient gorilla monarch whose earth-splitting fists send armies flying!',
+      visual: { body: 'giant', armorStyle: 'gorilla_kong', glow: '#b4f05c' }
+    },
+
+    // ========================================================
+    //  STAR-APE WARRIORS (Saiyan Ki Brawlers, Great Apes & SSJ!)
+    // ========================================================
+    sai_scout: {
+      id: 'sai_scout', faction: 'saiyans', name: 'Star-Ape Brawler',
+      role: 'infantry', cost: 110, squadSize: 6,
+      hp: 250, armor: 12, shield: 0.0, speed: 128, energyShield: 20,
+      attack: 52, damageType: 'blunt', cooldown: 0.86, range: 26,
+      radius: 8.6, scale: 1.06, mass: 2.4, morale: 100,
+      resists: { blunt: 0.72, fire: 0.80, arcane: 0.82 },
+      traits: ['agile', 'charge', 'fearless', 'cleave', 'armorPierce'],
+      desc: 'Battle-hungry warrior smashing squads apart with shockwave martial strikes.',
+      visual: { body: 'sai_warrior', glow: '#ffe64f' }
+    },
+    sai_blaster: {
+      id: 'sai_blaster', faction: 'saiyans', name: 'Ki-Volley Elite',
+      role: 'ranged', cost: 150, squadSize: 5,
+      hp: 235, armor: 10, shield: 0.0, speed: 118, energyShield: 20,
+      attack: 52, damageType: 'lightning', cooldown: 1.22, range: 430,
+      projType: 'orb_gold', projSpeed: 640, splash: 26,
+      radius: 8.6, scale: 1.06, mass: 2.0, morale: 100,
+      resists: { fire: 0.78, lightning: 0.78 },
+      traits: ['agile', 'armorPierce', 'fearless', 'aoeShot'],
+      desc: 'Scouter-wearing marksman unleashing blinding golden ki barrages across the field.',
+      visual: { body: 'sai_warrior', glow: '#5ee8ff' }
+    },
+    sai_elite: {
+      id: 'sai_elite', faction: 'saiyans', name: 'Saiyan Veteran',
+      role: 'infantry', cost: 250, squadSize: 4,
+      hp: 420, armor: 13, shield: 0.0, speed: 132, energyShield: 35,
+      attack: 74, damageType: 'sacred', cooldown: 0.86, range: 28,
+      radius: 9.2, scale: 1.12, mass: 3.4, morale: 100,
+      resists: { fire: 0.70, lightning: 0.70, arcane: 0.78 },
+      traits: ['transform', 'agile', 'charge', 'fearless', 'cleave', 'armorPierce'],
+      transform: {
+        mode: 'low_hp',
+        hpThreshold: 0.68,
+        formKey: 'alt_super_saiyan',
+        label: 'Super Saiyan',
+        callout: 'AWAKEN!',
+        color: '#ffe64f',
+        icon: '⚡',
+        flying: true,
+        speedMult: 1.32,
+        atkMult: 1.32,
+        massMult: 1.5,
+        healPct: 0.28,
+        addTraits: ['flying', 'cleave', 'frenzy', 'fear']
+      },
+      desc: 'Elite warrior who erupts below 68% HP into golden-haired Super Saiyan form!',
+      visual: { body: 'sai_warrior', glow: '#ffd43b' }
+    },
+    sai_ozaru: {
+      id: 'sai_ozaru', faction: 'saiyans', name: 'Moon-Kin Vanguard',
+      role: 'infantry', cost: 390, squadSize: 2,
+      hp: 700, armor: 14, shield: 0.0, speed: 106, energyShield: 35,
+      attack: 82, damageType: 'blunt', cooldown: 1.08, range: 32,
+      radius: 10.2, scale: 1.18, mass: 3.8, morale: 100,
+      resists: { blunt: 0.68, fire: 0.72, pierce: 0.84 },
+      traits: ['transform', 'charge', 'fearless', 'cleave', 'fear'],
+      transform: {
+        mode: 'low_hp',
+        hpThreshold: 0.74,
+        formKey: 'alt_great_ape',
+        label: 'Great Ape (Oozaru)',
+        callout: 'OOZARU!',
+        color: '#ff942e',
+        icon: '🌕',
+        speedMult: 0.92,
+        atkMult: 1.30,
+        massMult: 8.2,
+        radiusAdd: 18,
+        rangeAdd: 24,
+        healPct: 0.30,
+        addTraits: ['terror', 'cleave', 'large', 'stomp']
+      },
+      desc: 'Tailed shock warrior transforming below 74% HP into a colossal rampaging Great Ape!',
+      visual: { body: 'sai_warrior', glow: '#ff942e' }
+    },
+    sai_sage: {
+      id: 'sai_sage', faction: 'saiyans', name: 'Ki Grandmaster',
+      role: 'mage', cost: 255, squadSize: 2,
+      hp: 260, armor: 10, shield: 0.0, speed: 96, energyShield: 35,
+      attack: 44, damageType: 'lightning', cooldown: 1.38, range: 390,
+      projType: 'orb_gold', projSpeed: 580,
+      mana: 145, manaRegen: 13,
+      spells: ['solar_beam', 'chain_lightning', 'arcane_ward'],
+      radius: 9.2, scale: 1.12, mass: 2.2, morale: 100,
+      resists: { lightning: 0.55, arcane: 0.60, fire: 0.72 },
+      traits: ['caster', 'agile', 'fearless', 'armorPierce'],
+      desc: 'Ascended martial sage unleashing piercing Solar Beams and blazing ki shields.',
+      visual: { body: 'sai_warrior', glow: '#ffe64f' }
+    },
+    sai_prince: {
+      id: 'sai_prince', faction: 'saiyans', name: 'Prince of Pride',
+      role: 'legendary', cost: 960, squadSize: 1,
+      hp: 1850, armor: 15, shield: 0.0, speed: 136, energyShield: 85,
+      attack: 110, damageType: 'sacred', cooldown: 0.94, range: 34,
+      mana: 160, manaRegen: 15,
+      spells: ['solar_beam', 'starfall'],
+      radius: 12.2, scale: 1.24, mass: 4.4, morale: 100,
+      resists: { fire: 0.45, lightning: 0.45, sacred: 0.55, arcane: 0.55 },
+      traits: ['transform', 'caster', 'agile', 'cleave', 'charge', 'fearless', 'fear', 'armorPierce'],
+      transform: {
+        mode: 'low_hp',
+        hpThreshold: 0.65,
+        formKey: 'alt_golden_legend',
+        label: 'Golden Legend',
+        callout: 'SUPER!',
+        color: '#ffe64f',
+        icon: '💥',
+        flying: true,
+        speedMult: 1.38,
+        atkMult: 1.48,
+        massMult: 2.8,
+        rangeAdd: 14,
+        healPct: 0.34,
+        addTraits: ['flying', 'terror', 'cleave', 'frenzy', 'stomp']
+      },
+      desc: 'Supreme royal prodigy who ascends below 65% HP into a flying Golden Legend!',
+      visual: { body: 'sai_super', glow: '#ffe64f' }
     }
   };
 
