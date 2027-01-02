@@ -1,7 +1,6 @@
 /* ============================================================
-   StratRealm — 17 Iconic Fantasy, Historical, Sci-Fi & Cosmic Realms
-   Each realm has a crisp silhouette, 6 distinct units (103 total),
-   clear strengths/weaknesses, and equal-budget point balance.
+   StratRealm — 27 Iconic Fantasy, Historical, Sci-Fi & Cosmic Realms
+   Each realm has a crisp silhouette, unique crest, frame style, and banner shape.
    ============================================================ */
 (function (M) {
   'use strict';
@@ -13,6 +12,8 @@
       shortName: 'Hoplites',
       title: 'Bronze Phalanxes of Olympos',
       emblem: 'shield',
+      frameStyle: 'ancient',
+      bannerShape: 'gonfalon',
       colors: {
         primary: '#a82222',
         secondary: '#dca63d',
@@ -32,7 +33,7 @@
         'No flying units of their own to contest air supremacy',
         'Tight shield formations suffer against AoE magic & breath'
       ],
-      doctrine: 'Hold the line cheaply with hundreds of bronze shields while Ballistas and Lancers fell mighty beasts.',
+      doctrine: 'Lock bronze shields into an unbroken wall while torsion engines and companion riders break the foe.',
       unitIds: [
         'hop_hoplite',
         'hop_peltast',
@@ -49,6 +50,8 @@
       shortName: 'Wood Elves',
       title: 'Arrow-Lords of the Eternal Canopy',
       emblem: 'leaf',
+      frameStyle: 'sylvan',
+      bannerShape: 'swallowtail',
       colors: {
         primary: '#1f693c',
         secondary: '#86e065',
@@ -85,6 +88,8 @@
       shortName: 'Angels',
       title: 'Winged Choirs of the Dawn',
       emblem: 'wings',
+      frameStyle: 'celestial',
+      bannerShape: 'gonfalon',
       colors: {
         primary: '#d8cfb8',
         secondary: '#f0b83a',
@@ -121,6 +126,8 @@
       shortName: 'Dragons',
       title: 'Sovereigns of Flame & Scale',
       emblem: 'dragon',
+      frameStyle: 'primal',
+      bannerShape: 'tattered',
       colors: {
         primary: '#8f1b18',
         secondary: '#ff8d24',
@@ -157,6 +164,8 @@
       shortName: 'Giants',
       title: 'Rime-Born Titans of Jotunheim',
       emblem: 'snowflake',
+      frameStyle: 'primal',
+      bannerShape: 'tattered',
       colors: {
         primary: '#295b85',
         secondary: '#82e2ff',
@@ -173,7 +182,7 @@
       ],
       weaknesses: [
         'Very vulnerable to Dragonfire, meteors & sacred bursts',
-        'Slow giants get surrounded by cheap pike walls or arrows',
+        'Slow giants can be surrounded by tight spear walls or sustained volleys',
         'No flying units to chase winged archers or drakes'
       ],
       doctrine: 'Freeze enemy lines with blizzards, smash open shields with titanic clubs, and butcher survivors in frenzy.',
@@ -193,6 +202,8 @@
       shortName: 'Undead',
       title: 'Endless Bone Legions of Khem-Ra',
       emblem: 'skull',
+      frameStyle: 'necro',
+      bannerShape: 'tattered',
       colors: {
         primary: '#1f4d78',
         secondary: '#d9a441',
@@ -203,16 +214,16 @@
         banner: '#163554'
       },
       strengths: [
-        'Lowest unit costs in the realm — massive fearless bone swarms',
-        'Skeletons shrug off arrows and are completely immune to poison',
-        'Liches resurrect fallen legions mid-battle & chariots flank'
+        'Endless tide of tireless, fearless bone rising from sunken vaults',
+        'Dry-bone ranks shrug off arrows and stand immune to poison',
+        'Vault Liches awaken fallen ranks mid-battle behind scythed chariots'
       ],
       weaknesses: [
         'Brittle individual warriors crumble under blunt clubs & fire',
         'Devastated by Sacred Angel light & Seraph blades',
         'Outpaced by fast aerial hunters if Liches are exposed'
       ],
-      doctrine: 'Drown elite dragons and angels under rivers of fearless bone while Liches raise the slain again.',
+      doctrine: 'Drown proud hosts beneath an endless tide of fearless bone while vault liches raise the slain anew.',
       unitIds: [
         'und_skeleton',
         'und_archer',
@@ -229,6 +240,8 @@
       shortName: 'Marines',
       title: 'Vanguard Chapter of the Stars',
       emblem: 'star',
+      frameStyle: 'tactical',
+      bannerShape: 'guidon',
       colors: {
         primary: '#255299',
         secondary: '#e3b341',
@@ -265,6 +278,8 @@
       shortName: 'Mechs',
       title: 'Aegis Heavy Frame Division',
       emblem: 'mech',
+      frameStyle: 'cyber',
+      bannerShape: 'holo',
       colors: {
         primary: '#dce3ed',
         secondary: '#d9383a',
@@ -301,6 +316,8 @@
       shortName: 'Xenos',
       title: 'Acid-Blooded Brood of the Void',
       emblem: 'bio',
+      frameStyle: 'necro',
+      bannerShape: 'tattered',
       colors: {
         primary: '#231b30',
         secondary: '#82f53b',
@@ -311,8 +328,8 @@
         banner: '#192b18'
       },
       strengths: [
-        'Dirt-cheap hyper-fast acid-blooded swarm overwhelming guns',
-        'Immune to poison & terror; claws shred exposed backlines',
+        'Hyper-fast acid-blooded swarm surging over trenches in shrieking waves',
+        'Immune to poison & terror; scything limbs shred exposed backlines',
         'Hive Queens & Matriarchs constantly birth fresh Drones'
       ],
       weaknesses: [
@@ -320,7 +337,7 @@
         'No heavy siege or AoE splash weapons; fragile vs explosive blasts',
         'Struggle against tight Dwarven & Marine shield-and-flame walls'
       ],
-      doctrine: 'Flood the trenches in hundreds of shrieking Drones, circle fast, and let the Hive Queen devour the survivors.',
+      doctrine: 'Surge over the trenches in shrieking waves, close from every flank, and let the Hive Queen devour the broken.',
       unitIds: [
         'xen_drone',
         'xen_spitter',
@@ -337,6 +354,8 @@
       shortName: 'Dwarves',
       title: 'Ironclad Brass Guilds of the Deep',
       emblem: 'gear',
+      frameStyle: 'forge',
+      bannerShape: 'gonfalon',
       colors: {
         primary: '#2c6a70',
         secondary: '#d49a35',
@@ -373,6 +392,8 @@
       shortName: 'Eldritch',
       title: 'Sleepless Spawn Beyond the Stars',
       emblem: 'eye',
+      frameStyle: 'necro',
+      bannerShape: 'tattered',
       colors: {
         primary: '#2c194f',
         secondary: '#c442f5',
@@ -409,6 +430,8 @@
       shortName: 'Shogunate',
       title: 'Iron Clans & Mountain Spirits',
       emblem: 'torii',
+      frameStyle: 'eastern',
+      bannerShape: 'gonfalon',
       colors: {
         primary: '#9e1c24',
         secondary: '#e3b142',
@@ -425,7 +448,7 @@
       ],
       weaknesses: [
         'No heavy shields leave Yumi & Samurai exposed to dense arrow fire',
-        'Mid-sized elite costs get pressured by huge cheap swarms',
+        'Small honored retinues can be pressed hard by sprawling, relentless hordes',
         'Oni Titan is vulnerable to focused armor-piercing bolts & sacred light'
       ],
       doctrine: 'Hold the center with braced yari spears, dive flanks with Tengu spirits, and shatter lines with Samurai and the Oni.',
@@ -445,6 +468,8 @@
       shortName: 'Tercios',
       title: 'Pike, Shot & Royal Steel',
       emblem: 'cross',
+      frameStyle: 'imperial',
+      bannerShape: 'swallowtail',
       colors: {
         primary: '#8c1b29',
         secondary: '#dfb24c',
@@ -481,6 +506,8 @@
       shortName: 'Starlight',
       title: 'Plasma-Blade Peacekeepers',
       emblem: 'saber',
+      frameStyle: 'cosmic',
+      bannerShape: 'holo',
       colors: {
         primary: '#304e73',
         secondary: '#45f0ff',
@@ -517,6 +544,8 @@
       shortName: 'Saurians',
       title: 'Sun-Temples & Primal Dinosaurs',
       emblem: 'dino',
+      frameStyle: 'primal',
+      bannerShape: 'swallowtail',
       colors: {
         primary: '#217553',
         secondary: '#ebb438',
@@ -553,6 +582,8 @@
       shortName: 'Grail',
       title: 'Arthurian Knights & Shining Steel',
       emblem: 'chalice',
+      frameStyle: 'imperial',
+      bannerShape: 'swallowtail',
       colors: {
         primary: '#1f4b99',
         secondary: '#f0c44d',
@@ -589,6 +620,8 @@
       shortName: 'Vampires',
       title: 'Immortal Counts & Shapeshifters',
       emblem: 'bat',
+      frameStyle: 'necro',
+      bannerShape: 'tattered',
       colors: {
         primary: '#7d1222',
         secondary: '#d9cbd4',
@@ -599,9 +632,9 @@
         banner: '#400914'
       },
       strengths: [
-        'Vampiric Life Drain heals melee killers mid-fight against living armies',
-        'Shapeshifting nobles soar as bats over obstacles & rivers onto backlines',
-        'Crimson Count awakens into a colossal Winged Dread Bat-Horror below 55% HP'
+        'Vampiric Life Drain sustains night-blades through brutal close combat',
+        'Shapeshifting nobles soar as bats over walls & rivers onto backlines',
+        'The Crimson Count awakens into a colossal Winged Dread Bat-Horror when wounded'
       ],
       weaknesses: [
         'Sacred radiance, fire & blessed steel sear dark vampire flesh',
@@ -625,6 +658,8 @@
       shortName: 'Temporal',
       title: 'Era-Bending Trial Grounds',
       emblem: 'temporal',
+      frameStyle: 'cosmic',
+      bannerShape: 'holo',
       colors: {
         primary: '#173b69',
         secondary: '#e32636',
@@ -656,6 +691,8 @@
       shortName: 'Napoleonic',
       title: 'Imperial Muskets, Dragoons & Field Guns',
       emblem: 'eagle',
+      frameStyle: 'imperial',
+      bannerShape: 'guidon',
       colors: {
         primary: '#1d3c78',
         secondary: '#e0b84c',
@@ -692,6 +729,8 @@
       shortName: 'Cyberpunk',
       title: 'Cyborgs, Mantis Blades & Netrunners',
       emblem: 'chip',
+      frameStyle: 'cyber',
+      bannerShape: 'holo',
       colors: {
         primary: '#1c2233',
         secondary: '#ff3fb4',
@@ -709,7 +748,7 @@
       weaknesses: [
         'Lightly armored chrome runners drop fast once energy shields overload',
         'Lightning & EMP blasts punish heavily augmented cyborgs',
-        'Small pricey strike squads can be swarmed by cheap masses'
+        'Small high-chrome strike cells can be overwhelmed by sweeping numbers'
       ],
       doctrine: 'Blind targets with Netrunner quickhacks, carve soft targets with Mantis Blades, and unleash the Juggernaut.',
       unitIds: [
@@ -728,6 +767,8 @@
       shortName: 'Iron Corps',
       title: 'Mechanized Infantry, Armor & Dive Bombers',
       emblem: 'chevron',
+      frameStyle: 'tactical',
+      bannerShape: 'guidon',
       colors: {
         primary: '#464e4b',
         secondary: '#d6b15c',
@@ -764,6 +805,8 @@
       shortName: 'Celestial',
       title: 'Imperial Warriors & Dragon-Blood Heroes',
       emblem: 'lung',
+      frameStyle: 'eastern',
+      bannerShape: 'swallowtail',
       colors: {
         primary: '#1c7856',
         secondary: '#f0be4a',
@@ -800,6 +843,8 @@
       shortName: 'High Elves',
       title: 'Ithilmar Spears, Phoenixes & Star Dragons',
       emblem: 'phoenix',
+      frameStyle: 'celestial',
+      bannerShape: 'swallowtail',
       colors: {
         primary: '#2158a8',
         secondary: '#e6c252',
@@ -836,6 +881,8 @@
       shortName: 'Lycan',
       title: 'Howling Wolves & Feral Werewolves',
       emblem: 'wolf',
+      frameStyle: 'primal',
+      bannerShape: 'tattered',
       colors: {
         primary: '#4a3d3b',
         secondary: '#c93838',
@@ -847,7 +894,7 @@
       },
       strengths: [
         'Blistering pack charges & life-draining werewolf transformations mid-battle',
-        'Werewolves & the Alpha King awaken into towering feral lycan beasts below 70% HP',
+        'Werewolves & the Alpha King awaken into towering Bloodmoon beasts when bloodied',
         'Relentless pursuit shreds exposed archers, cannons, and retreating flanks'
       ],
       weaknesses: [
@@ -871,7 +918,9 @@
       name: 'Brass Automatons',
       shortName: 'Clockwork',
       title: 'Clockwork Gears & Steampunk Engines',
-      emblem: 'gear',
+      emblem: 'boiler',
+      frameStyle: 'forge',
+      bannerShape: 'guidon',
       colors: {
         primary: '#78562b',
         secondary: '#e0a93e',
@@ -908,6 +957,8 @@
       shortName: 'Simians',
       title: 'Canopy Monkeys, Chimps & Silverbacks',
       emblem: 'ape',
+      frameStyle: 'sylvan',
+      bannerShape: 'tattered',
       colors: {
         primary: '#52402c',
         secondary: '#8fbf43',
@@ -944,6 +995,8 @@
       shortName: 'Saiyans',
       title: 'Elite Ki Brawlers, Great Apes & Golden Legends',
       emblem: 'ki',
+      frameStyle: 'cosmic',
+      bannerShape: 'holo',
       colors: {
         primary: '#1f3670',
         secondary: '#ffd43b',
@@ -954,16 +1007,16 @@
         banner: '#c95c1e'
       },
       strengths: [
-        'Immense per-unit power: tiny hyper-elite squads equal entire enemy battalions',
-        'Transforms mid-battle into blazing Super Saiyans & colossal Great Apes!',
-        'Extreme knockback, rapid ki blasts, flight bursts & unstoppable fearless morale'
+        'Mythic martial champions standing defiant against overwhelming numbers',
+        'Break their limits mid-battle into blazing Golden Warriors & Great Apes',
+        'Thunderous shockwaves, radiant ki blasts & unyielding battle pride'
       ],
       weaknesses: [
-        'Highest unit costs in StratRealm — severely outnumbered in every clash',
-        'Losing even a single warrior dramatically drops overall army firepower',
-        'Armor-piercing anti-large spears & focused volleys punish low headcount'
+        'A proud handful of warriors left isolated in sweeping encirclements',
+        'Losing even a single champion drains the heart of the line',
+        'Disciplined spears & sustained crossfire punish reckless pride'
       ],
-      doctrine: 'Endure the storm outnumbered ten to one until your warriors break their limits into Super Saiyans and Great Apes.',
+      doctrine: 'Stand unbroken against a sea of steel until bruised pride ignites golden light and primal fury.',
       unitIds: [
         'sai_scout',
         'sai_blaster',

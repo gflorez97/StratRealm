@@ -709,6 +709,7 @@
         }
         if (!bearer) continue;
         const fac = M.data.FACTIONS[sq.factionId];
+        const shape = fac.bannerShape || 'swallowtail';
         const wave = Math.sin(t + sq.anchorY * 0.02) * 2.2;
         const dir = sq.side === 0 ? 1 : -1;
         const spd = Math.hypot(bearer.vx, bearer.vy);
@@ -721,36 +722,111 @@
         const topY = sp ? Math.max(28, sp.anchorY + 10) : 32;
         ctx.save();
         ctx.translate(bearer.x, bearer.y - topY + bob);
-        // Flagpole
+        // Flagpole + faction-matched finial
         ctx.strokeStyle = 'rgba(18,14,10,0.85)';
         ctx.lineWidth = 2.4;
         ctx.beginPath(); ctx.moveTo(0, 15); ctx.lineTo(0, -13); ctx.stroke();
-        // Flowing pennant cloth fluttering in the wind!
-        ctx.fillStyle = fac.colors.primary;
-        ctx.strokeStyle = fac.colors.secondary;
-        ctx.lineWidth = 1.5;
+        ctx.fillStyle = fac.colors.secondary || '#ffd05c';
+        ctx.strokeStyle = '#090a0e';
+        ctx.lineWidth = 0.9;
+        if (shape === 'gonfalon') {
+          ctx.beginPath(); ctx.arc(0, -13.5, 2.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(dir * 16, -12); ctx.stroke();
+          ctx.fillStyle = fac.colors.primary;
+          ctx.strokeStyle = fac.colors.secondary;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(dir * 2, -12);
+          ctx.lineTo(dir * 16, -12);
+          ctx.lineTo(dir * 16 + wave * 0.4, 3);
+          ctx.lineTo(dir * 12 + wave * 0.5, 0);
+          ctx.lineTo(dir * 9 + wave * 0.4, 4.5);
+          ctx.lineTo(dir * 5.5 + wave * 0.4, 0);
+          ctx.lineTo(dir * 2 + wave * 0.3, 3);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        } else if (shape === 'tattered') {
+          ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(2.4, -12.5); ctx.lineTo(-2.4, -12.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = fac.colors.primary;
+          ctx.strokeStyle = fac.colors.secondary;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, -13);
+          ctx.lineTo(dir * 11, -12.5 + wave * 0.4);
+          ctx.lineTo(dir * 22, -13.5 + wave);
+          ctx.lineTo(dir * 16, -8.5 + wave * 0.7);
+          ctx.lineTo(dir * 24, -6 + wave * 1.1);
+          ctx.lineTo(dir * 14, -2.5 + wave * 0.6);
+          ctx.lineTo(dir * 20, 1.5 + wave * 0.9);
+          ctx.lineTo(dir * 8, 0.5 + wave * 0.4);
+          ctx.lineTo(0, 1);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        } else if (shape === 'guidon') {
+          ctx.beginPath(); ctx.moveTo(0, -16.5); ctx.lineTo(2.5, -13); ctx.lineTo(0, -9.5); ctx.lineTo(-2.5, -13); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = fac.colors.primary;
+          ctx.strokeStyle = fac.colors.secondary;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, -12.5);
+          ctx.lineTo(dir * 18, -11.5 + wave * 0.7);
+          ctx.lineTo(dir * 23, -6 + wave * 0.9);
+          ctx.lineTo(dir * 18, -0.5 + wave * 0.7);
+          ctx.lineTo(0, 0.5);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        } else if (shape === 'holo') {
+          ctx.fillStyle = fac.colors.glow || '#5ceeff';
+          ctx.fillRect(-2, -14.5, 4, 3);
+          ctx.save();
+          ctx.globalAlpha = 0.80 + Math.sin(t * 2.4 + sq.anchorY) * 0.14;
+          ctx.fillStyle = fac.colors.primary;
+          ctx.strokeStyle = fac.colors.glow || fac.colors.secondary;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(dir * 2, -13);
+          ctx.lineTo(dir * 21, -13 + wave * 0.2);
+          ctx.lineTo(dir * 24, -7 + wave * 0.25);
+          ctx.lineTo(dir * 19, -1 + wave * 0.2);
+          ctx.lineTo(dir * 2, -1);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(2, -12.5); ctx.lineTo(-2, -12.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = fac.colors.primary;
+          ctx.strokeStyle = fac.colors.secondary;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, -13);
+          ctx.lineTo(dir * 12, -13 + wave * 0.5);
+          ctx.lineTo(dir * 22, -11 + wave);
+          ctx.lineTo(dir * 17, -6 + wave * 0.6);
+          ctx.lineTo(dir * 22, wave);
+          ctx.lineTo(dir * 11, wave * 0.4);
+          ctx.lineTo(0, 0);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        }
+        // Compact squad count badge with colorblind side pip
+        ctx.fillStyle = 'rgba(10, 11, 17, 0.86)';
+        ctx.fillRect(-13, -24, 26, 11);
+        ctx.strokeStyle = sq.side === 0 ? '#ffd05c' : '#ff5e47';
+        ctx.lineWidth = 1.3;
+        ctx.strokeRect(-13, -24, 26, 11);
+        ctx.fillStyle = sq.side === 0 ? '#ffd05c' : '#ff5e47';
         ctx.beginPath();
-        ctx.moveTo(0, -13);
-        ctx.lineTo(dir * 12, -13 + wave * 0.5);
-        ctx.lineTo(dir * 22, -11 + wave);
-        ctx.lineTo(dir * 18, -5 + wave * 0.6);
-        ctx.lineTo(dir * 22, 0 + wave);
-        ctx.lineTo(dir * 11, 0 + wave * 0.4);
-        ctx.lineTo(0, 0);
-        ctx.closePath();
+        if (sq.side === 0) {
+          ctx.arc(-9, -18.5, 2.2, 0, Math.PI * 2);
+        } else {
+          ctx.moveTo(-9, -21); ctx.lineTo(-6.5, -18.5); ctx.lineTo(-9, -16); ctx.lineTo(-11.5, -18.5); ctx.closePath();
+        }
         ctx.fill();
-        ctx.stroke();
-        // Compact squad count badge
-        ctx.fillStyle = 'rgba(10, 11, 17, 0.82)';
-        ctx.fillRect(-10, -24, 20, 11);
-        ctx.strokeStyle = fac.colors.secondary;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(-10, -24, 20, 11);
         ctx.fillStyle = fac.colors.trim || '#fff';
         ctx.font = 'bold 8.5px Silkscreen, "Courier New", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(sq.aliveCount, 0, -18);
+        ctx.fillText(sq.aliveCount, 2.5, -18);
         ctx.restore();
       }
     }

@@ -3058,3 +3058,181 @@ body.large-hud .btn {
   cursor: pointer;
 }
 .replay-pip:hover { transform: translateX(-50%) scale(1.2); z-index: 3; }
+
+/* ---- Bespoke Faction Crests, Seals & Cohesive Frame Styles ---- */
+.fac-crest-svg {
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.72));
+}
+.fac-mini-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  background: var(--fac-p, #1e2230);
+  border: 1px solid var(--fac-s, #d6ae58);
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,0.22), 1px 1px 0 #07080c;
+  margin-right: 3px;
+}
+.tcg-head .tcg-name { flex: 1; min-width: 0; }
+.ins-name { display: flex; align-items: center; gap: 4px; }
+.tm-crest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border: 1px solid #d6ae58;
+  flex-shrink: 0;
+  box-shadow: 1px 1px 0 #07080c;
+}
+.px-badge.shift {
+  border-color: var(--fac-g, #ffd05c);
+  color: #fff6cf;
+  cursor: help;
+}
+
+/* Faction-colored deck shell & drawer trims (subtle, cohesive pixel-art grammar) */
+.card-deck-shell[data-frame] {
+  border-color: #07080c;
+  box-shadow:
+    0 0 0 2px var(--fac-s, #d6ae58),
+    0 0 0 5px #07080c,
+    inset 0 3px 0 var(--fac-g, rgba(255,234,168,0.25)),
+    inset 2px 2px 0 rgba(255, 234, 168, 0.14),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.6),
+    0 18px 60px rgba(0, 0, 0, 0.85);
+}
+.army-drawer[data-frame] {
+  box-shadow:
+    inset 0 3px 0 var(--fac-s, #d6ae58),
+    0 8px 32px rgba(0, 0, 0, 0.65);
+}
+.side-block[data-frame] {
+  padding-bottom: 2px;
+  border-bottom: 2px solid var(--fac-s, transparent);
+}
+
+/* 11 cohesive material frame accents via ::after (preserves ::before rarity foils & tier bg!) */
+.tcg-card[data-frame]::after,
+.squad-card[data-frame]::after,
+.inspector-card[data-frame]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+.tcg-card[data-frame="ancient"]::after,
+.squad-card[data-frame="ancient"]::after,
+.inspector-card[data-frame="ancient"]::after {
+  border-top: 2px solid #e6b85c;
+  box-shadow: inset 0 0 0 1px rgba(230, 184, 92, 0.25);
+  background:
+    linear-gradient(#e6b85c, #e6b85c) top left / 9px 2px no-repeat,
+    linear-gradient(#e6b85c, #e6b85c) top left / 2px 9px no-repeat,
+    linear-gradient(#e6b85c, #e6b85c) top right / 9px 2px no-repeat,
+    linear-gradient(#e6b85c, #e6b85c) top right / 2px 9px no-repeat;
+}
+.tcg-card[data-frame="sylvan"]::after,
+.squad-card[data-frame="sylvan"]::after,
+.inspector-card[data-frame="sylvan"]::after {
+  background:
+    linear-gradient(135deg, var(--fac-s) 0 4px, transparent 4px) top left / 10px 10px no-repeat,
+    linear-gradient(-135deg, var(--fac-s) 0 4px, transparent 4px) top right / 10px 10px no-repeat,
+    linear-gradient(45deg, var(--fac-s) 0 4px, transparent 4px) bottom left / 10px 10px no-repeat,
+    linear-gradient(-45deg, var(--fac-s) 0 4px, transparent 4px) bottom right / 10px 10px no-repeat;
+}
+.tcg-card[data-frame="celestial"]::after,
+.squad-card[data-frame="celestial"]::after,
+.inspector-card[data-frame="celestial"]::after {
+  box-shadow: inset 0 2px 0 rgba(255, 248, 210, 0.55), inset 0 -2px 0 var(--fac-s);
+  background:
+    linear-gradient(var(--fac-g), var(--fac-g)) top center / 26px 2px no-repeat,
+    linear-gradient(#fff8dc, #fff8dc) bottom center / 26px 2px no-repeat;
+}
+.tcg-card[data-frame="primal"]::after,
+.squad-card[data-frame="primal"]::after,
+.inspector-card[data-frame="primal"]::after {
+  background:
+    linear-gradient(135deg, var(--fac-s) 0 5px, transparent 5px) top left / 11px 11px no-repeat,
+    linear-gradient(-45deg, var(--fac-s) 0 5px, transparent 5px) bottom right / 11px 11px no-repeat;
+  box-shadow: inset 0 -2px 0 var(--fac-s);
+}
+.tcg-card[data-frame="necro"]::after,
+.squad-card[data-frame="necro"]::after,
+.inspector-card[data-frame="necro"]::after {
+  box-shadow: inset 0 0 0 1px var(--fac-g), inset 0 0 14px rgba(0, 0, 0, 0.5);
+  background:
+    linear-gradient(var(--fac-g), var(--fac-g)) top left / 6px 6px no-repeat,
+    linear-gradient(var(--fac-g), var(--fac-g)) top right / 6px 6px no-repeat;
+  opacity: 0.55;
+}
+.tcg-card[data-frame="eastern"]::after,
+.squad-card[data-frame="eastern"]::after,
+.inspector-card[data-frame="eastern"]::after {
+  border-top: 2px solid var(--fac-s);
+  border-bottom: 2px solid var(--fac-s);
+  background:
+    linear-gradient(var(--fac-s), var(--fac-s)) top left / 14px 3px no-repeat,
+    linear-gradient(var(--fac-s), var(--fac-s)) top right / 14px 3px no-repeat;
+}
+.tcg-card[data-frame="imperial"]::after,
+.squad-card[data-frame="imperial"]::after,
+.inspector-card[data-frame="imperial"]::after {
+  background:
+    linear-gradient(var(--fac-s), var(--fac-s)) top left / 10px 2px no-repeat,
+    linear-gradient(var(--fac-s), var(--fac-s)) top left / 2px 10px no-repeat,
+    linear-gradient(var(--fac-s), var(--fac-s)) bottom right / 10px 2px no-repeat,
+    linear-gradient(var(--fac-s), var(--fac-s)) bottom right / 2px 10px no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(240, 196, 77, 0.25);
+}
+.tcg-card[data-frame="forge"]::after,
+.squad-card[data-frame="forge"]::after,
+.inspector-card[data-frame="forge"]::after {
+  background:
+    radial-gradient(circle, #f5d896 0 1.4px, #090a0e 1.5px 2.3px, transparent 2.4px) 4px 4px / 100% 100% no-repeat,
+    radial-gradient(circle, #f5d896 0 1.4px, #090a0e 1.5px 2.3px, transparent 2.4px) calc(100% - 4px) 4px / 100% 100% no-repeat,
+    radial-gradient(circle, #f5d896 0 1.4px, #090a0e 1.5px 2.3px, transparent 2.4px) 4px calc(100% - 4px) / 100% 100% no-repeat,
+    radial-gradient(circle, #f5d896 0 1.4px, #090a0e 1.5px 2.3px, transparent 2.4px) calc(100% - 4px) calc(100% - 4px) / 100% 100% no-repeat;
+}
+.tcg-card[data-frame="tactical"]::after,
+.squad-card[data-frame="tactical"]::after,
+.inspector-card[data-frame="tactical"]::after {
+  background:
+    linear-gradient(90deg, var(--fac-s) 0 4px, transparent 4px 8px) top left / 100% 2px no-repeat,
+    linear-gradient(var(--fac-s), var(--fac-s)) bottom left / 18px 2px no-repeat,
+    linear-gradient(var(--fac-s), var(--fac-s)) bottom right / 18px 2px no-repeat;
+}
+.tcg-card[data-frame="cyber"]::after,
+.squad-card[data-frame="cyber"]::after,
+.inspector-card[data-frame="cyber"]::after {
+  box-shadow: inset 0 0 0 1px var(--fac-g);
+  background:
+    linear-gradient(135deg, var(--fac-g) 0 6px, transparent 6px) top left / 12px 12px no-repeat,
+    linear-gradient(-45deg, var(--fac-s) 0 6px, transparent 6px) bottom right / 12px 12px no-repeat;
+  opacity: 0.72;
+}
+.tcg-card[data-frame="cosmic"]::after,
+.squad-card[data-frame="cosmic"]::after,
+.inspector-card[data-frame="cosmic"]::after {
+  box-shadow: inset 0 0 0 1px var(--fac-g);
+  background:
+    linear-gradient(90deg, transparent, var(--fac-g), transparent) top center / 80% 2px no-repeat,
+    linear-gradient(90deg, transparent, var(--fac-s), transparent) bottom center / 80% 2px no-repeat;
+}
+
+/* Subtle emblem silhouette frames matching banner/crest grammar */
+.side-emblem[data-frame="necro"],
+.deck-emblem[data-frame="necro"] { clip-path: polygon(0 0, 100% 0, 100% 80%, 50% 100%, 0 80%); }
+.side-emblem[data-frame="cyber"],
+.deck-emblem[data-frame="cyber"] { clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
+.side-emblem[data-frame="celestial"],
+.deck-emblem[data-frame="celestial"] { border-radius: 50% 50% 0 0 / 35% 35% 0 0; }
+.side-emblem[data-frame="forge"],
+.deck-emblem[data-frame="forge"] { box-shadow: inset 0 0 0 2px #090a0e, inset 0 0 0 3px var(--fac-s, #e0a93e), 2px 2px 0 #000; }
+.side-emblem[data-frame="cosmic"],
+.deck-emblem[data-frame="cosmic"] { box-shadow: 0 0 10px var(--fac-g, #45f0ff), 0 0 0 1px #08090d; }

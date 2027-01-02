@@ -6,39 +6,57 @@
 (function (M) {
   'use strict';
 
-  const EMBLEM_GLYPHS = {
-    shield: '🛡',
-    leaf: '❧',
-    wings: '✧',
-    temporal: '⧖',
-    wolf: '🐺',
-    gear: '⚙',
-    ape: '🦍',
-    ki: '✦',
-    dragon: '🐉',
-    snowflake: '❄',
-    skull: '☠',
-    star: '★',
-    mech: '⛨',
-    bio: '☣',
-    gear: '⚙',
-    eye: '◉',
-    torii: '⛩',
-    cross: '✠',
-    saber: '⟐',
-    dino: '◈',
-    chalice: '♛',
-    bat: '☾',
-    sun: '☀',
-    ankh: '☥',
-    flame: '🔥',
-    bolt: '⚡',
-    eagle: '🦅',
-    chip: '▣',
-    chevron: '⛨',
-    lung: '🐲',
-    phoenix: '✶'
-  };
+  function renderFactionCrestSvg(emblem, colors, size) {
+    const s = size || 20;
+    const c1 = (colors && colors.secondary) || '#f0c44d';
+    const c2 = (colors && colors.trim) || '#f4eee0';
+    const cg = (colors && colors.glow) || c1;
+    const ink = '#090a0e';
+    const shapes = {
+      shield: `<path d="M12 2L4 5v6c0 5 3.4 9.1 8 11 4.6-1.9 8-6 8-11V5l-8-3z" fill="${c1}" stroke="${ink}" stroke-width="1.5"/><path d="M12 5L7 7v4c0 3.3 2.1 6.1 5 7.5 2.9-1.4 5-4.2 5-7.5V7l-5-2z" fill="${c2}" opacity="0.28"/><path d="M11 6h2v11h-2zM7.5 10h9v2h-9z" fill="${c2}"/>`,
+      leaf: `<path d="M19 3C11 3 5 8 5 16c0 1.4.3 2.6.8 3.6C13.8 19.6 19 14.5 19 6.5V3z" fill="${c1}" stroke="${ink}" stroke-width="1.4"/><path d="M5 20L17 7" stroke="${c2}" stroke-width="1.6" stroke-linecap="square"/><path d="M9 13h4M11 10h3M11 16h3" stroke="${ink}" stroke-width="1.1"/>`,
+      wings: `<path d="M12 6l-9-3 1.5 6 3 1-1.5 3.5L12 12l6 1.5L16.5 10l3-1L21 3l-9 3z" fill="${c1}" stroke="${ink}" stroke-width="1.3"/><path d="M12 7l-4 7 4 7 4-7-4-7z" fill="${c2}" stroke="${ink}" stroke-width="1.2"/><circle cx="12" cy="14" r="1.8" fill="${cg}"/>`,
+      dragon: `<path d="M4 17l3-9 5-4 6 2-3 4 4 2-3 6-4-2-2 4-3-2-3-1z" fill="${c1}" stroke="${ink}" stroke-width="1.3"/><path d="M9 9l4-1-1 3-3 1z" fill="${c2}"/><path d="M14 14l5-1-2 4z" fill="${cg}"/>`,
+      snowflake: `<path d="M12 2v20M3 7l18 10M21 7L3 17" stroke="${c1}" stroke-width="2.4" stroke-linecap="square"/><path d="M12 2l-2.5 3M12 2l2.5 3M12 22l-2.5-3M12 22l2.5-3" stroke="${c2}" stroke-width="1.3"/><polygon points="12,8 15.5,12 12,16 8.5,12" fill="${cg}" stroke="${ink}" stroke-width="1.2"/>`,
+      skull: `<path d="M6 10a6 6 0 1112 0c0 2.7-1.5 4.3-2 5v4H8v-4c-.5-.7-2-2.3-2-5z" fill="${c2}" stroke="${ink}" stroke-width="1.4"/><rect x="8.2" y="9.2" width="2.8" height="2.8" fill="${ink}"/><rect x="13" y="9.2" width="2.8" height="2.8" fill="${ink}"/><rect x="10.2" y="15.5" width="1.2" height="2.8" fill="${ink}"/><rect x="12.6" y="15.5" width="1.2" height="2.8" fill="${ink}"/><path d="M8 5.2h8v1.6H8z" fill="${c1}"/>`,
+      star: `<path d="M12 2l2.9 6.2L22 9l-5.2 4.6L18.2 21 12 17.3 5.8 21l1.4-7.4L2 9l7.1-.8L12 2z" fill="${c1}" stroke="${ink}" stroke-width="1.4"/><polygon points="12,6.5 13.7,10.3 17.6,10.7 14.6,13.4 15.4,17.2 12,15.2 8.6,17.2 9.4,13.4 6.4,10.7 10.3,10.3" fill="${c2}"/>`,
+      mech: `<polygon points="6,4 18,4 21,9 19,19 15,21 9,21 5,19 3,9" fill="${c1}" stroke="${ink}" stroke-width="1.4"/><rect x="6" y="9" width="12" height="4" fill="${ink}"/><rect x="7" y="10" width="10" height="2" fill="${cg}"/><path d="M9 16h6v2H9z" fill="${c2}"/>`,
+      bio: `<circle cx="12" cy="12" r="2.6" fill="${ink}" stroke="${c2}" stroke-width="1.1"/><path d="M12 3a5.5 5.5 0 015 3.2L14.3 9A3 3 0 0012 7.5 3 3 0 009.7 9L7 6.2A5.5 5.5 0 0112 3z" fill="${c1}" stroke="${ink}" stroke-width="1"/><path d="M4.2 16.5a5.5 5.5 0 010-6.2l3.8.9a3 3 0 000 3.7l-3.8 1.6zM19.8 16.5l-3.8-1.6a3 3 0 000-3.7l3.8-.9a5.5 5.5 0 010 6.2z" fill="${cg}" stroke="${ink}" stroke-width="1"/><path d="M8.4 20.5a5.5 5.5 0 017.2 0l-2-3.4a3 3 0 01-3.2 0l-2 3.4z" fill="${c1}" stroke="${ink}" stroke-width="1"/>`,
+      gear: `<path d="M10 2h4l.8 2.8 2.5 1.4 2.8-.9 2 3.4-2.1 1.9v2.8l2.1 1.9-2 3.4-2.8-.9-2.5 1.4L14 22h-4l-.8-2.8-2.5-1.4-2.8.9-2-3.4 2.1-1.9v-2.8L1.9 8.7l2-3.4 2.8.9 2.5-1.4L10 2z" fill="${c1}" stroke="${ink}" stroke-width="1.3"/><circle cx="12" cy="12" r="4.2" fill="${ink}" stroke="${c2}" stroke-width="1.2"/><circle cx="12" cy="12" r="1.8" fill="${cg}"/>`,
+      boiler: `<rect x="6" y="7" width="12" height="13" rx="1" fill="${c1}" stroke="${ink}" stroke-width="1.4"/><path d="M8 7V4h3v3M13 7V3h3v4" stroke="${c2}" stroke-width="1.8" fill="none"/><circle cx="12" cy="13.5" r="3.8" fill="${ink}" stroke="${c2}" stroke-width="1.2"/><path d="M12 13.5l2.2-2.2" stroke="${cg}" stroke-width="1.6"/><rect x="8" y="18.2" width="8" height="1.5" fill="${cg}"/>`,
+      eye: `<path d="M2 12c2.8-5 6.3-7.2 10-7.2S19.2 7 22 12c-2.8 5-6.3 7.2-10 7.2S4.8 17 2 12z" fill="${c2}" stroke="${ink}" stroke-width="1.4"/><circle cx="12" cy="12" r="4.5" fill="${c1}" stroke="${ink}" stroke-width="1.1"/><rect x="10.9" y="8.2" width="2.2" height="7.6" fill="${ink}"/><circle cx="10.5" cy="10.2" r="1" fill="${cg}"/>`,
+      torii: `<path d="M2 5h20v2.6H2zM4.5 9.5h15v2.2h-15z" fill="${c1}" stroke="${ink}" stroke-width="1.2"/><path d="M6.5 7.6h2.6V21H6.5zM14.9 7.6h2.6V21h-2.6z" fill="${c1}" stroke="${ink}" stroke-width="1.2"/><rect x="10.6" y="7.6" width="2.8" height="3.2" fill="${c2}" stroke="${ink}" stroke-width="0.9"/>`,
+      cross: `<path d="M9.5 3h5l-1 6 6-1v5l-6-1 1 9h-5l1-9-6 1V8l6 1-1-6z" fill="${c1}" stroke="${ink}" stroke-width="1.3"/><rect x="10.8" y="10.8" width="2.4" height="2.4" fill="${c2}"/>`,
+      saber: `<path d="M11 2h2l.8 11.5h-3.6L11 2z" fill="${cg}" stroke="${c2}" stroke-width="0.9"/><rect x="8.2" y="13.5" width="7.6" height="2.2" fill="${c2}" stroke="${ink}" stroke-width="1"/><rect x="10.2" y="15.7" width="3.6" height="6.2" fill="${c1}" stroke="${ink}" stroke-width="1.1"/><path d="M12 4.5v7.5" stroke="#fff" stroke-width="1.1" opacity="0.9"/>`,
+      dino: `<path d="M4 17l2-7 5-5h7l2 3-5 1 2 2-3 1-1 3H9l-1 4-4-2z" fill="${c1}" stroke="${ink}" stroke-width="1.3"/><polygon points="11,7 14,7 13,9.5 11,9.5" fill="${ink}"/><path d="M15 11l1.2 1.8L17.4 11l1.1 1.6" stroke="${c2}" stroke-width="1.1" fill="none"/>`,
+      chalice: `<path d="M6 4h12v4c0 3.3-2.2 5.6-5 6.2V18h3.5v2.6h-9V18H11v-3.8C8.2 13.6 6 11.3 6 8V4z" fill="${c1}" stroke="${ink}" stroke-width="1.3"/><path d="M8.5 6.5h7v1.8h-7z" fill="${c2}"/><path d="M12 1.8l1.2 2h-2.4z" fill="${cg}"/>`,
+      bat: `<path d="M12 7l2-3 1.5 3.5L22 6l-2.5 5.5 2.5 1.8-5.5.8L14 19l-2-3.5-2 3.5-2.5-4.9-5.5-.8L4.5 11.5 2 6l6.5 1.5L10 4l2 3z" fill="${c1}" stroke="${ink}" stroke-width="1.2"/><circle cx="10.8" cy="10.2" r="0.9" fill="${cg}"/><circle cx="13.2" cy="10.2" r="0.9" fill="${cg}"/>`,
+      temporal: `<path d="M6 3h12v3l-4.2 6L18 18v3H6v-3l4.2-6L6 6V3z" fill="${c1}" stroke="${ink}" stroke-width="1.3"/><polygon points="8.5,5.5 15.5,5.5 12,10.5" fill="${c2}"/><polygon points="12,13.5 15.5,18.5 8.5,18.5" fill="${cg}"/>`,
+      eagle: `<path d="M12 4l2 3h8l-5.5 3.5 3 2.5-4.5.2L16 19l-4-2.5L8 19l1-5.8-4.5-.2 3-2.5L2 7h8l2-3z" fill="${c1}" stroke="${ink}" stroke-width="1.2"/><polygon points="12,8 13.8,12 12,14.5 10.2,12" fill="${c2}"/>`,
+      chip: `<rect x="6" y="6" width="12" height="12" fill="${c1}" stroke="${ink}" stroke-width="1.4"/><rect x="9" y="9" width="6" height="6" fill="${ink}" stroke="${cg}" stroke-width="1.2"/><path d="M9 2v4M12 2v4M15 2v4M9 18v4M12 18v4M15 18v4M2 9h4M2 12h4M2 15h4M18 9h4M18 12h4M18 15h4" stroke="${c2}" stroke-width="1.5"/>`,
+      chevron: `<path d="M4 7l8 5 8-5v4l-8 5-8-5V7z" fill="${c1}" stroke="${ink}" stroke-width="1.3"/><path d="M4 13l8 5 8-5v4l-8 5-8-5v-4z" fill="${c2}" stroke="${ink}" stroke-width="1.2"/><rect x="10.8" y="3" width="2.4" height="5" fill="${cg}"/>`,
+      lung: `<path d="M4 16c1-4 3-7 7-7h4c2 0 4-2 4-4v3c0 3-2 5-5 5H9l-1 4h6l-1.5 3H6l-2-4z" fill="${c1}" stroke="${ink}" stroke-width="1.2"/><path d="M16 5l4-1-1 3M7 8l-2-3 4 1" stroke="${c2}" stroke-width="1.2" fill="none"/><circle cx="16.5" cy="8.3" r="1.1" fill="${cg}"/>`,
+      phoenix: `<path d="M12 3l3 4 7-2-4 6 3 4-6-1-3 7-3-7-6 1 3-4-4-6 7 2 3-4z" fill="${c1}" stroke="${ink}" stroke-width="1.2"/><path d="M12 6.5l1.6 3.5-1.6 7-1.6-7 1.6-3.5z" fill="${c2}"/><circle cx="12" cy="10" r="1.2" fill="${cg}"/>`,
+      wolf: `<path d="M5 3l4.2 3.5h5.6L19 3l1 7-2.5 5.5L12 21l-5.5-5.5L4 10l1-7z" fill="${c1}" stroke="${ink}" stroke-width="1.3"/><polygon points="8.5,11 11,12.2 8.5,13" fill="${cg}"/><polygon points="15.5,11 13,12.2 15.5,13" fill="${cg}"/><path d="M10 16h4l-2 2.5L10 16z" fill="${ink}"/>`,
+      ape: `<circle cx="4.5" cy="12" r="2.8" fill="${c1}" stroke="${ink}" stroke-width="1.2"/><circle cx="19.5" cy="12" r="2.8" fill="${c1}" stroke="${ink}" stroke-width="1.2"/><path d="M6.5 7.5a5.5 5 0 0111 0v8L14 20h-4l-3.5-4.5v-8z" fill="${c1}" stroke="${ink}" stroke-width="1.3"/><rect x="8.2" y="9.5" width="7.6" height="3.2" fill="${c2}"/><rect x="9.3" y="10.4" width="1.8" height="1.5" fill="${ink}"/><rect x="12.9" y="10.4" width="1.8" height="1.5" fill="${ink}"/><path d="M9.5 16h5" stroke="${ink}" stroke-width="1.4"/>`,
+      ki: `<path d="M12 2l2.2 5.4L19 4l-2 5.6L22 12l-5 2.4L19 20l-4.8-3.4L12 22l-2.2-5.4L5 20l2-5.6L2 12l5-2.4L5 4l4.8 3.4L12 2z" fill="${c1}" stroke="${ink}" stroke-width="1.2"/><polygon points="12,7 14.5,12 12,17 9.5,12" fill="${c2}"/><circle cx="12" cy="12" r="2" fill="${cg}"/>`
+    };
+    const body = shapes[emblem] || shapes.shield;
+    return '<svg class="fac-crest-svg" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true">' + body + '</svg>';
+  }
+
+  function facFrameAttrs(fac) {
+    const c = (fac && fac.colors) || {};
+    return ' data-frame="' + ((fac && fac.frameStyle) || 'ancient') + '" style="--fac-p:' + (c.primary || '#334') + ';--fac-s:' + (c.secondary || '#d6ae58') + ';--fac-t:' + (c.trim || '#f4eee0') + ';--fac-g:' + (c.glow || c.secondary || '#ffe082') + '"';
+  }
+
+  function getTransformHint(def) {
+    const tf = def && def.transform;
+    if (!tf) return 'Shapeshifts mid-battle';
+    if (tf.mode === 'bat_swoop') return 'Transforms into ' + (tf.label || 'Shadow Bat') + ' to dive onto distant targets';
+    if (tf.hpThreshold) return 'Transforms below ' + Math.round(tf.hpThreshold * 100) + '% HP into ' + (tf.label || 'alternate form');
+    return 'Transforms into ' + (tf.label || 'alternate form');
+  }
 
   const TRAIT_LABELS = {
     antiLarge: 'Anti-Large',
@@ -804,13 +822,18 @@
       }
 
       const applyEmblem = (elm, fac) => {
-        elm.textContent = EMBLEM_GLYPHS[fac.emblem] || '⚔';
-        const rgb = M.utils.hexToRgb(fac.colors.primary || '#333333');
-        const lum = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
+        if (!elm) return;
+        elm.innerHTML = renderFactionCrestSvg(fac.emblem, fac.colors, 20);
+        elm.setAttribute('data-frame', fac.frameStyle || 'ancient');
         elm.style.background = fac.colors.primary;
         elm.style.borderColor = fac.colors.secondary;
-        elm.style.color = lum > 0.62 ? '#181c26' : '';
-        elm.style.textShadow = lum > 0.62 ? 'none' : '';
+        elm.style.setProperty('--fac-g', fac.colors.glow || fac.colors.secondary);
+        const sideBlk = elm.closest('.side-block');
+        if (sideBlk) {
+          sideBlk.setAttribute('data-frame', fac.frameStyle || 'ancient');
+          sideBlk.style.setProperty('--fac-s', fac.colors.secondary);
+          sideBlk.style.setProperty('--fac-g', fac.colors.glow || fac.colors.secondary);
+        }
       };
       applyEmblem(el('hud-emblem-0'), f0);
       applyEmblem(el('hud-emblem-1'), f1);
@@ -928,14 +951,17 @@
           if (badges.length >= 2) break;
           if (t === 'caster') continue;
           const lbl = SHORT_TRAITS[t];
-          if (lbl) badges.push('<span class="px-badge">' + lbl + '</span>');
+          if (lbl) {
+            const tip = t === 'transform' ? (' title="' + getTransformHint(u).replace(/"/g, '&quot;') + '"') : '';
+            badges.push('<span class="px-badge"' + tip + '>' + lbl + '</span>');
+          }
         }
 
         return (
-          '<div class="squad-card tier-' + tier.key + (isSel ? ' selected' : '') + '" data-uid="' + s.uid + '">' +
+          '<div class="squad-card tier-' + tier.key + (isSel ? ' selected' : '') + '"' + facFrameAttrs(fac) + ' data-uid="' + s.uid + '">' +
             '<div class="sc-head">' +
               '<div class="sc-title-wrap">' +
-                '<span class="rarity-pip" title="' + tier.label + '">' + tier.pips[0] + '</span>' +
+                '<span class="fac-mini-seal">' + renderFactionCrestSvg(fac.emblem, fac.colors, 13) + '</span>' +
                 '<span class="sc-name" title="' + u.name + '">' + u.name + '</span>' +
               '</div>' +
               '<div class="sc-head-right">' +
@@ -975,6 +1001,10 @@
         );
       }).join('');
 
+      container.setAttribute('data-frame', fac.frameStyle || 'ancient');
+      container.style.setProperty('--fac-p', fac.colors.primary);
+      container.style.setProperty('--fac-s', fac.colors.secondary);
+      container.style.setProperty('--fac-g', fac.colors.glow || fac.colors.secondary);
       container.innerHTML =
         '<div class="drawer-head" style="border-top: 3px solid ' + fac.colors.secondary + '">' +
           '<div class="drawer-title-row">' +
@@ -982,7 +1012,7 @@
             '<span class="drawer-realm-sub" style="color:' + fac.colors.glow + '">' + fac.title + '</span>' +
           '</div>' +
           '<div class="drawer-nation-row">' +
-            '<span class="side-emblem" style="' + emblemStyle(fac.colors) + '">' + (EMBLEM_GLYPHS[fac.emblem] || '⚔') + '</span>' +
+            '<span class="side-emblem" data-frame="' + (fac.frameStyle || 'ancient') + '" style="' + emblemStyle(fac.colors) + '">' + renderFactionCrestSvg(fac.emblem, fac.colors, 20) + '</span>' +
             '<select id="sel-fac-' + side + '">' + nationOpts + '</select>' +
           '</div>' +
           '<div class="drawer-summary">' +
@@ -1145,7 +1175,8 @@
         const tags = [];
         for (const t of (u.traits || [])) {
           if (tags.length >= 3) break;
-          tags.push('<span class="px-badge">' + (SHORT_TRAITS[t] || formatTrait(t)) + '</span>');
+          const tip = t === 'transform' ? (' title="' + getTransformHint(u).replace(/"/g, '&quot;') + '"') : '';
+          tags.push('<span class="px-badge' + (t === 'transform' ? ' shift' : '') + '"' + tip + '>' + (SHORT_TRAITS[t] || formatTrait(t)) + '</span>');
         }
         if (u.abilities) {
           for (const ability of u.abilities) {
@@ -1171,8 +1202,9 @@
         else if (u.shield > 0) { specialKey = 'BLK'; specialVal = Math.round(u.shield * 100) + '%'; specialCol = '#cfe0f5'; }
 
         return (
-          '<article class="tcg-card tier-' + tier.key + (isSpot ? ' spotlight' : '') + (uniqueAlready ? ' unique-locked' : '') + '" data-draft-uid="' + u.id + '">' +
+          '<article class="tcg-card tier-' + tier.key + (isSpot ? ' spotlight' : '') + (uniqueAlready ? ' unique-locked' : '') + '"' + facFrameAttrs(fac) + ' data-draft-uid="' + u.id + '">' +
             '<div class="tcg-head">' +
+              '<span class="fac-mini-seal">' + renderFactionCrestSvg(fac.emblem, fac.colors, 14) + '</span>' +
               '<span class="tcg-name" title="' + u.name + '">' + u.name + '</span>' +
               '<span class="cost-gem tcg-cost">' + u.cost + 'g</span>' +
             '</div>' +
@@ -1208,10 +1240,10 @@
       }).join('');
 
       overlay.innerHTML =
-        '<div class="card-deck-shell" role="dialog" aria-label="' + fac.name + ' Unit Deck">' +
+        '<div class="card-deck-shell"' + facFrameAttrs(fac) + ' role="dialog" aria-label="' + fac.name + ' Unit Deck">' +
           '<div class="deck-header">' +
             '<div class="deck-title-group">' +
-              '<span class="deck-emblem" style="background:' + fac.colors.primary + ';border-color:' + fac.colors.secondary + '">' + (EMBLEM_GLYPHS[fac.emblem] || '⚔') + '</span>' +
+              '<span class="deck-emblem" data-frame="' + (fac.frameStyle || 'ancient') + '" style="background:' + fac.colors.primary + ';border-color:' + fac.colors.secondary + '">' + renderFactionCrestSvg(fac.emblem, fac.colors, 26) + '</span>' +
               '<div>' +
                 '<div class="deck-kicker">' + (side === 0 ? 'WEST REALM' : 'EAST REALM') + ' · DRAFT A CARD</div>' +
                 '<h2 class="deck-title">' + fac.name.toUpperCase() + '</h2>' +
@@ -1415,7 +1447,10 @@
         terrainChips.push('<span class="tag-pill tag-weather" title="' + wFx.summary + '">' + wFx.icon + ' ' + wFx.label + '</span>');
       }
       const allTraits = Array.from(new Set([...(def.traits || []), ...(u.extraTraits || [])]));
-      const traitChips = allTraits.map(t => '<span class="tag-pill">' + formatTrait(t) + '</span>').join('');
+      const traitChips = allTraits.map(t => {
+        const tip = t === 'transform' ? (' title="' + getTransformHint(def).replace(/"/g, '&quot;') + '"') : '';
+        return '<span class="tag-pill' + (t === 'transform' ? ' tag-spell' : '') + '"' + tip + '>' + formatTrait(t) + '</span>';
+      }).join('');
       const abilityChips = (def.abilities || []).map(a =>
         '<span class="tag-pill tag-spell" title="' + a.desc.replace(/"/g, '&quot;') + '">◈ ' + a.name + '</span>'
       ).join('');
@@ -1424,12 +1459,16 @@
       const tfTag = (u.transformed && def.transform) ? (' · ' + (def.transform.label || 'SHIFTED').toUpperCase()) : '';
       const following = this.app.cam.followUnitId === u.id;
       box.className = 'hud-panel inspector-card tier-' + tier.key;
+      box.setAttribute('data-frame', fac.frameStyle || 'ancient');
+      box.style.setProperty('--fac-p', fac.colors.primary);
+      box.style.setProperty('--fac-s', fac.colors.secondary);
+      box.style.setProperty('--fac-g', fac.colors.glow || fac.colors.secondary);
       box.innerHTML =
         '<div class="ins-head">' +
           '<div class="ins-head-left">' +
             '<canvas id="ins-portrait-cv" class="ins-portrait" width="96" height="96"></canvas>' +
             '<div>' +
-              '<div class="ins-name"><span class="rarity-pip">' + tier.pips[0] + '</span> ' + def.name + (u.alive ? '' : ' (Fallen)') + '</div>' +
+              '<div class="ins-name"><span class="fac-mini-seal">' + renderFactionCrestSvg(fac.emblem, fac.colors, 15) + '</span> ' + def.name + (u.alive ? '' : ' (Fallen)') + '</div>' +
               '<div class="ins-sub">' + fac.shortName + ' · ' + tier.label + vetTag + tfTag + (u.routing ? ' · ROUTING!' : '') + '</div>' +
             '</div>' +
           '</div>' +
@@ -1938,7 +1977,7 @@
                 return (
                   '<div class="saved-card">' +
                     '<div class="saved-card-head">' +
-                      '<span class="side-emblem" style="' + emblemStyle(fac.colors) + '">' + (EMBLEM_GLYPHS[fac.emblem] || '⚔') + '</span>' +
+                      '<span class="side-emblem" data-frame="' + (fac.frameStyle || 'ancient') + '" style="' + emblemStyle(fac.colors) + '">' + renderFactionCrestSvg(fac.emblem, fac.colors, 20) + '</span>' +
                       '<div style="min-width:0;flex:1">' +
                         '<div class="saved-name">' + String(entry.name || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;') + '</div>' +
                         '<div class="saved-sub">' + fac.name + ' · ' + sum.units + ' units · ' + M.utils.formatNum(sum.pts) + ' pts</div>' +
@@ -2051,7 +2090,7 @@
               const f = D.FACTIONS[fid];
               return (
                 '<button type="button" class="realm-pick-card' + (fid === selected ? ' selected' : '') + '" data-g-fac="' + fid + '">' +
-                  '<span class="side-emblem" style="' + emblemStyle(f.colors) + '">' + (EMBLEM_GLYPHS[f.emblem] || '⚔') + '</span>' +
+                  '<span class="side-emblem" data-frame="' + (f.frameStyle || 'ancient') + '" style="' + emblemStyle(f.colors) + '">' + renderFactionCrestSvg(f.emblem, f.colors, 20) + '</span>' +
                   '<div class="rpc-info">' +
                     '<div class="rpc-name">' + f.name + '</div>' +
                     '<div class="rpc-title" style="color:' + f.colors.glow + '">' + f.title + '</div>' +
@@ -2274,8 +2313,8 @@
             quickDuels.map((q, i) => '<button type="button" class="btn btn-xs btn-dark" data-qduel="' + i + '">' + q.label + '</button>').join('') +
           '</div>' +
           '<div class="duel-grid">' +
-            '<div class="duel-pane tcg-card tier-' + lt.key + '">' +
-              '<div class="tcg-head"><span class="tcg-name">WEST CHAMPION</span><span class="cost-gem tcg-cost">×' + dc.leftCount + '</span></div>' +
+            '<div class="duel-pane tcg-card tier-' + lt.key + '"' + facFrameAttrs(lf) + '>' +
+              '<div class="tcg-head"><span class="fac-mini-seal">' + renderFactionCrestSvg(lf.emblem, lf.colors, 14) + '</span><span class="tcg-name">WEST CHAMPION</span><span class="cost-gem tcg-cost">×' + dc.leftCount + '</span></div>' +
               '<div class="tcg-art-box"><canvas class="tcg-art-canvas" width="192" height="108" id="duel-art-0"></canvas><span class="tcg-rarity-stamp">' + lt.label + '</span></div>' +
               '<div class="duel-selects">' +
                 '<select id="duel-sel-0">' + allUnitOpts(lu.id) + '</select>' +
@@ -2283,8 +2322,8 @@
               '</div>' +
             '</div>' +
             '<div class="duel-vs">VS</div>' +
-            '<div class="duel-pane tcg-card tier-' + rt.key + '">' +
-              '<div class="tcg-head"><span class="tcg-name">EAST CHAMPION</span><span class="cost-gem tcg-cost">×' + dc.rightCount + '</span></div>' +
+            '<div class="duel-pane tcg-card tier-' + rt.key + '"' + facFrameAttrs(rf) + '>' +
+              '<div class="tcg-head"><span class="fac-mini-seal">' + renderFactionCrestSvg(rf.emblem, rf.colors, 14) + '</span><span class="tcg-name">EAST CHAMPION</span><span class="cost-gem tcg-cost">×' + dc.rightCount + '</span></div>' +
               '<div class="tcg-art-box"><canvas class="tcg-art-canvas" width="192" height="108" id="duel-art-1"></canvas><span class="tcg-rarity-stamp">' + rt.label + '</span></div>' +
               '<div class="duel-selects">' +
                 '<select id="duel-sel-1">' + allUnitOpts(ru.id) + '</select>' +
@@ -2339,7 +2378,7 @@
             const won = m.winner === side;
             const lost = m.winner !== null && m.winner !== side;
             return '<div class="tm-slot' + (won ? ' won' : lost ? ' lost' : '') + '">' +
-              (f ? '<span class="tm-dot" style="background:' + f.colors.secondary + '"></span><span>' + f.shortName + '</span>' : '<span class="muted">TBD</span>') +
+              (f ? '<span class="tm-crest" style="background:' + f.colors.primary + ';border-color:' + f.colors.secondary + '">' + renderFactionCrestSvg(f.emblem, f.colors, 13) + '</span><span>' + f.shortName + '</span>' : '<span class="muted">TBD</span>') +
             '</div>';
           };
           return '<div class="tourney-match' + (isNext ? ' active' : '') + (m.winner !== null ? ' done' : '') + '">' +

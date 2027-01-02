@@ -20,7 +20,7 @@
       radius: 8, scale: 0.98, mass: 1.25, morale: 92,
       resists: { pierce: 0.85, fire: 0.9 },
       traits: ['antiLarge', 'disciplined', 'brace'],
-      desc: 'Cheap disciplined bronze shield-wall spearman.',
+      desc: 'Oath-bound citizen of the polis locked shield to shield behind gleaming bronze.',
       visual: { body: 'human', armorStyle: 'bronze_plate', weapon: 'spear', shield: 'round', helm: 'crest', cape: true }
     },
     hop_peltast: {
@@ -32,7 +32,7 @@
       radius: 7, scale: 0.94, mass: 0.85, morale: 74,
       resists: {},
       traits: ['armorPierce'],
-      desc: 'Nimble skirmisher hurling bronze-tipped javelins through heavy armor and beast scales.',
+      desc: 'Sun-weathered mountain runner hurling weighted bronze javelins on the stride.',
       visual: { body: 'human', armorStyle: 'light', weapon: 'javelin', shield: 'buckler', helm: 'crest', cape: false }
     },
     hop_myrmidon: {
@@ -43,7 +43,7 @@
       radius: 8.5, scale: 1.06, mass: 1.45, morale: 95,
       resists: { fire: 0.9 },
       traits: ['disciplined', 'charge'],
-      desc: 'Fierce bronze-clad veteran shock infantry slicing through weakened ranks.',
+      desc: 'Hardened veteran sworn to break the center beneath a crimson crest and bronze blade.',
       visual: { body: 'human', armorStyle: 'plate', weapon: 'gladius', shield: 'tower', helm: 'plume', cape: true, glow: '#f5be4f' }
     },
     hop_cataphract: {
@@ -54,7 +54,7 @@
       radius: 13, scale: 1.18, mass: 3.0, morale: 90,
       resists: { fire: 0.95 },
       traits: ['charge', 'mounted'],
-      desc: 'Heavy armored cavalry slamming into flanks with devastating lance momentum.',
+      desc: 'Armored Thessalian noble lowering a heavy cornel-wood lance at full thunder.',
       visual: { body: 'cavalry', mount: 'horse_armored', armorStyle: 'bronze_plate', weapon: 'lance', shield: 'round', helm: 'crest', cape: true }
     },
     hop_ballista: {
@@ -66,7 +66,7 @@
       radius: 16, scale: 1.42, mass: 4.5, morale: 85,
       resists: { pierce: 0.65, poison: 0.2, fire: 1.35 },
       traits: ['armorPierce', 'antiLarge', 'construct'],
-      desc: 'Wooden torsion engine firing giant bolts that impale enemies from afar.',
+      desc: 'Oak-and-sinew torsion engine loosing iron-headed timber bolts with crack accuracy.',
       visual: { body: 'ballista' }
     },
     hop_oracle: {
@@ -80,7 +80,7 @@
       radius: 9, scale: 1.12, mass: 1.0, morale: 92,
       resists: { sacred: 0.4, fire: 0.8 },
       traits: ['caster', 'sacredAura'],
-      desc: 'Golden priestess weaving Solar Beams, shields & prayers.',
+      desc: 'Laurel-crowned seeress calling radiant solar fire, wards, and sacred hymns.',
       visual: { body: 'mage', armorStyle: 'robe', weapon: 'sun_staff', helm: 'mitre', cape: true, glow: '#ffd966' }
     },
 
@@ -95,7 +95,7 @@
       radius: 7.5, scale: 0.98, mass: 0.95, morale: 82,
       resists: { poison: 0.5, fire: 1.25 },
       traits: ['antiLarge', 'agile'],
-      desc: 'Fleet-footed woodland spearman.',
+      desc: 'Silent guardian of the old glade, light as wind upon ancient moss.',
       visual: { body: 'human', armorStyle: 'leaf', weapon: 'spear', shield: 'leaf', helm: 'hood', cape: true }
     },
     elf_longbow: {
@@ -107,7 +107,7 @@
       radius: 7, scale: 0.96, mass: 0.8, morale: 78,
       resists: { poison: 0.6, fire: 1.25 },
       traits: ['armorPierce', 'agile'],
-      desc: 'Master woodland archers firing armor-piercing arrows from extreme range.',
+      desc: 'Drawn from yew grown in twilight, loosed with a whisper that splits the dawn.',
       visual: { body: 'human', armorStyle: 'leaf', weapon: 'longbow', shield: 'none', helm: 'hood', cape: true }
     },
     elf_dancer: {
@@ -118,7 +118,7 @@
       radius: 7.5, scale: 1.0, mass: 0.88, morale: 88,
       resists: { poison: 0.35, fire: 1.25 },
       traits: ['agile', 'charge', 'poisonHit'],
-      desc: 'Blistering twin-blade duelist darting past shields with venom-edged strikes.',
+      desc: 'Whirling twin-blade devotee weaving poisoned steel like falling leaves.',
       visual: { body: 'human', armorStyle: 'leaf', weapon: 'dual_blade', shield: 'none', helm: 'circlet', cape: true, glow: '#86e065' }
     },
     elf_stagrider: {
@@ -129,7 +129,7 @@
       radius: 12.5, scale: 1.2, mass: 2.4, morale: 88,
       resists: { poison: 0.5, fire: 1.25 },
       traits: ['charge', 'mounted', 'agile'],
-      desc: 'Swift woodland cavalry, leaping around lines riding a stag.',
+      desc: 'Horned forest rider bounding over bramble and stone atop a crowned stag.',
       visual: { body: 'cavalry', mount: 'stag', armorStyle: 'leaf', weapon: 'lance', shield: 'leaf', helm: 'antler', cape: true }
     },
     elf_treant: {
@@ -140,7 +140,7 @@
       radius: 25, scale: 2.55, mass: 16.5, morale: 100,
       resists: { pierce: 0.35, poison: 0.1, blunt: 0.8, fire: 1.75 },
       traits: ['cleave', 'regen', 'fear', 'fearless', 'large', 'stomp'],
-      desc: 'Towering walking oak regenerating steadily in battle — but vulnerable to fire!',
+      desc: 'Elder oak awakened in wrath, its living bark knitting closed between every blow.',
       visual: { body: 'treant', armorStyle: 'bark', weapon: 'branch', glow: '#86f56b' }
     },
     elf_archdruid: {
@@ -154,7 +154,7 @@
       radius: 9, scale: 1.14, mass: 0.95, morale: 90,
       resists: { poison: 0.2, fire: 1.4 },
       traits: ['caster', 'regen'],
-      desc: 'Nature sage pinning advances in roots & healing Ancient Treants mid-fight.',
+      desc: 'Keeper of the deep roots, binding trespassers in thorn and renewing the green.',
       visual: { body: 'mage', armorStyle: 'leaf', weapon: 'druid_staff', helm: 'antler', cape: true, glow: '#88ff7a' }
     },
 
@@ -169,7 +169,7 @@
       radius: 8, scale: 1.04, mass: 1.3, morale: 96,
       resists: { sacred: 0.25, poison: 0.5, fire: 0.75 },
       traits: ['antiLarge', 'disciplined', 'brace'],
-      desc: 'Ivory-and-gold guardian holding sacred ground against darkness.',
+      desc: 'Ivory-armored warden standing sentinel at the marble gates of the dawn.',
       visual: { body: 'human', armorStyle: 'marble', weapon: 'sun_halberd', shield: 'tower', helm: 'halo', cape: true, glow: '#ffe074' }
     },
     ang_cherub: {
@@ -181,7 +181,7 @@
       radius: 9, scale: 1.05, mass: 1.1, morale: 94,
       resists: { sacred: 0.2, fire: 0.65, poison: 0.5 },
       traits: ['flying', 'armorPierce'],
-      desc: 'Winged heavenly archer hovering over obstacles to rain sacred bolts.',
+      desc: 'Gilded pinion-bearer gliding high on radiant wind to loose bolts of pure daylight.',
       visual: { body: 'human', armorStyle: 'marble', weapon: 'longbow', shield: 'none', helm: 'halo', wings: 'angel', cape: false, glow: '#ffe88a' }
     },
     ang_valkyrie: {
@@ -192,7 +192,7 @@
       radius: 12, scale: 1.24, mass: 1.9, morale: 100,
       resists: { sacred: 0.15, fire: 0.5, poison: 0.45 },
       traits: ['flying', 'fearless', 'sacredAura', 'charge'],
-      desc: 'Armored winged sword-maiden plunging directly into enemies.',
+      desc: 'Winged blade of the sanctuary diving straight through cloud and smoke in sunlit steel.',
       visual: { body: 'human', armorStyle: 'plate', weapon: 'flame_sword', shield: 'round', helm: 'halo', wings: 'angel', cape: true, glow: '#ffe170' }
     },
     ang_lancer: {
@@ -203,7 +203,7 @@
       radius: 13.5, scale: 1.32, mass: 2.8, morale: 100,
       resists: { sacred: 0.15, fire: 0.5, pierce: 0.8 },
       traits: ['flying', 'charge', 'antiLarge', 'fearless'],
-      desc: 'Heavy winged lancer built to dive and duel flying enemies in mid-air!',
+      desc: 'Crowned herald of the upper sky, forged to claim dominion over every cloud.',
       visual: { body: 'human', armorStyle: 'plate', weapon: 'lance', shield: 'kite', helm: 'sun_crown', wings: 'angel', cape: true, glow: '#ffd966' }
     },
     ang_seraph: {
@@ -216,7 +216,7 @@
       radius: 14.5, scale: 1.45, mass: 3.2, morale: 100,
       resists: { sacred: 0.05, fire: 0.3, poison: 0.1, pierce: 0.8 },
       traits: ['flying', 'cleave', 'sacredAura', 'fear', 'terror', 'fearless'],
-      desc: 'Blazing six-winged Archangel radiating healing light and blinding Sunbursts.',
+      desc: 'Six-winged paragon wreathed in blinding noon, mending the faithful with a word.',
       visual: { body: 'seraph', wings: 'seraph', weapon: 'sun_sword', helm: 'sun_crown', glow: '#ffe57a' }
     },
     ang_hierophant: {
@@ -230,7 +230,7 @@
       radius: 9, scale: 1.14, mass: 1.0, morale: 98,
       resists: { sacred: 0.15, fire: 0.55 },
       traits: ['caster', 'sacredAura', 'fearless'],
-      desc: 'Radiant choir-priest smiting dark hordes with Solar Beams and Radiant Prayers.',
+      desc: 'Censer-bearing cantor whose high anthem draws searing beams down from the zenith.',
       visual: { body: 'mage', armorStyle: 'robe', weapon: 'sun_staff', helm: 'halo', wings: 'angel', cape: true, glow: '#ffe380' }
     },
 
@@ -245,7 +245,7 @@
       radius: 8, scale: 0.96, mass: 1.15, morale: 80,
       resists: { fire: 0.2, frost: 1.4 },
       traits: ['antiLarge'],
-      desc: 'Loyal dragonkin retainer screening the brood and shrugging off friendly dragonfire.',
+      desc: 'Oath-pledged dragonkin who marches unburnt through the drifting ash of its elders.',
       visual: { body: 'human', armorStyle: 'obsidian', weapon: 'spear', shield: 'kite', helm: 'horns_small', cape: false, glow: '#ff6e24' }
     },
     drg_guard: {
@@ -256,7 +256,7 @@
       radius: 10.5, scale: 1.24, mass: 2.2, morale: 95,
       resists: { fire: 0.05, frost: 1.35, pierce: 0.75 },
       traits: ['cleave', 'fearless', 'fear'],
-      desc: 'Heavy armored dragonborn warrior near-immune to flame and shrugging off arrows.',
+      desc: 'Scale-forged sentinel wrapped in obsidian plate tempered inside volcanic vents.',
       visual: { body: 'human', armorStyle: 'obsidian', weapon: 'hell_blade', shield: 'tower', helm: 'horns_big', cape: true, glow: '#ff8a24' }
     },
     drg_drake: {
@@ -268,7 +268,7 @@
       radius: 16, scale: 1.62, mass: 4.6, morale: 94,
       resists: { fire: 0.05, frost: 1.5, pierce: 1.05 },
       traits: ['flying', 'aoeShot', 'fear'],
-      desc: 'Young winged crimson drake spitting explosive fireballs onto clustered infantry.',
+      desc: 'Young crimson sovereign exhaling roaring spheres of liquid cinder from on high.',
       visual: { body: 'dragon_small', wings: 'dragon', armorStyle: 'scales_red', glow: '#ff8224' }
     },
     drg_wyvern: {
@@ -279,7 +279,7 @@
       radius: 20, scale: 1.92, mass: 7.5, morale: 96,
       resists: { fire: 0.1, frost: 1.45, poison: 0.35 },
       traits: ['flying', 'cleave', 'charge', 'fear', 'large'],
-      desc: 'Savage diving hunter that tears apart enemies with his claws.',
+      desc: 'Lean ash-winged stalker plunging out of storm smoke with razor-hooked talons.',
       visual: { body: 'dragon_wyvern', wings: 'dragon', armorStyle: 'scales_dark', glow: '#ff5d1f' }
     },
     drg_elder: {
@@ -292,7 +292,7 @@
       radius: 36, scale: 3.65, mass: 34.0, morale: 100,
       resists: { fire: 0.0, poison: 0.2, frost: 1.45, pierce: 0.92 },
       traits: ['flying', 'cleave', 'fear', 'terror', 'fearless', 'large', 'stomp'],
-      desc: 'Colossal sovereign dragon incinerating entire ranks with blazing sulfur breath.',
+      desc: 'Ancient lord of the caldera whose shadow darkens valleys and whose breath melts stone.',
       visual: { body: 'dragon', wings: 'dragon', armorStyle: 'scales_red', glow: '#ff9624' }
     },
     drg_pyromancer: {
@@ -306,7 +306,7 @@
       radius: 9.5, scale: 1.15, mass: 1.0, morale: 90,
       resists: { fire: 0.05, frost: 1.5 },
       traits: ['caster', 'fear'],
-      desc: 'Ancient dragon priest calling apocalyptic Meteor Strikes from a burning sky.',
+      desc: 'Cinder-robed acolyte chanting old draconic verses to pull fire out of the firmament.',
       visual: { body: 'mage', armorStyle: 'obsidian', weapon: 'fire_staff', helm: 'horns_big', cape: true, glow: '#ff7024' }
     },
 
@@ -321,7 +321,7 @@
       radius: 8.5, scale: 1.02, mass: 1.25, morale: 86,
       resists: { frost: 0.15, fire: 1.25 },
       traits: ['disciplined'],
-      desc: 'Tough northern shieldman with an axe.',
+      desc: 'Sea-salted warrior of the iron fjords bearing oak shield and notched beard-axe.',
       visual: { body: 'human', armorStyle: 'mail', weapon: 'axe', shield: 'round', helm: 'horned', cape: true }
     },
     gia_hunter: {
@@ -333,7 +333,7 @@
       radius: 7.5, scale: 0.98, mass: 0.95, morale: 80,
       resists: { frost: 0.15, fire: 1.25 },
       traits: ['chill'],
-      desc: 'Fires rime-tipped arrows that slow enemy armies.',
+      desc: 'Tundra tracker drawing pale horn bows fletched with frost-rimed feathers.',
       visual: { body: 'human', armorStyle: 'fur', weapon: 'bow', shield: 'none', helm: 'hood', cape: true, glow: '#75e4ff' }
     },
     gia_berserker: {
@@ -344,7 +344,7 @@
       radius: 9, scale: 1.1, mass: 1.4, morale: 100,
       resists: { frost: 0.15, fire: 1.2 },
       traits: ['fearless', 'frenzy'],
-      desc: 'Fear-immune wolf-pelt fanatic hacking furiously with twin battle axes.',
+      desc: 'Bare-chested storm-sworn raider lost entirely to the white roar of twin axes.',
       visual: { body: 'human', armorStyle: 'fur', weapon: 'dual_axe', shield: 'none', helm: 'wolf', cape: false }
     },
     gia_wolfrider: {
@@ -355,7 +355,7 @@
       radius: 12.5, scale: 1.16, mass: 2.35, morale: 86,
       resists: { frost: 0.15, fire: 1.3 },
       traits: ['charge', 'mounted', 'chill'],
-      desc: 'Swift giant-wolf rider circling flanks to devour enemies.',
+      desc: 'Clansman astride a shaggy glacier wolf running silent across packed snow.',
       visual: { body: 'cavalry', mount: 'wolf', armorStyle: 'fur', weapon: 'spear', shield: 'round', helm: 'horned', cape: false }
     },
     gia_jotun: {
@@ -366,7 +366,7 @@
       radius: 23, scale: 2.35, mass: 14.0, morale: 98,
       resists: { frost: 0.05, pierce: 0.72, fire: 1.55 },
       traits: ['cleave', 'fear', 'chill', 'large', 'stomp'],
-      desc: 'Massive frost giant smashing entire squares of infantry with one club swing.',
+      desc: 'Firstborn giant carved from glacier-stone whose iron-bound trunk splits the earth.',
       visual: { body: 'giant', armorStyle: 'fur', weapon: 'ice_club', helm: 'horned', glow: '#75e4ff' }
     },
     gia_frostweaver: {
@@ -380,7 +380,7 @@
       radius: 9, scale: 1.14, mass: 1.0, morale: 88,
       resists: { frost: 0.1, fire: 1.35 },
       traits: ['caster'],
-      desc: 'Northern storm-witch calling howling Blizzards that freeze enemies!',
+      desc: 'Antlered seeress spinning biting white squalls from the breath of winter.',
       visual: { body: 'mage', armorStyle: 'fur', weapon: 'ice_staff', helm: 'antler', cape: true, glow: '#73ecff' }
     },
 
@@ -395,7 +395,7 @@
       radius: 7, scale: 0.92, mass: 0.72, morale: 100,
       resists: { pierce: 0.55, poison: 0.0, frost: 0.7, sacred: 1.28, fire: 1.25, blunt: 1.3 },
       traits: ['undead', 'fearless', 'antiLarge'],
-      desc: 'Dirt-cheap fearless skeleton swarming the battlefield in endless waves.',
+      desc: 'Sun-bleached soldier roused from ancient sands, bound forever to silent obedience.',
       visual: { body: 'skeleton', armorStyle: 'none', weapon: 'spear', shield: 'kite', helm: 'skull' }
     },
     und_archer: {
@@ -407,7 +407,7 @@
       radius: 7, scale: 0.92, mass: 0.7, morale: 100,
       resists: { pierce: 0.55, poison: 0.0, sacred: 1.65, fire: 1.3 },
       traits: ['undead', 'fearless', 'poisonHit'],
-      desc: 'Volleys relentless clouds of cursed venom arrows without ever routing.',
+      desc: 'Hollow sentinel loosing dark reeds steeped in centuries of dry tomb venom.',
       visual: { body: 'skeleton', armorStyle: 'cloth', weapon: 'bow', shield: 'none', helm: 'nemes' }
     },
     und_tombguard: {
@@ -418,7 +418,7 @@
       radius: 8.5, scale: 1.04, mass: 1.25, morale: 100,
       resists: { pierce: 0.52, poison: 0.0, frost: 0.65, sacred: 1.24, fire: 1.2, blunt: 1.2 },
       traits: ['undead', 'fearless', 'disciplined'],
-      desc: 'Armored bronze-and-bone elite wielding a gilded khopesh blade.',
+      desc: 'Embalmed royal guard bearing gilded bronze and a curved obsidian khopesh.',
       visual: { body: 'skeleton', armorStyle: 'bronze', weapon: 'khopesh', shield: 'tower', helm: 'nemes', glow: '#3bf0b4' }
     },
     und_chariot: {
@@ -429,7 +429,7 @@
       radius: 14, scale: 1.3, mass: 3.6, morale: 100,
       resists: { pierce: 0.62, poison: 0.0, sacred: 1.5, fire: 1.25 },
       traits: ['charge', 'cleave', 'undead', 'fearless', 'mounted'],
-      desc: 'Scythed bronze war chariot carving bloody lanes through mortal ranks.',
+      desc: 'Shattered bronze axle gleaming with scythes, driven endlessly by restless dust.',
       visual: { body: 'chariot', armorStyle: 'bronze', weapon: 'spear', helm: 'nemes', glow: '#3bf0b4' }
     },
     und_colossus: {
@@ -440,7 +440,7 @@
       radius: 24, scale: 2.4, mass: 15.0, morale: 100,
       resists: { pierce: 0.42, poison: 0.0, fire: 0.75, frost: 0.65, sacred: 1.18 },
       traits: ['cleave', 'fear', 'terror', 'fearless', 'construct', 'large', 'stomp'],
-      desc: 'Living obsidian Ushabti statue crushing legions underfoot.',
+      desc: 'Monolith of blackened stone awakened by funerary seals to stride across the dunes.',
       visual: { body: 'colossus', armorStyle: 'obsidian_gold', weapon: 'khopesh_giant', helm: 'anubis_crown', glow: '#3bf0b4' }
     },
     und_lich: {
@@ -454,7 +454,7 @@
       radius: 9, scale: 1.15, mass: 0.9, morale: 100,
       resists: { poison: 0.0, pierce: 0.65, sacred: 1.65, fire: 1.4 },
       traits: ['caster', 'undead', 'fearless', 'fear'],
-      desc: 'Death-sorcerer raising fresh skeletal warriors from the mud mid-battle.',
+      desc: 'Masked priest of the sunken vault weaving dry soil back into standing legions.',
       visual: { body: 'skeleton', armorStyle: 'robe', weapon: 'ankh_staff', helm: 'crown', cape: true, glow: '#3bf0b4' }
     },
 
@@ -470,7 +470,7 @@
       radius: 7.5, scale: 0.98, mass: 0.95, morale: 88,
       resists: { poison: 0.6, lightning: 1.15 },
       traits: ['armorPierce', 'agile'],
-      desc: 'Light recon marine with long-range carbine.',
+      desc: 'Silent outrider walking the perimeter ahead of the chapter drop-line.',
       visual: { body: 'marine_scout', glow: '#5ce6ff' }
     },
     mar_tactical: {
@@ -482,7 +482,7 @@
       radius: 9.5, scale: 1.12, mass: 1.7, morale: 100,
       resists: { pierce: 0.78, slash: 0.8, poison: 0.4, lightning: 1.4, fire: 1.32 },
       traits: ['fearless', 'disciplined', 'armorPierce'],
-      desc: 'Power-armored shock soldier firing armor-piercing Bolt Rounds behind an energy shield.',
+      desc: 'Oath-sworn brother behind ceramite plate and a humming kinetic ward.',
       visual: { body: 'marine', glow: '#5ce6ff' }
     },
     mar_assault: {
@@ -493,7 +493,7 @@
       radius: 11, scale: 1.18, mass: 2.0, morale: 100,
       resists: { pierce: 0.82, poison: 0.45, lightning: 1.4, fire: 1.25 },
       traits: ['flying', 'fearless', 'charge'],
-      desc: 'Rocket-boosted marine that flies towards enemies, equipped with a chainsword.',
+      desc: 'Winged on twin thruster flames, descending with a screaming rotary blade.',
       visual: { body: 'marine_jump', glow: '#ff9633' }
     },
     mar_plasma: {
@@ -505,7 +505,7 @@
       radius: 10, scale: 1.15, mass: 1.8, morale: 100,
       resists: { pierce: 0.78, poison: 0.4, lightning: 1.4, fire: 1.2 },
       traits: ['fearless', 'aoeShot', 'armorPierce'],
-      desc: 'Heavy plasma gunner firing superheated bolts that melt enemy protections.',
+      desc: 'Silent weapons-bearer cradling a coil of caged star-fire.',
       visual: { body: 'marine_plasma', glow: '#4ff2ff' }
     },
     mar_dreadnought: {
@@ -519,7 +519,7 @@
       radius: 20, scale: 2.0, mass: 11.0, morale: 100,
       resists: { poison: 0.0, pierce: 0.65, slash: 0.72, lightning: 1.5, fire: 1.25 },
       traits: ['construct', 'fearless', 'fear', 'aoeShot', 'armorPierce', 'large', 'stomp'],
-      desc: 'Towering armored war-walker with energy shield, rotary cannon & missile pod.',
+      desc: 'Ancient sarcophagus walking to war on iron legs and roaring cannon barrels.',
       visual: { body: 'dreadnought', glow: '#5ce6ff' }
     },
     mar_chaplain: {
@@ -533,7 +533,7 @@
       radius: 9.5, scale: 1.15, mass: 1.3, morale: 100,
       resists: { poison: 0.3, lightning: 1.35 },
       traits: ['caster', 'fearless'],
-      desc: 'Command officer calling Orbital Lance strikes, Nano-Repairs & EMP Pulses.',
+      desc: 'Vox-crowned confessor guiding orbital fire down from the high dark.',
       visual: { body: 'marine_chaplain', glow: '#5ce6ff' }
     },
 
@@ -549,7 +549,7 @@
       radius: 7, scale: 0.92, mass: 0.7, morale: 100,
       resists: { poison: 0.0, lightning: 1.5, pierce: 0.85 },
       traits: ['flying', 'construct', 'fearless'],
-      desc: 'Agile hovering laser drone screening heavy mechs against swarms.',
+      desc: 'Autonomous silver eye threading tight laser fire through the advance screen.',
       visual: { body: 'drone', glow: '#4ff2ff' }
     },
     mec_striker: {
@@ -561,7 +561,7 @@
       radius: 10, scale: 1.18, mass: 1.9, morale: 100,
       resists: { poison: 0.0, pierce: 0.82, lightning: 1.5, arcane: 0.9, fire: 1.15 },
       traits: ['construct', 'fearless', 'armorPierce'],
-      desc: 'Sleek bipedal robot protected by regenerating energy shields.',
+      desc: 'Servo-balanced vanguard chassis clad in adaptive white alloy and shield cells.',
       visual: { body: 'mech_striker', glow: '#4ff2ff' }
     },
     mec_spider: {
@@ -573,7 +573,7 @@
       radius: 15, scale: 1.45, mass: 4.5, morale: 100,
       resists: { poison: 0.0, pierce: 0.76, lightning: 1.5, fire: 0.9 },
       traits: ['construct', 'fearless', 'aoeShot'],
-      desc: 'Quad-legged artillery mech firing explosive homing missile pods.',
+      desc: 'Four-legged siege platform locking target telemetry for twin homing pods.',
       visual: { body: 'spider_tank', glow: '#ff8a24' }
     },
     mec_interceptor: {
@@ -585,7 +585,7 @@
       radius: 14, scale: 1.42, mass: 3.2, morale: 100,
       resists: { poison: 0.0, lightning: 1.5, pierce: 0.95 },
       traits: ['flying', 'construct', 'fearless', 'aoeShot'],
-      desc: 'Transforming jet fighter streaking overhead unleashing missile volleys.',
+      desc: 'Swept-wing interceptor switching vector thrusters over the battlefield canopy.',
       visual: { body: 'jet_mech', glow: '#4ff2ff' }
     },
     mec_titanx: {
@@ -598,7 +598,7 @@
       radius: 30, scale: 3.15, mass: 24.0, morale: 100,
       resists: { poison: 0.0, pierce: 0.68, slash: 0.76, lightning: 1.55, fire: 1.0 },
       traits: ['construct', 'cleave', 'fear', 'terror', 'fearless', 'large', 'stomp'],
-      desc: 'Towering bipedal titan wielding plasma cleave strikes, chest rail-beam & missiles.',
+      desc: 'Flagship reactor frame striding forward behind rail-lances and roaring shoulder bays.',
       visual: { body: 'mech_titan', glow: '#4ff2ff' }
     },
     mec_commander: {
@@ -612,7 +612,7 @@
       radius: 10, scale: 1.18, mass: 1.6, morale: 100,
       resists: { poison: 0.0, lightning: 1.45 },
       traits: ['caster', 'construct', 'fearless'],
-      desc: 'Tactical command frame firing EMP Pulses, Missile Barrages & Nano-Repairs.',
+      desc: 'Encrypted relay chassis coordinating wide-area disruption and rapid field repair.',
       visual: { body: 'mech_cmd', glow: '#4ff2ff' }
     },
 
@@ -627,7 +627,7 @@
       radius: 7, scale: 0.94, mass: 0.78, morale: 100,
       resists: { poison: 0.0, pierce: 0.82, fire: 1.25 },
       traits: ['fearless', 'poisonHit', 'agile'],
-      desc: 'Blistering acid-blooded hive drone swarming guns in terrifying numbers. Burns easily!',
+      desc: 'Chitinous newborn surging on hooked limbs; its black ichor hisses under fire.',
       visual: { body: 'xeno_drone', glow: '#8aff47' }
     },
     xen_spitter: {
@@ -639,7 +639,7 @@
       radius: 8, scale: 1.0, mass: 0.9, morale: 100,
       resists: { poison: 0.0, fire: 1.25 },
       traits: ['fearless', 'armorPierce', 'poisonHit'],
-      desc: 'Launches corrosive acid globs that eat straight through steel & bronze armor.',
+      desc: 'Ribbed brood-beast retching pressurized bile across distant ranks.',
       visual: { body: 'xeno_spitter', glow: '#9bff4f' }
     },
     xen_stalker: {
@@ -650,7 +650,7 @@
       radius: 11, scale: 1.15, mass: 1.85, morale: 100,
       resists: { poison: 0.0, fire: 1.25 },
       traits: ['fearless', 'charge', 'fear', 'agile', 'armorPierce'],
-      desc: 'Quad-limbed alien predator streaking onto enemies.',
+      desc: 'Low-slung midnight hunter racing on four scythes ahead of the brood tide.',
       visual: { body: 'xeno_stalker', glow: '#8aff47' }
     },
     xen_ravager: {
@@ -661,7 +661,7 @@
       radius: 12, scale: 1.24, mass: 2.1, morale: 100,
       resists: { poison: 0.0, fire: 1.5 },
       traits: ['flying', 'fearless', 'charge', 'poisonHit'],
-      desc: 'Swooping chitin horror dropping from the smoke onto rear-guard squads.',
+      desc: 'Leathery-winged brood terror dropping out of smoke onto unguarded throats.',
       visual: { body: 'xeno_flyer', glow: '#8aff47' }
     },
     xen_queen: {
@@ -674,7 +674,7 @@
       radius: 25, scale: 2.6, mass: 16.5, morale: 100,
       resists: { poison: 0.0, pierce: 0.72, fire: 1.25 },
       traits: ['cleave', 'fear', 'terror', 'fearless', 'large', 'stomp', 'armorPierce'],
-      desc: 'Towering crested alien monarch spraying acid cones and spawning fresh Drones!',
+      desc: 'Crowned sovereign of the brood, spilling acid mist while fresh spawn erupt beside her.',
       visual: { body: 'xeno_queen', glow: '#9bff4f' }
     },
     xen_matriarch: {
@@ -688,7 +688,7 @@
       radius: 10, scale: 1.18, mass: 1.2, morale: 100,
       resists: { poison: 0.0, fire: 1.55 },
       traits: ['caster', 'fearless', 'fear'],
-      desc: 'Living hatchery spawning waves of Drone Crawlers & toxic spore clouds.',
+      desc: 'Swollen carapace womb pulsing endlessly with fresh hive-children and sour spores.',
       visual: { body: 'xeno_matriarch', glow: '#8aff47' }
     },
 
@@ -703,7 +703,7 @@
       radius: 8, scale: 0.94, mass: 1.55, morale: 96,
       resists: { fire: 0.75, poison: 0.85, pierce: 0.82, lightning: 1.2 },
       traits: ['antiLarge', 'disciplined', 'brace'],
-      desc: 'Stout heavily-armored dwarf shield-wall virtually immovable against charges.',
+      desc: 'Deep-hold veteran wedged behind rune-cast gromril plates and a grim oath.',
       visual: { body: 'dwarf', armorStyle: 'bronze_plate', weapon: 'axe', shield: 'tower', helm: 'iron' }
     },
     dwf_thunderer: {
@@ -715,7 +715,7 @@
       radius: 8, scale: 0.94, mass: 1.2, morale: 92,
       resists: { fire: 0.75, poison: 0.9 },
       traits: ['armorPierce', 'disciplined'],
-      desc: 'Black-powder rifle line firing heavy lead shots straight through armor.',
+      desc: 'Bearded guild marksman sighting down a heavy black-powder barrel.',
       visual: { body: 'dwarf_rifle', glow: '#ffd070' }
     },
     dwf_flamer: {
@@ -727,7 +727,7 @@
       radius: 8.5, scale: 0.96, mass: 1.25, morale: 94,
       resists: { fire: 0.5, poison: 0.9 },
       traits: ['aoeShot', 'disciplined'],
-      desc: 'Steam-powered flamethrower crew that roasts organic enemies alive!',
+      desc: 'Twin-tanked furnace hand sweeping corridors of roaring pressurized ember.',
       visual: { body: 'dwarf_flamer', glow: '#ff8a24' }
     },
     dwf_gyro: {
@@ -739,7 +739,7 @@
       radius: 13, scale: 1.32, mass: 2.5, morale: 92,
       resists: { poison: 0.0, fire: 0.7, lightning: 1.4 },
       traits: ['flying', 'aoeShot', 'construct'],
-      desc: 'Brass spinning-rotor flying machine dropping bombs onto infantry & flyers.',
+      desc: 'Brass-ribbed rotorcraft clattering over crags with racked black-powder kegs.',
       visual: { body: 'gyrocopter', glow: '#ffd070' }
     },
     dwf_colossus: {
@@ -752,7 +752,7 @@
       radius: 24, scale: 2.45, mass: 16.0, morale: 100,
       resists: { fire: 0.35, poison: 0.35, pierce: 0.72, lightning: 1.45 },
       traits: ['construct', 'cleave', 'fear', 'terror', 'fearless', 'large', 'stomp'],
-      desc: 'Riveted brass boiler-golem venting magma breath & lobbing mortar salvos.',
+      desc: 'Riveted iron ancestor walking on boiler pressure, breath hot as a smelter flue.',
       visual: { body: 'dwarf_colossus', glow: '#ff9c33' }
     },
     dwf_runesmith: {
@@ -766,7 +766,7 @@
       radius: 9, scale: 1.0, mass: 1.35, morale: 98,
       resists: { fire: 0.5, poison: 0.4 },
       traits: ['caster', 'disciplined'],
-      desc: 'Master guild engineer calling brass Mortar Salvos & forging runes of armor.',
+      desc: 'Guild master hammering glowing stone runes while sighting the brass mortars.',
       visual: { body: 'dwarf_rune', glow: '#ffd070' }
     },
 
@@ -781,7 +781,7 @@
       radius: 7.5, scale: 0.96, mass: 0.85, morale: 100,
       resists: { arcane: 0.55, sacred: 1.45 },
       traits: ['fearless'],
-      desc: 'Mindless robed fanatic shielding eldritch horrors from frontal steel.',
+      desc: 'Salt-bleached acolyte whispering impossible names behind ragged cloth.',
       visual: { body: 'cultist', glow: '#c442f5' }
     },
     eld_eye: {
@@ -793,7 +793,7 @@
       radius: 9.5, scale: 1.12, mass: 1.0, morale: 100,
       resists: { poison: 0.0, arcane: 0.45, sacred: 1.35 },
       traits: ['flying', 'fearless', 'fear', 'armorPierce'],
-      desc: 'Floating tentacled eye staring straight through armor with arcane gaze beams.',
+      desc: 'Unhinged orb drifting silently, unblinking beneath a crown of pale lashes.',
       visual: { body: 'eld_eye', glow: '#c442f5' }
     },
     eld_shoggoth: {
@@ -804,7 +804,7 @@
       radius: 13, scale: 1.42, mass: 4.2, morale: 100,
       resists: { pierce: 0.45, blunt: 0.65, poison: 0.0, fire: 1.45, sacred: 1.3 },
       traits: ['regen', 'cleave', 'fear', 'fearless'],
-      desc: 'Writhing regenerating mass of eyes and tentacles shrugging off bullets & spears.',
+      desc: 'Slick mountain of folded mouths knitting itself shut between blows.',
       visual: { body: 'shoggoth', glow: '#5cf2d6' }
     },
     eld_gaunt: {
@@ -815,7 +815,7 @@
       radius: 12, scale: 1.26, mass: 2.1, morale: 100,
       resists: { arcane: 0.45, poison: 0.0, sacred: 1.35 },
       traits: ['flying', 'fearless', 'charge', 'fear'],
-      desc: 'Faceless winged nightmare swooping onto backline commanders & Siege crews.',
+      desc: 'Blank-faced nocturnal shadow gliding on silent leather wings from the void.',
       visual: { body: 'eld_gaunt', glow: '#c442f5' }
     },
     eld_sleeper: {
@@ -828,7 +828,7 @@
       radius: 32, scale: 3.3, mass: 28.0, morale: 100,
       resists: { poison: 0.0, arcane: 0.25, pierce: 0.72, sacred: 1.35 },
       traits: ['flying', 'regen', 'cleave', 'fear', 'terror', 'fearless', 'large', 'stomp'],
-      desc: 'Colossal winged tentacle-faced godling! Pulls armies into Gravity Wells & Starfalls.',
+      desc: 'Dreaming colossus woven from star-frost and deep abyss; even the air bends inward.',
       visual: { body: 'eld_sleeper', glow: '#5cf2d6' }
     },
     eld_seer: {
@@ -842,7 +842,7 @@
       radius: 9.5, scale: 1.15, mass: 1.0, morale: 100,
       resists: { arcane: 0.35, poison: 0.2, sacred: 1.4 },
       traits: ['caster', 'fearless', 'fear'],
-      desc: 'Cosmic prophet tearing rifts in space with Gravity Wells and Orbital Starfall.',
+      desc: 'Stargazer draped in salt-grey silk, calling down dark wounds between constellations.',
       visual: { body: 'cultist', glow: '#5cf2d6' }
     },
 
@@ -857,7 +857,7 @@
       radius: 8, scale: 0.98, mass: 1.18, morale: 88,
       resists: { pierce: 0.9 },
       traits: ['antiLarge', 'disciplined', 'brace'],
-      desc: 'Disciplined lacquered spearman bracing long yari pikes.',
+      desc: 'Lacquered retainer planted wide behind a long ash-shaft yari spear.',
       visual: { body: 'samurai_yari', glow: '#6cf2e0' }
     },
     sam_yumi: {
@@ -869,7 +869,7 @@
       radius: 7, scale: 0.96, mass: 0.85, morale: 78,
       resists: {},
       traits: ['armorPierce', 'disciplined'],
-      desc: 'Skilled bowman loosing tall asymmetrical yumi arrows cleanly through plate.',
+      desc: 'Tall bowman drawing an asymmetrical yumi past the crest of his straw hat.',
       visual: { body: 'samurai_bow', glow: '#e3b142' }
     },
     sam_samurai: {
@@ -880,7 +880,7 @@
       radius: 8.5, scale: 1.08, mass: 1.48, morale: 96,
       resists: { slash: 0.85, fire: 0.92 },
       traits: ['disciplined', 'charge', 'armorPierce'],
-      desc: 'Clan blade-master in lacquered plate carving rapidly through armored infantry.',
+      desc: 'Sworn blade of the iron clan moving through layered armor like cold river water.',
       visual: { body: 'samurai', glow: '#e3b142' }
     },
     sam_tengu: {
@@ -891,7 +891,7 @@
       radius: 11, scale: 1.18, mass: 1.9, morale: 96,
       resists: { arcane: 0.78, poison: 0.6 },
       traits: ['flying', 'charge', 'agile', 'fear'],
-      desc: 'Red-masked winged folklore spirit diving swiftly onto archers and artillery.',
+      desc: 'Scarlet-masked mountain spirit dropping from cedar boughs on black wings.',
       visual: { body: 'tengu', wings: 'angel', glow: '#6cf2e0' }
     },
     sam_onmyoji: {
@@ -905,7 +905,7 @@
       radius: 9, scale: 1.12, mass: 1.0, morale: 92,
       resists: { arcane: 0.55, lightning: 0.6, sacred: 0.75 },
       traits: ['caster', 'disciplined'],
-      desc: 'Court spirit-priest unleashing Chain Lightning, Aether Shields & healing wards.',
+      desc: 'Paper-talisman mystic chanting storm seals and wards of woven cedar smoke.',
       visual: { body: 'onmyoji', glow: '#6cf2e0' }
     },
     sam_oni: {
@@ -918,7 +918,7 @@
       radius: 22, scale: 2.18, mass: 12.5, morale: 100,
       resists: { fire: 0.4, poison: 0.35, sacred: 1.35 },
       traits: ['cleave', 'fear', 'terror', 'fearless', 'large', 'stomp', 'frenzy'],
-      desc: 'Towering horned folklore ogre swinging an iron kanabo & erupting in hellfire.',
+      desc: 'Horned mountain demon swinging an iron-studded kanabo in swirling embers.',
       visual: { body: 'oni', glow: '#ff6e24' }
     },
 
@@ -933,7 +933,7 @@
       radius: 8, scale: 0.98, mass: 1.28, morale: 92,
       resists: { pierce: 0.88 },
       traits: ['antiLarge', 'disciplined', 'brace'],
-      desc: 'Morion-helmed veteran wielding an extra-long pike to stop enemies.',
+      desc: 'Morion-crested veteran lowering a wall of ash-and-iron pikes in lockstep.',
       visual: { body: 'tercio_pike', glow: '#dfb24c' }
     },
     ter_arquebus: {
@@ -945,7 +945,7 @@
       radius: 7.5, scale: 0.96, mass: 0.9, morale: 84,
       resists: {},
       traits: ['armorPierce', 'disciplined'],
-      desc: 'Matchlock gunner firing heavy lead shot that punches cleanly through armor.',
+      desc: 'Slow-match marksman bracing a forked rest as bitter white smoke curls skyward.',
       visual: { body: 'tercio_gun', glow: '#ffbb55' }
     },
     ter_rodelero: {
@@ -956,7 +956,7 @@
       radius: 8.5, scale: 1.04, mass: 1.38, morale: 94,
       resists: { slash: 0.86, pierce: 0.88 },
       traits: ['disciplined', 'agile'],
-      desc: 'Steel-buckler swordsman darting past pikes to carve open enemy squares.',
+      desc: 'Agile buckler-bearer weaving between crossed shafts with cold Toledo steel.',
       visual: { body: 'tercio_sword', glow: '#dfb24c' }
     },
     ter_jinete: {
@@ -967,7 +967,7 @@
       radius: 13, scale: 1.2, mass: 3.1, morale: 94,
       resists: { fire: 0.95 },
       traits: ['charge', 'mounted', 'disciplined'],
-      desc: 'Gilded steel conquistador lancer crushing exposed flanks at full gallop.',
+      desc: 'Plumed royal lancer in gilded cuirass riding straight through drifting powder smoke.',
       visual: { body: 'cavalry', mount: 'horse_armored', armorStyle: 'plate', weapon: 'lance', shield: 'round', helm: 'plume', cape: true }
     },
     ter_culverin: {
@@ -979,7 +979,7 @@
       radius: 16, scale: 1.44, mass: 4.8, morale: 88,
       resists: { pierce: 0.65, poison: 0.2, fire: 0.9 },
       traits: ['armorPierce', 'aoeShot', 'construct'],
-      desc: 'Golden siege cannon blasting dense infantry blocks & armor from across the field.',
+      desc: 'Crested bronze barrel roaring across the plain on heavy spoked iron rims.',
       visual: { body: 'cannon', glow: '#ff9633' }
     },
     ter_confessor: {
@@ -993,7 +993,7 @@
       radius: 9, scale: 1.12, mass: 1.0, morale: 96,
       resists: { sacred: 0.45, fire: 0.85 },
       traits: ['caster', 'sacredAura', 'disciplined'],
-      desc: 'Standard-bearing chaplain blessing steel ranks & calling blinding sandstorms.',
+      desc: 'Banner-bearing friar chanting solemn litanies beneath rolling dust clouds.',
       visual: { body: 'mage', armorStyle: 'robe', weapon: 'sun_staff', helm: 'mitre', cape: true, glow: '#ffd966' }
     },
 
@@ -1008,7 +1008,7 @@
       radius: 7.5, scale: 0.98, mass: 1.0, morale: 94,
       resists: { arcane: 0.8, lightning: 1.35 },
       traits: ['agile', 'disciplined', 'armorPierce'],
-      desc: 'Quick robed apprentice deflecting bolts and slicing cleanly through light armor.',
+      desc: 'Quiet apprentice holding a steady azure arc in practiced, unhurried hands.',
       visual: { body: 'jedi', saber: '#45f0ff', glow: '#45f0ff' }
     },
     jed_sentinel: {
@@ -1019,7 +1019,7 @@
       radius: 8.5, scale: 1.06, mass: 1.3, morale: 100,
       resists: { arcane: 0.72, pierce: 0.82, lightning: 1.4 },
       traits: ['charge', 'agile', 'fearless', 'armorPierce'],
-      desc: 'Twin-blade guardian lunging into heavy armor behind a deflecting energy ward.',
+      desc: 'Twin-hilt temple watcher stepping calmly into fire behind shimmering poise.',
       visual: { body: 'jedi_dual', saber: '#5cf57a', glow: '#5cf57a' }
     },
     jed_consular: {
@@ -1031,7 +1031,7 @@
       radius: 8.5, scale: 1.04, mass: 1.1, morale: 98,
       resists: { arcane: 0.65, lightning: 1.38 },
       traits: ['fearless', 'disciplined', 'armorPierce'],
-      desc: 'Serene diplomat projecting armor-piercing energy bolts across the battle line.',
+      desc: 'Calm envoy weaving silent kinetic force into luminous cutting waves.',
       visual: { body: 'jedi_robe', saber: '#55f0ff', glow: '#55f0ff' }
     },
     jed_guardian: {
@@ -1042,7 +1042,7 @@
       radius: 11.5, scale: 1.2, mass: 2.0, morale: 100,
       resists: { arcane: 0.7, pierce: 0.84, lightning: 1.4 },
       traits: ['flying', 'charge', 'agile', 'fearless', 'armorPierce'],
-      desc: 'Vaulting plasma-blade knight leaping straight over pike walls onto backlines.',
+      desc: 'Order knight arcing effortlessly over the front line on a bright blade.',
       visual: { body: 'jedi_jump', saber: '#9d7bff', glow: '#9d7bff' }
     },
     jed_sage: {
@@ -1056,7 +1056,7 @@
       radius: 9.5, scale: 1.15, mass: 1.2, morale: 100,
       resists: { arcane: 0.5, lightning: 1.35 },
       traits: ['caster', 'fearless', 'sacredAura'],
-      desc: 'Council elder bending Gravity Wells, Aether Shields, EMP Pulses & healing light.',
+      desc: 'White-haired elder seated in stillness, bending storm and ward alike by breath alone.',
       visual: { body: 'jedi_sage', saber: '#5cf57a', glow: '#45f0ff' }
     },
     jed_grandmaster: {
@@ -1069,7 +1069,7 @@
       radius: 10, scale: 1.14, mass: 1.55, morale: 100,
       resists: { arcane: 0.45, sacred: 0.65, pierce: 0.8, lightning: 1.45 },
       traits: ['cleave', 'agile', 'charge', 'fearless', 'fear', 'armorPierce', 'sacredAura'],
-      desc: 'Blazing plasma-blade champion deflecting volleys and carving through whole ranks.',
+      desc: 'Living beacon of the Order whose calm stance turns away every storm.',
       visual: { body: 'jedi_master', saber: '#45f0ff', glow: '#45f0ff' }
     },
 
@@ -1085,7 +1085,7 @@
       radius: 7, scale: 0.92, mass: 0.82, morale: 80,
       resists: { poison: 0.35, frost: 1.3 },
       traits: ['poisonHit', 'agile'],
-      desc: 'Fleet crested scout firing venom-tipped blowdarts along exposed flanks.',
+      desc: 'Crested reed-runner flicking bitter jungle toxin along the line of the wind.',
       visual: { body: 'skink', glow: '#55f29a' }
     },
     liz_saurus: {
@@ -1096,7 +1096,7 @@
       radius: 9, scale: 1.08, mass: 1.95, morale: 100,
       resists: { poison: 0.55, frost: 1.25 },
       traits: ['disciplined', 'fearless', 'antiLarge'],
-      desc: 'Tough jade-scaled temple guardian with obsidian clubs & unshakeable nerve.',
+      desc: 'Cold-eyed temple sentinel hatched for war, carrying a club lined in volcanic glass.',
       visual: { body: 'saurus', glow: '#ebb438' }
     },
     liz_raptor: {
@@ -1107,7 +1107,7 @@
       radius: 13, scale: 1.24, mass: 3.0, morale: 96,
       resists: { poison: 0.5, frost: 1.28 },
       traits: ['mounted', 'charge', 'frenzy', 'armorPierce'],
-      desc: 'Ferocious feathered-raptor shock pack tearing straight through armored flanks.',
+      desc: 'Feathered pack-hunter leaning low over snapping jaws and bright bronze crests.',
       visual: { body: 'raptor_rider', glow: '#ebb438' }
     },
     liz_pteran: {
@@ -1119,7 +1119,7 @@
       radius: 12, scale: 1.32, mass: 2.0, morale: 88,
       resists: { poison: 0.4, frost: 1.28 },
       traits: ['flying', 'poisonHit', 'agile'],
-      desc: 'Gliding pterosaur rider raining venom darts from safely above the melee.',
+      desc: 'High-canopy scout circling thermals on leathery sails above the drumming canopy.',
       visual: { body: 'pterosaur', glow: '#55f29a' }
     },
     liz_oracle: {
@@ -1133,7 +1133,7 @@
       radius: 9.5, scale: 1.15, mass: 1.1, morale: 96,
       resists: { sacred: 0.45, poison: 0.35, frost: 1.3 },
       traits: ['caster', 'sacredAura'],
-      desc: 'Golden temple seer channeling Solar Beams, Venom Spore Clouds & healing groves.',
+      desc: 'Gold-masked seer reading eclipses to wake temple beams and living mist.',
       visual: { body: 'saurus_mage', glow: '#ebb438' }
     },
     liz_rex: {
@@ -1144,7 +1144,7 @@
       radius: 31, scale: 3.2, mass: 26.0, morale: 100,
       resists: { poison: 0.3, pierce: 0.78, frost: 1.45 },
       traits: ['cleave', 'charge', 'fear', 'terror', 'fearless', 'large', 'stomp', 'frenzy', 'armorPierce'],
-      desc: 'Colossal apex dinosaur crushing armored squares in terrifying blood-frenzy charges.',
+      desc: 'Scarred tyrant of the ancient step-pyramids, hungry and impossible to turn back.',
       visual: { body: 'carnosaur', glow: '#ff6e24' }
     },
 
@@ -1159,7 +1159,7 @@
       radius: 8, scale: 0.98, mass: 1.32, morale: 94,
       resists: { slash: 0.88, pierce: 0.9 },
       traits: ['antiLarge', 'disciplined', 'brace'],
-      desc: 'Steadfast white-steel guard bracing halberds & heraldic shields against monsters and cavalry.',
+      desc: 'Oath-sworn ward of the white keep standing firm behind painted heraldry and polearm.',
       visual: { body: 'grail_halberd', glow: '#ffe48a' }
     },
     grl_longbow: {
@@ -1171,7 +1171,7 @@
       radius: 7, scale: 0.95, mass: 0.82, morale: 80,
       resists: {},
       traits: ['armorPierce'],
-      desc: 'Yeoman archer firing disciplined volleys behind the shining steel wall.',
+      desc: 'Shire bowman drawing seasoned yew to the ear beneath fluttering pennants.',
       visual: { body: 'grail_archer', glow: '#ffe48a' }
     },
     grl_paladin: {
@@ -1182,7 +1182,7 @@
       radius: 8.8, scale: 1.08, mass: 1.65, morale: 100,
       resists: { sacred: 0.45, fire: 0.85, arcane: 0.82 },
       traits: ['disciplined', 'fearless', 'sacredAura', 'charge', 'armorPierce'],
-      desc: 'Blessed Arthurian champion whose shining blade & sacred aura bolster nearby ranks.',
+      desc: 'Cup-sworn knight shining with quiet grace where the banners press hardest.',
       visual: { body: 'grail_paladin', glow: '#ffe48a' }
     },
     grl_knight: {
@@ -1193,7 +1193,7 @@
       radius: 13.5, scale: 1.24, mass: 3.6, morale: 96,
       resists: { slash: 0.85, fire: 0.9 },
       traits: ['mounted', 'charge', 'disciplined'],
-      desc: 'Heavy barded warhorse lancer hurling infantry skyward on thunderous charges.',
+      desc: 'Caparisoned charger thundering behind lowered ash lance and crested helm.',
       visual: { body: 'grail_knight', glow: '#ffe48a' }
     },
     grl_damsel: {
@@ -1204,7 +1204,7 @@
       radius: 13.5, scale: 1.32, mass: 2.8, morale: 100,
       resists: { sacred: 0.35, arcane: 0.78, fire: 0.8 },
       traits: ['flying', 'mounted', 'charge', 'antiLarge', 'fearless'],
-      desc: 'Winged white steed & royal knight diving straight past pikes onto enemies.',
+      desc: 'Snow-winged steed stooping from high sunbeams straight down behind the vanguard.',
       visual: { body: 'grail_pegasus', glow: '#ffe48a' }
     },
     grl_champion: {
@@ -1217,7 +1217,7 @@
       radius: 14.5, scale: 1.3, mass: 4.4, morale: 100,
       resists: { sacred: 0.25, arcane: 0.7, fire: 0.65, poison: 0.4 },
       traits: ['mounted', 'charge', 'cleave', 'sacredAura', 'fearless', 'fear', 'disciplined', 'armorPierce'],
-      desc: 'Golden-crowned high king astride a radiant charger, shattering lines & blessing armies.',
+      desc: 'Crowned sovereign of the dawn table riding beneath golden rays and old vows.',
       visual: { body: 'grail_lord', glow: '#ffe48a' }
     },
 
@@ -1232,7 +1232,7 @@
       radius: 7.5, scale: 0.96, mass: 0.92, morale: 100,
       resists: { poison: 0.3, sacred: 1.45, fire: 1.25 },
       traits: ['lifeDrain', 'fearless', 'agile'],
-      desc: 'Pale night-stalker slashing rapidly to siphon fresh blood from living foes.',
+      desc: 'Pale creature of velvet dark, drinking warmth with every frantic slash.',
       visual: { body: 'vamp_thrall', glow: '#ff3b5c' }
     },
     vam_crossbow: {
@@ -1244,7 +1244,7 @@
       radius: 7.5, scale: 0.96, mass: 0.9, morale: 92,
       resists: { poison: 0.4, sacred: 1.4 },
       traits: ['armorPierce', 'fearless'],
-      desc: 'Gothic hooded crossbowman loosing heavy crimson-tipped bolts through armor.',
+      desc: 'Hooded court hunter winding iron arbalests loaded with crimson-tipped quarrels.',
       visual: { body: 'vamp_crossbow', glow: '#ff3b5c' }
     },
     vam_noble: {
@@ -1266,7 +1266,7 @@
         speedMult: 1.62,
         atkMult: 1.0
       },
-      desc: 'Aristocratic blood-blade transforming into a flying Shadow Bat over walls to ambush backlines!',
+      desc: 'Silk-caped aristocrat dissolving into silent midnight wings when steel draws close.',
       visual: { body: 'vamp_noble', glow: '#ff3b5c' }
     },
     vam_knight: {
@@ -1277,7 +1277,7 @@
       radius: 13.5, scale: 1.24, mass: 3.6, morale: 100,
       resists: { poison: 0.2, sacred: 1.45, fire: 1.25 },
       traits: ['mounted', 'charge', 'lifeDrain', 'fear', 'fearless', 'armorPierce'],
-      desc: 'Crimson-armored vampire lancer riding an undead Nightmare steed in terrifying charges.',
+      desc: 'Scarlet-armored revenant charging out of river fog on a pale undead steed.',
       visual: { body: 'vamp_knight', glow: '#ff3b5c' }
     },
     vam_matron: {
@@ -1291,7 +1291,7 @@
       radius: 9.5, scale: 1.14, mass: 1.0, morale: 100,
       resists: { arcane: 0.55, poison: 0.15, sacred: 1.5, fire: 1.3 },
       traits: ['caster', 'lifeDrain', 'fear', 'fearless'],
-      desc: 'Scarlet-gowned blood sorceress summoning Crimson Bat Storms, Soul Drains & skeletons.',
+      desc: 'Velvet-gowned matron calling flocks of dusk wings and cold crimson mist.',
       visual: { body: 'vamp_matron', glow: '#ff3b5c' }
     },
     vam_count: {
@@ -1319,7 +1319,7 @@
         healPct: 0.16,
         addTraits: ['flying', 'terror', 'cleave', 'large']
       },
-      desc: 'Regal Vampire Lord who transforms below 55% HP into a colossal winged Dread Bat-Horror!',
+      desc: 'Immortal sovereign whose wounded wrath breaks his poise into a winged dread nightmare.',
       visual: { body: 'vamp_count', glow: '#ff3b5c' }
     },
 
@@ -1342,7 +1342,7 @@
         { id: 'godlike_strength', name: 'Godlike Strength', desc: 'Cleave strikes scatter armies and heavy charges launch entire formations.' },
         { id: 'solar_resilience', name: 'Solar Resilience', desc: 'Regenerates health and carries exceptional physical and elemental protection.' }
       ],
-      desc: 'A singular alien champion whose speed, strength and invulnerability redefine the battlefield.',
+      desc: 'A solitary wonder from an impossible horizon, moving at the speed of myth.',
       visual: { body: 'human', armorStyle: 'super_suit', weapon: 'punch', cape: true, helm: 'none', glow: '#66b7ff' }
     },
 
@@ -1357,7 +1357,7 @@
       radius: 8, scale: 1.02, mass: 1.35, morale: 100,
       resists: { pierce: 0.88 },
       traits: ['antiLarge', 'disciplined', 'brace', 'fearless'],
-      desc: 'Tall bearskin-capped Guard infantry holding steadfast behind gleaming bayonets.',
+      desc: 'Tall bearskin sentinel advancing in silent step behind a gleaming steel bayonet.',
       visual: { body: 'nap_bearskin', glow: '#ffd670' }
     },
     nap_fusilier: {
@@ -1369,7 +1369,7 @@
       radius: 7.2, scale: 0.96, mass: 0.88, morale: 86,
       resists: {},
       traits: ['armorPierce', 'disciplined'],
-      desc: 'Disciplined musket line delivering crisp long-distance flintlock volleys.',
+      desc: 'Blue-coated ranks kneeling in clouding powder smoke to fire disciplined flintlock volleys.',
       visual: { body: 'tercio_gun', armorStyle: 'light', weapon: 'gun', glow: '#ffd670' }
     },
     nap_voltigeur: {
@@ -1381,7 +1381,7 @@
       radius: 7.2, scale: 0.96, mass: 0.85, morale: 88,
       resists: {},
       traits: ['agile', 'armorPierce', 'disciplined'],
-      desc: 'Swift rifled light infantry harassing officers and artillery from extreme range.',
+      desc: 'Fleet skirmisher in green coat sighting long brass-banded rifles along the ridge.',
       visual: { body: 'tercio_gun', armorStyle: 'light', weapon: 'gun', glow: '#78e8ff' }
     },
     nap_dragoon: {
@@ -1392,7 +1392,7 @@
       radius: 13, scale: 1.2, mass: 3.1, morale: 92,
       resists: { slash: 0.88 },
       traits: ['mounted', 'charge', 'disciplined'],
-      desc: 'Plumed brass-helmed horseman sabering straight through exposed flanks & gun lines.',
+      desc: 'Brass-helmed horseman sweeping out of cannon smoke behind a flashing sabre.',
       visual: { body: 'cavalry', mount: 'horse_armored', armorStyle: 'plate', weapon: 'lance', shield: 'none', helm: 'plume', cape: true, glow: '#ffd670' }
     },
     nap_battery: {
@@ -1404,7 +1404,7 @@
       radius: 16, scale: 1.44, mass: 4.8, morale: 90,
       resists: { pierce: 0.65, poison: 0.2 },
       traits: ['armorPierce', 'aoeShot', 'construct'],
-      desc: 'Long-range bronze field battery tearing wide lanes through tight formations.',
+      desc: 'Bronze carriage artillery rolling over the brow to speak with thunder and iron shot.',
       visual: { body: 'cannon', glow: '#ffaa44' }
     },
     nap_marshal: {
@@ -1417,7 +1417,7 @@
       radius: 14, scale: 1.24, mass: 4.2, morale: 100,
       resists: { fire: 0.8, arcane: 0.85 },
       traits: ['mounted', 'charge', 'disciplined', 'fearless', 'sacredAura', 'fear', 'armorPierce'],
-      desc: 'Golden-epaulette commander on a white charger calling artillery barrages & rallying troops.',
+      desc: 'Gold-braided marshal surveying the plain from white saddle, calm amid the smoke.',
       visual: { body: 'grail_lord', glow: '#ffd670' }
     },
 
@@ -1432,7 +1432,7 @@
       radius: 7.5, scale: 0.98, mass: 1.0, morale: 92,
       resists: { poison: 0.45, lightning: 1.38 },
       traits: ['agile', 'armorPierce'],
-      desc: 'Sub-dermal street merc darting through fire with glowing monowire edges.',
+      desc: 'Rain-slicked street runner flashing spooling monowire through neon haze.',
       visual: { body: 'jedi', saber: '#ff3fb4', glow: '#3ef0ff' }
     },
     cyb_smartgun: {
@@ -1444,7 +1444,7 @@
       radius: 7.8, scale: 1.0, mass: 1.05, morale: 90,
       resists: { poison: 0.4, lightning: 1.4 },
       traits: ['armorPierce', 'agile'],
-      desc: 'Augmented marksman firing smart-linked hyper-velocity rounds past armor.',
+      desc: 'Chrome-eyed contractor locking smart-linked rounds straight across the skyline.',
       visual: { body: 'marine_scout', glow: '#3ef0ff' }
     },
     cyb_mantis: {
@@ -1455,7 +1455,7 @@
       radius: 8.5, scale: 1.06, mass: 1.35, morale: 100,
       resists: { poison: 0.3, lightning: 1.42 },
       traits: ['agile', 'charge', 'frenzy', 'fearless', 'armorPierce'],
-      desc: 'Sandevistan cyber-blade killer slashing in blinding neon blurs through heavy plate.',
+      desc: 'Reflex-boosted killer arriving as a neon afterimage behind twin mantis edges.',
       visual: { body: 'jedi_dual', saber: '#ff3fb4', glow: '#ff3fb4' }
     },
     cyb_trauma: {
@@ -1467,7 +1467,7 @@
       radius: 13, scale: 1.34, mass: 2.8, morale: 100,
       resists: { poison: 0.0, lightning: 1.45, pierce: 0.86 },
       traits: ['flying', 'construct', 'aoeShot', 'fearless'],
-      desc: 'Armored VTOL extraction craft hovering overhead firing suppression rockets.',
+      desc: 'Armored tilt-rotor dropcraft skimming rooftop height with humming rocket pods.',
       visual: { body: 'jet_mech', glow: '#ff3fb4' }
     },
     cyb_netrunner: {
@@ -1481,7 +1481,7 @@
       radius: 9, scale: 1.08, mass: 1.0, morale: 96,
       resists: { lightning: 0.65, poison: 0.35 },
       traits: ['caster', 'fearless'],
-      desc: 'Neural hacker overloading enemy shields and frying squads with quickhacks.',
+      desc: 'Jacked-in ghost behind glowing lenses, frying optics and burning neural circuits.',
       visual: { body: 'marine_chaplain', glow: '#3ef0ff' }
     },
     cyb_smashborg: {
@@ -1494,7 +1494,7 @@
       radius: 22, scale: 2.15, mass: 14.5, morale: 100,
       resists: { poison: 0.0, pierce: 0.66, slash: 0.72, lightning: 1.48 },
       traits: ['construct', 'cleave', 'fear', 'terror', 'fearless', 'large', 'stomp', 'armorPierce'],
-      desc: 'Full-conversion cyber-borg brute crushing lines with shoulder rockets & rail-beam.',
+      desc: 'Full-conversion corporate monster built more of black alloy than fading memory.',
       visual: { body: 'dreadnought', glow: '#ff3fb4' }
     },
 
@@ -1510,7 +1510,7 @@
       radius: 7.4, scale: 0.96, mass: 0.95, morale: 90,
       resists: { pierce: 0.92 },
       traits: ['disciplined', 'brace', 'armorPierce'],
-      desc: 'Field-grey rifleman firing steady bolt-action volleys from prepared cover.',
+      desc: 'Field-grey rifleman firing crisp bolt-action rounds from shallow earthworks.',
       visual: { body: 'tercio_gun', glow: '#d6b15c' }
     },
     ax_mgteam: {
@@ -1522,7 +1522,7 @@
       radius: 8.5, scale: 1.0, mass: 1.25, morale: 92,
       resists: {},
       traits: ['disciplined', 'armorPierce'],
-      desc: 'Rapid-fire suppression machine gun tearing cleanly through dense charges.',
+      desc: 'Belt-fed tripod crew sweeping open approaches in relentless metallic bursts.',
       visual: { body: 'ax_mg', glow: '#ff9b40' }
     },
     ax_panzerfaust: {
@@ -1534,7 +1534,7 @@
       radius: 8.5, scale: 1.02, mass: 1.15, morale: 94,
       resists: { fire: 0.85 },
       traits: ['antiLarge', 'armorPierce', 'aoeShot', 'disciplined'],
-      desc: 'Anti-armor shaped-charge troopers devastating giants, walkers and heavy tanks.',
+      desc: 'Two-man ambush team carrying disposable shaped-charge tubes built to crack heavy plate.',
       visual: { body: 'ax_faust', glow: '#ff9b40' }
     },
     ax_stuka: {
@@ -1546,7 +1546,7 @@
       radius: 14, scale: 1.44, mass: 3.4, morale: 96,
       resists: { poison: 0.0, lightning: 1.35 },
       traits: ['flying', 'construct', 'aoeShot', 'fear', 'fearless'],
-      desc: 'Screaming monoplane dive-bomber dropping heavy HE ordnance onto tight blocks.',
+      desc: 'Gull-winged divecraft screaming vertically down out of clouds on iron sirens.',
       visual: { body: 'gyrocopter', glow: '#ff9b40' }
     },
     ax_officer: {
@@ -1560,7 +1560,7 @@
       radius: 9, scale: 1.04, mass: 1.0, morale: 96,
       resists: {},
       traits: ['caster', 'disciplined'],
-      desc: 'Radio forward observer calling heavy howitzer salvos & smoke-screen wards.',
+      desc: 'Field-radio spotter calling distant howitzer salvos through drifting smoke.',
       visual: { body: 'tercio_pike', glow: '#d6b15c' }
     },
     ax_tiger: {
@@ -1574,7 +1574,7 @@
       radius: 25, scale: 2.1, mass: 22.0, morale: 100,
       resists: { pierce: 0.78, slash: 0.80, poison: 0.0, fire: 0.78, lightning: 1.45 },
       traits: ['construct', 'fearless', 'fear', 'terror', 'aoeShot', 'armorPierce', 'large', 'stomp'],
-      desc: 'Thick steel-plated heavy tank shrugging off small arms & shattering lines with 88mm HE.',
+      desc: 'Box-hulled heavy steel giant grinding across rubble behind an eighty-eight millimetre barrel.',
       visual: { body: 'spider_tank', glow: '#ff9b40' }
     },
 
@@ -1589,7 +1589,7 @@
       radius: 8, scale: 0.98, mass: 1.24, morale: 92,
       resists: { pierce: 0.9 },
       traits: ['antiLarge', 'disciplined', 'brace'],
-      desc: 'Imperial lacquered halberdier bracing gilded ji polearms against beast charges.',
+      desc: 'Silk-tasseled palace guard setting gilded crescent blades along the jade court.',
       visual: { body: 'samurai_yari', glow: '#4ff5b4' }
     },
     chi_chukonu: {
@@ -1601,7 +1601,7 @@
       radius: 7.2, scale: 0.96, mass: 0.85, morale: 84,
       resists: {},
       traits: ['armorPierce', 'disciplined'],
-      desc: 'Repeating-crossbow marksman unleashing a blistering storm of bolts.',
+      desc: 'Lever-drawn repeating crossbow pouring a steady rain of lacquered bamboo bolts.',
       visual: { body: 'samurai_bow', glow: '#4ff5b4' }
     },
     chi_guandao: {
@@ -1629,7 +1629,7 @@
         healPct: 0.22,
         addTraits: ['flying', 'fear', 'cleave']
       },
-      desc: 'Elite Guan-Dao champion who ascends below 60% HP into a soaring Jade River Drake!',
+      desc: 'Banner-born general whose ancient jade blood wakes a coiled river drake in peril.',
       visual: { body: 'samurai', glow: '#4ff5b4' }
     },
     chi_lancer: {
@@ -1640,7 +1640,7 @@
       radius: 13, scale: 1.2, mass: 3.1, morale: 94,
       resists: { fire: 0.85 },
       traits: ['mounted', 'charge', 'agile', 'disciplined'],
-      desc: 'Armored silk-plumed horse lancer smashing exposed lines at full gallop.',
+      desc: 'Crimson-plumed border rider sweeping across the dust on gilded saddle iron.',
       visual: { body: 'cavalry', mount: 'horse_armored', armorStyle: 'plate', weapon: 'lance', shield: 'none', helm: 'plume', cape: true, glow: '#4ff5b4' }
     },
     chi_taoist: {
@@ -1654,7 +1654,7 @@
       radius: 9, scale: 1.12, mass: 1.0, morale: 96,
       resists: { lightning: 0.55, arcane: 0.65 },
       traits: ['caster', 'disciplined'],
-      desc: 'Imperial mystic calling jade Chain Lightning, wards & soothing celestial mist.',
+      desc: 'Ink-robed mountain sage calling emerald thunder and soothing courtyard mist.',
       visual: { body: 'onmyoji', glow: '#4ff5b4' }
     },
     chi_emperor: {
@@ -1684,7 +1684,7 @@
         healPct: 0.24,
         addTraits: ['flying', 'terror', 'cleave', 'large', 'stomp']
       },
-      desc: 'Golden Emperor who transforms below 65% HP into a colossal flying Jade Celestial Dragon!',
+      desc: 'Son of Heaven whose dragon seal bursts forth in jade scales and storming clouds.',
       visual: { body: 'jedi_master', saber: '#4ff5b4', glow: '#f0be4a' }
     },
 
@@ -1699,7 +1699,7 @@
       radius: 7.8, scale: 0.98, mass: 1.18, morale: 94,
       resists: { arcane: 0.85, pierce: 0.88 },
       traits: ['antiLarge', 'disciplined', 'brace', 'agile'],
-      desc: 'Shining white-and-sapphire shield-wall holding steady with razor-long ithilmar spears.',
+      desc: 'Shining pillar of white ithilmar steel standing unbroken before the golden tower.',
       visual: { body: 'grail_halberd', glow: '#7de8ff' }
     },
     hel_archer: {
@@ -1711,7 +1711,7 @@
       radius: 7.2, scale: 0.96, mass: 0.85, morale: 88,
       resists: { arcane: 0.88 },
       traits: ['armorPierce', 'agile', 'disciplined'],
-      desc: 'Elven longbowman loosing silver-fletched armor-piercing volleys across the field.',
+      desc: 'Ocean-tower archer loosing silver-fletched arrows on the arc of the sea wind.',
       visual: { body: 'grail_archer', glow: '#7de8ff' }
     },
     hel_swordmaster: {
@@ -1722,7 +1722,7 @@
       radius: 8.5, scale: 1.06, mass: 1.38, morale: 98,
       resists: { arcane: 0.78, fire: 0.88 },
       traits: ['agile', 'disciplined', 'charge', 'armorPierce', 'fearless'],
-      desc: 'White-plumed greatsword master carving effortlessly through enemy plate and shields.',
+      desc: 'Ascetic scholar of the white spire, turning a long greatsword in lethal calligraphy.',
       visual: { body: 'grail_paladin', glow: '#7de8ff' }
     },
     hel_silverhelm: {
@@ -1733,7 +1733,7 @@
       radius: 13.5, scale: 1.24, mass: 3.4, morale: 96,
       resists: { arcane: 0.82 },
       traits: ['mounted', 'charge', 'disciplined', 'agile'],
-      desc: 'Gleaming heavy cavalry mounted on swift white ithilmar-barded elven steeds.',
+      desc: 'Noble lancer clad in mirror-bright barding atop a swift elven warhorse.',
       visual: { body: 'grail_knight', glow: '#7de8ff' }
     },
     hel_phoenix: {
@@ -1745,7 +1745,7 @@
       radius: 15, scale: 1.55, mass: 3.5, morale: 100,
       resists: { fire: 0.12, sacred: 0.5, arcane: 0.7 },
       traits: ['flying', 'aoeShot', 'fear', 'fearless', 'regen'],
-      desc: 'Blazing immortal sky-bird showering sacred embers and rallying Aurelian skies.',
+      desc: 'Undying bird of solar flame wheeling across the heavens in trailing gold embers.',
       visual: { body: 'dragon_small', armorStyle: 'scales_phoenix', glow: '#ffe48a' }
     },
     hel_dragonmage: {
@@ -1758,7 +1758,7 @@
       radius: 33, scale: 3.35, mass: 29.0, morale: 100,
       resists: { fire: 0.1, arcane: 0.35, sacred: 0.55, frost: 1.3, pierce: 0.90 },
       traits: ['flying', 'caster', 'cleave', 'fear', 'terror', 'fearless', 'large', 'stomp', 'armorPierce'],
-      desc: 'Radiant High Elf Archmage astride a colossal Star Dragon unleashing fire & solar beams!',
+      desc: 'High Archmage crowned in starlight, soaring on an ancient dragon of burning dawn.',
       visual: { body: 'dragon', glow: '#7de8ff' }
     },
 
@@ -1773,7 +1773,7 @@
       radius: 7.4, scale: 0.96, mass: 0.92, morale: 96,
       resists: { frost: 0.72, fire: 1.18 },
       traits: ['agile', 'charge', 'fearless'],
-      desc: 'Snarling grey-pelt wolves sprinting in tight packs to overwhelm loose flanks.',
+      desc: 'Lean winter-grey wolves running shoulder to shoulder by the scent of copper.',
       visual: { body: 'lyc_wolf', glow: '#ff5e5e' }
     },
     lyc_hunter: {
@@ -1785,7 +1785,7 @@
       radius: 7.4, scale: 0.96, mass: 0.88, morale: 88,
       resists: { frost: 0.78 },
       traits: ['agile', 'armorPierce'],
-      desc: 'Fur-cloaked pack hunter loosing barbed bone bolts at exposed backlines.',
+      desc: 'Fur-wrapped stalker loosing serrated bone quarrels from the shadow of the pines.',
       visual: { body: 'vamp_crossbow', glow: '#ff5e5e' }
     },
     lyc_direwolf: {
@@ -1796,7 +1796,7 @@
       radius: 13.0, scale: 1.24, mass: 3.1, morale: 98,
       resists: { frost: 0.72, sacred: 1.2 },
       traits: ['mounted', 'charge', 'fear', 'lifeDrain'],
-      desc: 'Pack champion astride a giant blood-eyed dire wolf tearing into flanks.',
+      desc: 'Scarred pack champion leaning over bristling shoulders and amber eyes.',
       visual: { body: 'cavalry', armorStyle: 'fur_wolf', glow: '#ff5e5e' }
     },
     lyc_werewolf: {
@@ -1822,7 +1822,7 @@
         healPct: 0.24,
         addTraits: ['frenzy', 'cleave', 'lifeDrain', 'fear']
       },
-      desc: 'Cursed warrior who shifts below 76% HP into a towering feral werewolf!',
+      desc: 'Oath-cursed huntsman whose bones twist upward into a ravening silver-pelted beast.',
       visual: { body: 'lyc_werewolf', glow: '#ff5e5e' }
     },
     lyc_howler: {
@@ -1836,7 +1836,7 @@
       radius: 9, scale: 1.10, mass: 1.0, morale: 96,
       resists: { frost: 0.55, sacred: 1.28 },
       traits: ['caster', 'fear'],
-      desc: 'Wolf-pelt mystic summoning crimson swarms, frost breaths & healing howls.',
+      desc: 'Antler-draped shaman singing frost winds and crimson moon-swarms down the ridge.',
       visual: { body: 'vamp_matron', glow: '#ff5e5e' }
     },
     lyc_alpha: {
@@ -1863,7 +1863,7 @@
         healPct: 0.28,
         addTraits: ['terror', 'cleave', 'large', 'stomp', 'frenzy']
       },
-      desc: 'Sovereign wolf-lord who erupts below 68% HP into a colossal Dread Fenrir beast!',
+      desc: 'Ancient lord of the Bloodmoon whose broken temper wakes a colossal Fenrir shade.',
       visual: { body: 'alt_vamp_horror', glow: '#ff5e5e' }
     },
 
@@ -1878,7 +1878,7 @@
       radius: 8, scale: 0.98, mass: 1.48, morale: 100,
       resists: { poison: 0.0, pierce: 0.78, lightning: 1.28 },
       traits: ['construct', 'antiLarge', 'brace', 'disciplined', 'fearless'],
-      desc: 'Riveted brass clockwork guard bracing a gear-driven anti-large halberd.',
+      desc: 'Wound-spring sentinel locking brass joints behind a spinning cogwork halberd.',
       visual: { body: 'clk_automaton', glow: '#e0a93e' }
     },
     clk_musket: {
@@ -1890,7 +1890,7 @@
       radius: 7.6, scale: 0.96, mass: 1.15, morale: 100,
       resists: { poison: 0.0, pierce: 0.80, lightning: 1.25 },
       traits: ['construct', 'armorPierce', 'disciplined', 'fearless'],
-      desc: 'Brass automaton firing high-pressure steam-bolt slugs cleanly through plate.',
+      desc: 'Pressure-fed marksman firing whistling brass slugs with rhythmic piston ticks.',
       visual: { body: 'clk_automaton', glow: '#61efff' }
     },
     clk_crawler: {
@@ -1901,7 +1901,7 @@
       radius: 10.5, scale: 1.18, mass: 2.8, morale: 100,
       resists: { poison: 0.0, pierce: 0.74, lightning: 1.3 },
       traits: ['construct', 'cleave', 'charge', 'fearless'],
-      desc: 'Steam-driven four-legged sawbot shredding dense infantry blocks apart.',
+      desc: 'Four-legged foundry crawler buzzing straight through timber, iron, and line.',
       visual: { body: 'spider_tank', armorStyle: 'brass', glow: '#e0a93e' }
     },
     clk_gyro: {
@@ -1913,7 +1913,7 @@
       radius: 14, scale: 1.48, mass: 3.1, morale: 100,
       resists: { poison: 0.0, pierce: 0.82, lightning: 1.28 },
       traits: ['flying', 'construct', 'aoeShot', 'fearless'],
-      desc: 'Canvas-and-brass dirigible skiff dropping boiling oil canisters from above.',
+      desc: 'Canvas-winged dirigible skiff rattling overhead with slung casks of scalding oil.',
       visual: { body: 'gyrocopter', glow: '#e0a93e' }
     },
     clk_arcsmith: {
@@ -1927,7 +1927,7 @@
       radius: 9, scale: 1.12, mass: 1.3, morale: 100,
       resists: { poison: 0.0, lightning: 0.55 },
       traits: ['caster', 'construct', 'fearless'],
-      desc: 'Tesla-pack artificer calling steam barrages, lightning arcs & field repairs.',
+      desc: 'Copper-coiled artificer snapping blue arcs between pressure stacks and brass shields.',
       visual: { body: 'dwarf_runesmith', glow: '#61efff' }
     },
     clk_juggernaut: {
@@ -1940,7 +1940,7 @@
       radius: 30, scale: 2.95, mass: 30.0, morale: 100,
       resists: { poison: 0.0, pierce: 0.65, fire: 0.72, lightning: 1.35 },
       traits: ['construct', 'cleave', 'fear', 'terror', 'fearless', 'large', 'stomp'],
-      desc: 'Colossal furnace-hearted brass titan stomping lines in clouds of scalding steam!',
+      desc: 'Furnace-ribbed colossus breathing white boiler plumes as its pistons shake the earth.',
       visual: { body: 'colossus', armorStyle: 'brass', glow: '#e0a93e' }
     },
 
@@ -1955,7 +1955,7 @@
       radius: 6.8, scale: 0.90, mass: 0.78, morale: 88,
       resists: { poison: 0.72, fire: 1.18 },
       traits: ['agile', 'charge', 'frenzy'],
-      desc: 'Lightning-fast treetop skirmisher swarming in noisy blade-wielding packs.',
+      desc: 'Bright-eyed canopy runner darting down mossy vines in chattering curved blades.',
       visual: { body: 'sim_monkey', glow: '#b4f05c' }
     },
     sim_capuchin: {
@@ -1967,7 +1967,7 @@
       radius: 6.5, scale: 0.88, mass: 0.68, morale: 82,
       resists: { poison: 0.75 },
       traits: ['agile', 'armorPierce'],
-      desc: 'Nimble monkey slinger hurling dense ironbark stones over shield walls.',
+      desc: 'High-branch slinger whipping smooth river stones from a braided hemp cord.',
       visual: { body: 'sim_monkey', glow: '#8fbf43' }
     },
     sim_chimp: {
@@ -1978,7 +1978,7 @@
       radius: 7.8, scale: 0.96, mass: 1.12, morale: 92,
       resists: { poison: 0.75 },
       traits: ['agile', 'antiLarge', 'charge'],
-      desc: 'Acrobatic chimpanzee warrior wielding hardened bamboo anti-large spears.',
+      desc: 'Spring-heeled jungle warrior vaulting overhead with fire-hardened bamboo spears.',
       visual: { body: 'sim_chimp', glow: '#b4f05c' }
     },
     sim_baboon: {
@@ -1989,7 +1989,7 @@
       radius: 10.5, scale: 1.16, mass: 2.6, morale: 96,
       resists: { poison: 0.75 },
       traits: ['charge', 'frenzy', 'fear', 'agile'],
-      desc: 'Fanged war-painted mandrill smashing flanks with blistering primate fury.',
+      desc: 'War-painted mandrill roaring through undergrowth on blazing scarlet fangs.',
       visual: { body: 'sim_chimp', glow: '#ff8a4c' }
     },
     sim_silverback: {
@@ -2000,7 +2000,7 @@
       radius: 13.5, scale: 1.48, mass: 6.2, morale: 98,
       resists: { poison: 0.65, blunt: 0.78 },
       traits: ['cleave', 'fear', 'charge', 'large'],
-      desc: 'Massive chest-beating silverback gorilla tossing lighter infantry skyward.',
+      desc: 'Broad-backed guardian beating a hollow chest before crashing through the clearing.',
       visual: { body: 'sim_gorilla', glow: '#b4f05c' }
     },
     sim_kong: {
@@ -2011,7 +2011,7 @@
       radius: 29, scale: 2.9, mass: 30.0, morale: 100,
       resists: { poison: 0.5, blunt: 0.7, fire: 1.2 },
       traits: ['cleave', 'fear', 'terror', 'fearless', 'large', 'stomp', 'charge'],
-      desc: 'Colossal ancient gorilla monarch whose earth-splitting fists send armies flying!',
+      desc: 'Ancient canopy monarch scarred by thunder, moving like a rolling forest wall.',
       visual: { body: 'giant', armorStyle: 'gorilla_kong', glow: '#b4f05c' }
     },
 
@@ -2026,7 +2026,7 @@
       radius: 9.0, scale: 1.08, mass: 4.5, morale: 100,
       resists: { blunt: 0.65, fire: 0.72, arcane: 0.75 },
       traits: ['agile', 'charge', 'fearless', 'cleave', 'armorPierce', 'stomp'],
-      desc: 'Demi-god martial brawler capable of scattering dozens of regular soldiers per strike!',
+      desc: 'Fierce young brawler born under a scarred sky, punching shockwaves into stone.',
       visual: { body: 'sai_warrior', glow: '#ffe64f' }
     },
     sai_blaster: {
@@ -2038,7 +2038,7 @@
       radius: 9.0, scale: 1.08, mass: 3.8, morale: 100,
       resists: { fire: 0.70, lightning: 0.70 },
       traits: ['agile', 'armorPierce', 'fearless', 'aoeShot'],
-      desc: 'Elite warrior blasting wide explosive golden ki waves across entire enemy battalions.',
+      desc: 'Proud vanguard launching blazing golden arcs that light the entire valley.',
       visual: { body: 'sai_warrior', glow: '#5ee8ff' }
     },
     sai_elite: {
@@ -2064,7 +2064,7 @@
         healPct: 0.34,
         addTraits: ['flying', 'cleave', 'frenzy', 'fear', 'stomp']
       },
-      desc: 'Veteran worth ~100 humans who erupts below 68% HP into flying Super Saiyan form!',
+      desc: 'Battle-hardened warrior whose unyielding pride erupts in blinding golden stormfire.',
       visual: { body: 'sai_warrior', glow: '#ffd43b' }
     },
     sai_ozaru: {
@@ -2091,7 +2091,7 @@
         healPct: 0.32,
         addTraits: ['terror', 'cleave', 'large', 'stomp']
       },
-      desc: 'Tailed powerhouse transforming below 74% HP into a colossal rampaging Great Ape!',
+      desc: 'Tailed shockfighter carrying a primal moon-curse waiting to burst from within.',
       visual: { body: 'sai_warrior', glow: '#ff942e' }
     },
     sai_sage: {
@@ -2105,7 +2105,7 @@
       radius: 9.6, scale: 1.14, mass: 3.6, morale: 100,
       resists: { lightning: 0.45, arcane: 0.52, fire: 0.65 },
       traits: ['caster', 'agile', 'fearless', 'armorPierce', 'aoeShot'],
-      desc: 'Ascended ki master firing piercing Solar Beams, Chain Lightning & Starfall storms.',
+      desc: 'Calm ascendant weaving twin pillars of star-fire and silent crackling ki.',
       visual: { body: 'sai_warrior', glow: '#ffe64f' }
     },
     sai_prince: {
@@ -2134,7 +2134,7 @@
         healPct: 0.36,
         addTraits: ['flying', 'terror', 'cleave', 'frenzy', 'stomp']
       },
-      desc: 'Royal demi-god worth ~240 humans who ascends below 65% HP into a Golden Legend!',
+      desc: 'Royal heir of a vanished star, wearing pride as heavy armor until gold ignites his blood.',
       visual: { body: 'sai_super', glow: '#ffe64f' }
     }
   };
